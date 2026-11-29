@@ -380,6 +380,9 @@ def main() -> None:
     ntuple_backend = os.environ.get(search_trace.NTUPLE_BACKEND_ENV)
     if ntuple_backend is not None and os.environ.get('REVERSI_EVAL_CONFIG'):
         raise ValueError('ntuple_backend_requires_one_configuration_source')
+    manual_evaluation = os.environ.get(search_trace.MANUAL_EVALUATION_ENV)
+    if manual_evaluation is not None and (model_path is not None or os.environ.get('REVERSI_EVAL_CONFIG')):
+        raise ValueError('manual_evaluation_requires_one_configuration_source')
     trace = search_trace.load(_CHILD_ENTRY_NS, legal_moves_for, apply_move)
     model = search_trace.load_search_model(model_path) if model_path is not None else None
     # unknown＋空searchは従来の固定深度・非計測を維持する。
@@ -393,6 +396,7 @@ def main() -> None:
             bitboard_evaluator=search_trace.direct_evaluator(
                 ntuple_backend if ntuple_backend is not None else 'rows',
                 board_backend if board_backend is not None else 'array', model,
+                manual=manual_evaluation if manual_evaluation is not None else 'manual-v1',
             ),
         )
         if trace is None and not os.environ.get('REVERSI_EVAL_CONFIG') else None

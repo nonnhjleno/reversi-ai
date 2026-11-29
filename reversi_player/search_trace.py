@@ -25,6 +25,7 @@ else:
 DEFAULT_TRACE_DEPTH = timed_search.DEFAULT_TIMED_DEPTH
 MODEL_ENV = 'REVERSI_SEARCH_MODEL'
 NTUPLE_BACKEND_ENV = 'REVERSI_NTUPLE_BACKEND'
+MANUAL_EVALUATION_ENV = 'REVERSI_MANUAL_EVALUATION'
 _MODEL_FIELDS = {'model_path', 'model_id', 'model_sha256'}
 
 
@@ -54,9 +55,21 @@ def load_search_model(path: str) -> SearchModel:
 
 
 def direct_evaluator(
-    value: object, board_backend: str, model: SearchModel | None
+    value: object, board_backend: str, model: SearchModel | None, *, manual: object = 'manual-v1'
 ) -> timed_search.BitboardEvaluator | None:
-    """実験設定を検証し、凍結モデルを直接評価へ結び付ける。"""
+    """実験設定を検証し、指定の葉評価を選ぶ。"""
+    if not isinstance(manual, str):
+        raise ValueError('invalid_manual_evaluation')
+    if manual != 'manual-v1':
+        if value != 'rows' or model is not None or board_backend != 'bitboard':
+            raise ValueError('manual_evaluation_requires_bitboard_without_model')
+        if TYPE_CHECKING:
+            from reversi_player import manual_evaluation
+        elif __package__:
+            from . import manual_evaluation
+        else:
+            import manual_evaluation
+        return manual_evaluation.evaluator(manual)
     if type(value) is not str or value not in ('rows', 'bitboard'):
         raise ValueError('invalid_ntuple_backend')
     if value == 'rows':
@@ -156,7 +169,9 @@ def load(
         raise ValueError('unsupported_search_budget')
     allowed = {'algorithm', 'ordered', 'deterministic', 'counting_definition_id', 'tt_capacity'}
     if kind == 'time':
-        allowed.update(('max_depth', 'move_ordering', 'board_backend', 'ntuple_backend'))
+        allowed.update(
+            ('max_depth', 'move_ordering', 'board_backend', 'ntuple_backend', 'manual_evaluation')
+        )
     if set(search) - (allowed | _MODEL_FIELDS):
         raise ValueError('unsupported_search_setting')
     algorithm = search.get('algorithm', 'iterative' if kind == 'time' else 'alphabeta')
@@ -192,6 +207,8 @@ def load(
     board_backend = timed_search.validate_board_backend(
         search.get('board_backend', 'array'), ordered, move_ordering, tt_capacity
     )
+    if 'manual_evaluation' in search and set(search) & _MODEL_FIELDS:
+        raise ValueError('manual_evaluation_conflicts_with_model')
     context = _object(json.loads(raw_context))
     for key in (
         'run_id',
@@ -241,7 +258,10 @@ def load(
         move_ordering=move_ordering,
         board_backend=board_backend,
         bitboard_evaluator=direct_evaluator(
-            search.get('ntuple_backend', 'rows'), board_backend, model
+            search.get('ntuple_backend', 'rows'),
+            board_backend,
+            model,
+            manual=search.get('manual_evaluation', 'manual-v1'),
         ),
     )
 

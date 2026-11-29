@@ -667,6 +667,10 @@ Phase 5のtime予約分を実測後に再設計した。search_traceからtimed_
 
 `search.ntuple_backend` は既定の `rows` と実験用の `bitboard` を選ぶ。直接評価は凍結したn-tupleモデルとBitboard盤面を使い、座標を行に変換せずLUTの参照列を求める。従来のモデル形式、葉の評価規約、探索時刻、trace4とschema5を使う。[Phase 9-Eの設計](phase9e_ntuple_bitboard_design.md)を参照。
 
+### 手作業評価の比較設定
+
+時間探索の `search.manual_evaluation` または通常起動時の `REVERSI_MANUAL_EVALUATION` で、手作業の葉評価を選べる。省略時は従来の評価を使う。`manual-v1` は従来の行形式の手作業評価を明示する。`manual-cornell`、`manual-mobility`、`manual-staged` はBitboardから黒視点の非終局値を直接計算する。これらの指定は、n-tupleモデルの指定と併用できない。パス、終局の確定値、期限と完了反復、要求設定と実効設定を照合するtraceの契約は、既存の時間探索に従う。[Phase 10-Aの事前登録](reports/20261129_phase10a_preregistration.md)
+
 ## Phase 5最終レビュー：品質runnerの終了判定
 
 既存の所有子process待機・tree回収の後に、同じperf_counterの実経過を指定上限へ照合する。終了コード0とerrorなしだけではPASSにせず、実測上限超過をtimeout_elapsedとして失敗記録へ渡す。原ログ・実終了値を保存し、新しい常駐監視・独立process・品質上限の変更は導入しない。外部AIと正式評価の依存・通信は変えない。[品質step上限](harness_contracts.md#phase-5最終レビュー品質stepの経過上限)を参照する。
