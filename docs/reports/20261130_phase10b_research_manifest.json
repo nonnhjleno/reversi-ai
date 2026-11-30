@@ -1,0 +1,158 @@
+{
+  "version": 1,
+  "source_commit": "6cd2b4c2ed93cb81b66874d81ca9ee4ccf3bb1fa",
+  "qualification": "development and independent equal-time deployment",
+  "selected": {
+    "id": "C",
+    "mode": "manual-mobility",
+    "evaluation_config": {
+      "format_version": 2,
+      "budget": {
+        "kind": "time",
+        "limit_ns": 6500000000
+      },
+      "search": {
+        "max_depth": 6,
+        "tt_capacity": 0,
+        "board_backend": "bitboard",
+        "move_ordering": "static",
+        "manual_evaluation": "manual-mobility"
+      }
+    },
+    "model": null,
+    "settings": {
+      "normal_response_target_ns": 7000000000
+    },
+    "features": [
+      "corners",
+      "mobility",
+      "potential_mobility",
+      "frontier",
+      "stable_noncorner_edges",
+      "empty_corner_X",
+      "empty_corner_C",
+      "stone_count"
+    ],
+    "coefficient": [
+      100,
+      32,
+      5,
+      -6,
+      25,
+      -35,
+      -12,
+      0
+    ],
+    "normalization_divisor": 5000,
+    "value_view": "black"
+  },
+  "archive": {
+    "relative_path": "freeze/ranger-phase10b-research.zip",
+    "sha256": "2cd45ac436f2a9a0806f1d2762de45b90da33913fdf259b5e28da3a27a2d9fef",
+    "files": {
+      "ai_engine.py": "7183233c3f79557f0d83db9cadb1b19d340ca63308f9197a2d781f65b171b35f",
+      "bitboard.py": "e5505dc6790a62dc39e1fb3fa4d4a62449566997589a10182e809289fb25377c",
+      "evaluation-config.json": "fb352026dfcaa087ff2f4ed86ac5a606bac174830f0eaf47390fb33d980860c8",
+      "manual_evaluation.py": "6f32b75ef034ba85fdce82d8a1586c5c5ef8e7c3031d9390677792fafaa67f69",
+      "ntuple.py": "3c7b3b65389fe4ec39c2eb559c0747d04b877a5f446b21e31947dfb8ebcf9ab6",
+      "ntuple_bitboard.py": "a54b3fa33f771b9881332bc03a1754a5236d40ede46aea0ee5902e3f33890dad",
+      "ntuple_io.py": "04fa92abf71959441336026859d7a285889926404c1aa2c46c915127cf66b3d6",
+      "response_config.json": "092b2c88fdc3c341c3bbb72e88eb8df853135c882a0f8e0f7bd4535ee28526ef",
+      "reversi.py": "11bce4aae878fb86531bc843608074d57fb94c44abf0a2bff5888cafecf08519",
+      "search_trace.py": "6741d3f7d4e4af3c9c5313a911c26c00207ef0e0cb612a07f0ff0e2d2f8296c1",
+      "timed_search.py": "20db0ac120c7b2d8c20f67cecd5ab95ccf45d3de38d17c99ec451974a460ccae"
+    }
+  },
+  "league": {
+    "games": 240,
+    "pairs": 120,
+    "selected_vs_next": 0.057291666666666664,
+    "selected_vs_next_paired_ci": [
+      -0.041666666666666664,
+      0.15625
+    ],
+    "ranking": [
+      {
+        "id": "C",
+        "wdl": [
+          69,
+          24,
+          3
+        ],
+        "point_rate": 0.734375
+      },
+      {
+        "id": "D",
+        "wdl": [
+          64,
+          30,
+          2
+        ],
+        "point_rate": 0.6770833333333334
+      },
+      {
+        "id": "B",
+        "wdl": [
+          41,
+          54,
+          1
+        ],
+        "point_rate": 0.4322916666666667
+      },
+      {
+        "id": "A",
+        "wdl": [
+          39,
+          53,
+          4
+        ],
+        "point_rate": 0.4270833333333333
+      },
+      {
+        "id": "E",
+        "wdl": [
+          21,
+          73,
+          2
+        ],
+        "point_rate": 0.22916666666666666
+      }
+    ]
+  },
+  "independent": {
+    "hold": null,
+    "pairs": 50,
+    "wdl": [
+      75,
+      22,
+      3
+    ],
+    "point_rate": 0.765,
+    "paired_ci": [
+      0.68,
+      0.845
+    ],
+    "passes_reference_threshold": true,
+    "formal_superiority_verified": false
+  },
+  "quality_sha256": "8553676b41bc8996aaa43c8324ad0c0241c4fb03a1b9b550bf02053146c81439",
+  "evidence_relative_to_worktree": "evaluation_results/b10",
+  "evidence_sha256": {
+    "plan.json": "accf0283b5f9b572a47ee9808237d52d028bc50e4fcf00a9dbd0cfb7e3638f58",
+    "opening-history.json": "93d31186a97ed87798979875a15dfeea136a86ca1025af769bbcaf574ce6baa1",
+    "reg.json": "7410cc7989c8b9c67132acd49d65777f9f0a9d5890aeae2ea060d5a201c237cc",
+    "execution.json": "b55d873dcfae5bd205855af1d865424bf60ed2ba4762369b11e8e7af50085078",
+    "schedule.json": "ef2d682471e7ec2fc4a788226c8007663dcf62ebb01f3cd4df84114d030296dc",
+    "benchmark.json": "09bd47b2eb5a8552037680bd8559ec30d27e3df47e4f9180361148e0307fdaca",
+    "ranking.json": "1f208b4497dc23048976584ebe8a1399d0b9111a5b2491865e8748fcb974dd41",
+    "freeze/manifest.json": "249d542f3d61f95b9a6b046e2a48293055b67959c84ee08a724f03940be85e31",
+    "series-exit.json": "517236262540137e441d692df055f27b09a5b510e01ec9a740f801d015e31bca",
+    "series-retry-01-exit.json": "da4fd6361e261736cc14f1fb2539a124ada03e7bc13d8610bd611c6151cca3b6",
+    "interruption-0904.json": "b03cd7efd8797fe11e1c3c4bd33c7f223567cc82a748360a8aa556b9697382ef",
+    "wake-150596.xml": "91a29a054fbb13d5dc9f18009ea6442a5d77622efdc8e86c3a652ffac58b80ff",
+    "power-events.xml": "a64d5e99c9b01f7e8521c9f48a8bd515a032aec5b62a91e13cd470510886ab28",
+    "i-reg.json": "09666cc1232eb4696027d615bc1236cf4f0ed1f1fb4aba4562f796d8fcf4ef17",
+    "independent.json": "205fc7a52301ff859fcbd27696891a80fbf496c26b957b95aa87b12847a47734",
+    "publication-audit.json": "0943357342948f3eebbf37998d4e977230ce6fe7dc80470a3f5a5e4d3cd9b8ba"
+  }
+}

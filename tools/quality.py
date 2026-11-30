@@ -74,6 +74,7 @@ REFERENCE_SCRIPTS = frozenset(
         '102400-games/data.py',
         'experiments/depth5_budget_stability.py',
         'experiments/analyze_depth5_budget_stability.py',
+        'experiments/phase6_ntuple.py',
     }
 )
 NON_PRODUCTION_DIRS = frozenset(
@@ -475,6 +476,8 @@ def _source_hashes(root: Path) -> dict[str, str]:
         for name in (
             'pyproject.toml',
             'reversi_player/response_config.json',
+            'submissions/phase10b/submission_config.json',
+            'tools/phase65_isolate.sh',
             'requirements-dev.txt',
             'pytest.ini',
             'AGENTS.md',

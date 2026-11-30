@@ -19,7 +19,7 @@
 | contracts | decode、必要role/検証軸、母集合/全予定coverage/棋譜/両通信、原rawとcache/summaryのfresh照合、共通writer |
 | analysis | 公開原report wrapper、private共通Assessment、正式AND、単独/対応推定、再解析/比較serializer |
 | statistics | 得点・ペア・有限母集合区間の算術。computed/arithmetic_onlyであり正式資格の発行元ではない |
-| reversi_player | 対戦プログラムとGUI。通常提出mainは時間対応の反復深化を使い、明示depth/time設定では原trace4を生成する。Board直接構築とunknown空searchは固定深度2を保つ。web.Processはharness.Playerとは別経路 |
+| reversi_player | 対戦プログラムとGUI。通常提出mainは時間対応の反復深化を使い、明示depth/time設定では原trace4を生成する。Board直接構築とunknown空searchは固定深度2を保つ。web.Processはharness.Playerとは別経路。明示指定時はPhase 6の子プロセスを使う。[実験用プロセスの依存図](phase6_design.md#実験用の選択とプロセス)を参照 |
 | tests/fixtures | budget_playerは計測契約の模擬producer、fault_playerは異常注入。実AIの強さ・counter真正性を証明しない |
 
 protocolからcontracts/analysis/evaluateへ逆importしない。contractsからstatisticsへ直接依存せず、検証と算術を分離する。現在のimport DAGに循環はない。canonical JSON等の小さな表現処理は複数箇所に残るが、正式判定・比較条件・集計を別々に再定義しない。
@@ -645,6 +645,31 @@ flowchart LR
 
 Phase 5のtime予約分を実測後に再設計した。search_traceからtimed_searchへ渡す要求上限と、内部の停止予約分を分け、SS基準のtime_stopとCC基準のコマンド停止の早い方で中断する。実測2回を受けた120msを含む予約分の式は[現行境界](harness_contracts.md#phase-5の時間対応境界)を参照する。上の依存図・状態遷移・時計端点・実着手の責務を照合し、変更が数値判定だけであることを確認した。
 
+
+
+### Phase 8の明示的な葉評価
+
+[Phase 8の接続設計](phase8_search_integration.md)では、既存の探索に凍結モデルの葉評価を渡す。盤面更新、期限管理、予算・通信の検証の責務は上図のままとする。設定でモデルを指定した場合、`search_trace.py` が `ntuple_io.py` で起動時に照合し、固定探索と時間探索へ黒視点の評価を渡す。終局と根視点への変換は `ai_engine.py` が扱う。ハーネスはモデルIDとファイルSHA-256が記録・取得した資産に結び付くことを既存のtrace4とschema 5で検証する。
+
+### Phase 9-Aの明示的な置換表
+
+設定の `search.tt_capacity` から、固定探索と時間探索が使用する表の容量を指定できる。表は1回の着手の探索が所有する。上図の `ai_engine.py` が表を実装し、時間探索では `timed_search.py` が反復間で共有する。置換表を有効にした探索の `tt_diagnostics` は任意の診断情報である。予算検証、探索量の定義、通信は従来のtrace4とschema 5に従う。[Phase 9-Aの設計と操作](phase9a_tt_design.md)
+
+### Phase 9-Bの最大深度
+
+時間探索の `search.max_depth` に明示した深度上限を `SearchTrace` から `ResponsePolicy` へ渡す。上限5・6の実験でも従来の時刻と盤面更新の規則を使う。開始した反復の深度・時間・作業量はtrace4の補助記録に保持する。公開する手は完了した最深反復から選ぶ。固定深度設定の受付範囲と、ハーネスの正式資格判定は従来どおりである。[Phase 9-Bの設計](phase9b_depth_design.md)
+
+### Phase 9-Dの盤面バックエンド
+
+時間探索の `search.board_backend` は既定の `array` と実験用の `bitboard` を選ぶ。BitboardはTT無効と静的な着手順を条件とする。通常起動では `REVERSI_BOARD_BACKEND` で指定する。外部プロトコルを処理するBoardは行表現を持ち、時間探索は選択した盤面形式で子局面を作る。Bitboardの葉は既存評価用の行に変換する。探索時刻・カウンター・trace4・schema5は従来の契約に従う。盤面のデータフローとperftの規約は[Phase 9-Dの設計](phase9d_bitboard_design.md)を参照。
+
+### Phase 9-Eの直接n-tuple評価
+
+`search.ntuple_backend` は既定の `rows` と実験用の `bitboard` を選ぶ。直接評価は凍結したn-tupleモデルとBitboard盤面を使い、座標を行に変換せずLUTの参照列を求める。従来のモデル形式、葉の評価規約、探索時刻、trace4とschema5を使う。[Phase 9-Eの設計](phase9e_ntuple_bitboard_design.md)を参照。
+
+### 手作業評価の比較設定
+
+時間探索の `search.manual_evaluation` または通常起動時の `REVERSI_MANUAL_EVALUATION` で、手作業の葉評価を選べる。省略時は従来の評価を使う。`manual-v1` は従来の行形式の手作業評価を明示する。`manual-cornell`、`manual-mobility`、`manual-staged` はBitboardから黒視点の非終局値を直接計算する。これらの指定は、n-tupleモデルの指定と併用できない。パス、終局の確定値、期限と完了反復、要求設定と実効設定を照合するtraceの契約は、既存の時間探索に従う。[Phase 10-Aの事前登録](reports/20261129_phase10a_preregistration.md)
 
 ## Phase 5最終レビュー：品質runnerの終了判定
 

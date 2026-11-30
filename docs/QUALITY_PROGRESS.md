@@ -1,5 +1,25 @@
 # 品質基盤導入の進捗と検証証拠
 
+## AI開発 Phase 9-Bの品質検証（2026-11-26）
+
+深度5・6の専用34件と、既存の深度境界の16件が成功した。3回目のFull（`quality-3fdf42431f334cc7a222af77ef3c86c1`）はpytestが1,800秒上限に達して終了コード1だった。中断前に1,189件の成功を記録した。終了時のJUnitを取得できず、証拠工程も失敗したため、この時点のG2は未達だった。strict mypyは37ファイル、独立smokeは1件が成功した。対局・計測から最終品質検証までに変わった品質対象は、範囲外入力のテスト2件を修正した `tests/test_ai_phase5.py` だけだった。 [Phase 9-Bの実行報告](reports/20261125_phase9b_depth.md)、[停止と再取得の経緯](QUALITY_BLOCKERS.md)
+
+速度の回復を確認した4回目は終了コード0で、必須11工程がすべて成功した。pytestは2,006件、うち専用34件が成功した。失敗・エラー・スキップは各0件。strict mypyは37ファイル、独立smokeは1件。ソース80ファイルの開始・終了・現在のSHA-256は一致した。保存証拠のpublication検査にも成功し、G2はPASSとなった。原証拠は `quality-b312d287fa814af59df4748bdb79eb0d`。
+
+## AI開発Phase 7（2026-11-20）
+
+学習と参考評価の4モジュールをstrictに登録した。直接CPython 3.13.5で最終Fullは終了0、必須11工程PASS。pytest 1,839件、独立smoke 1件、strict mypy 30ファイル。失敗・エラー・スキップは各0件。69対象の開始・終了・現在のソースSHA-256と原証拠の整合を照合した。原証拠IDは `quality-2ae6fbf4cc684ea8aea4c5da382ff2e6`。[Phase 7の実装・比較報告](reports/20261120_phase7_td0.md)
+
+## AI開発Phase 6.5（2026-11-18開始、2026-11-19更新）
+
+新規4モジュールをstrictへ登録し、分離起動用のシェルスクリプトを品質hashに加えた。Phase 6.5とPhase 6の専用回帰は151件成功。最初の3回はpytestが既存の1,800秒上限で中断した。計測速度の回復後、同じコードと条件で4回目のFullを実行した（`quality-1a206d21a0e242c385b2c610e1de47b4`）。Windowsの直接CPython 3.13.5でFullが終了コード0。必須11工程とpytest 1,796件、独立smoke 1件が成功し、失敗・エラー・スキップは各0件。Fullの実行は1,214.9秒、pytest工程は1,164.2秒。strict mypyは26ファイル。63対象の開始・終了・現在のSHA-256と原証拠の整合を確認し、G2はPASS。先行3回の原証拠も保管した。[Phase 6.5の監査・実験報告](reports/20261118_phase65_supervised.md)
+
+## AI開発Phase 6（2026-11-18）
+
+Windowsの直接CPython 3.13.5で最終Fullは終了0、必須11工程PASS。pytestは1,770成功、独立smokeは1成功。失敗・error・skipは各0。strict対象は22ファイル、57対象の開始・終了・現在SHA-256と原証拠publicationを照合した。新しい125件はFullで実行し、Quick／Standardの登録を維持した。実験スクリプトは参照用途としてファイル単位で登録し、別にlintを実行した。
+
+初回Fullのリンク検査失敗は、報告書を追加してから単体回帰と最終Fullを再実行した。原証拠の識別子、実行環境、参考対局とモデルのhashは[Phase 6実装・検証報告](reports/20261118_phase6_ntuple.md)に記録した。正式探索計測と棋力の採否は引き続き別の判定とする。
+
 ## Phase 5最終レビュー（2026-11-09）
 
 品質stepの実経過が上限を超えても、Windowsのnative待機が終了値0なら成功にできた問題を修正した。終了後にperf_counter実経過を照合し、超過は実終了値・原ログを保持してtimeout_elapsed・FAILとする。1800秒上限、既存1604件、Quick/Standard分類、strict19本、正式評価条件は維持した。過去の約31749秒はfixture setupではなくcallで、電源ログの休止31736.280034秒とほぼ一致する。CPU/I/O内訳は未確認。今回初回Fullも1800秒で失敗したため、Phase4比較表の同じ入力に対する独立参照だけを共有し、候補の全実行・assert・件数を維持した。入力keyと候補実行の2回帰を追加し、変更前後の局所比較も実行した。
@@ -1377,3 +1397,7 @@ Phase 1Aの固定5 seedのランダム互換、Phase 1Bの位置重み・(y,x)�
 次はPhase 2の設計と、AI変更前のpositional_v1比較版固定。現branch feat/ai-phase1 / HEAD eb2e860の未コミットworking treeのhashで対象を識別する。Phase 2実装・Git操作は行わず、今回の変更は総括・計画・進捗の文書だけ。意味・依存・通信・正式評価契約は変えていないためモデル図の変更は不要。
 
 総括文書更新後の再実行: `evaluation_results/quality-c1e5e48e0616406fb55c8274a9654107/` で全10必須段階PASS。全pytest 787成功・0失敗（492.24秒）、独立smoke 1成功・786 deselected（3.11秒）、publication検証=[]、開始/終了および現在検査対象hash一致。quality.json SHA-256は `8400df5320196eac74d58dde96f073c650c19e4430c3da172ce7898bf3e350aa`。既存評価JSONは再取得・上書きせず保存証拠から再解析し、事前登録の本文条件は変更していない。
+
+## Phase 9-Eの品質状況（2026-11-28）
+
+Windows直接CPython 3.13.5で関連256件を確認した。正式Fullは初回から3回目までpytestの1,800秒上限で失敗し、4回目に成功した。正式Fullは終了値0で11工程を通過した。pytestは2,091件（819.911秒）、strict mypyは39ファイル、独立smokeは1件。対象85ファイルは開始時・終了時・現行のハッシュが一致し、原証拠のpublication検証もエラー0件。証拠は `evaluation_results/quality-9633ef096d774752bb1e2527fbdf47ae/quality.json`。[Phase 9-Eの実行報告](reports/20261128_phase9e_ntuple_bitboard.md)

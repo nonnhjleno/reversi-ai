@@ -1,4 +1,6 @@
 import ast
+import os
+import shutil
 import subprocess
 import sys
 import unittest
@@ -71,6 +73,74 @@ def test_end_of_input_exits_cleanly_without_quit(stdin):
     assert result.returncode == 0, result.stderr
     assert result.stdout.replace(b'\r\n', b'\n') == (b'ranger\n' if stdin else b'')
     assert result.stderr == b''
+
+
+@pytest.fixture
+def submission_script(tmp_path):
+    """提出時と同じ隣接配置を作り、外部の作業ディレクトリから使えるようにする。"""
+    app = tmp_path / 'Ranger 提出版'
+    app.mkdir()
+    for name in (
+        'reversi.py', 'ai_engine.py', 'timed_search.py', 'search_trace.py',
+        'manual_evaluation.py', 'bitboard.py', 'response_config.json',
+    ):
+        shutil.copyfile(SCRIPT.with_name(name), app / name)
+    profile = SCRIPT.parents[1] / 'submissions/phase10b/submission_config.json'
+    shutil.copyfile(profile, app / profile.name)
+    return app / SCRIPT.name
+
+
+def test_submission_uses_frozen_defaults_in_normal_startup(submission_script, tmp_path):
+    """通常起動で使う実selectorへの引数と葉評価を照合する。"""
+    code = """
+import runpy
+import sys
+from pathlib import Path
+
+entry = Path(sys.argv[1])
+sys.path.insert(0, str(entry.parent))
+import manual_evaluation
+import timed_search
+
+original = timed_search.TimedSelector
+
+def checked(legal, apply, policy, **kwargs):
+    assert policy.max_depth == 6
+    assert policy.target_ns == 7000000000
+    assert kwargs['limit_ns'] == 6500000000
+    assert kwargs['board_backend'] == 'bitboard'
+    assert kwargs.get('tt_capacity', 0) == 0
+    assert kwargs.get('move_ordering', 'static') == 'static'
+    assert kwargs['bitboard_evaluator'] is manual_evaluation.evaluator('manual-mobility')
+    checked.used = True
+    return original(legal, apply, policy, **kwargs)
+
+checked.used = False
+timed_search.TimedSelector = checked
+runpy.run_path(str(entry), run_name='__main__')
+assert checked.used
+"""
+    env = {key: value for key, value in os.environ.items() if not key.startswith('REVERSI_')}
+    env['REVERSI_EVAL_CONFIG'] = 'missing-experiment-config.json'
+    result = subprocess.run(
+        [sys.executable, '-B', '-c', code, str(submission_script)],
+        input=b'name\n', capture_output=True, cwd=tmp_path, env=env, timeout=5,
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.splitlines() == [b'ranger']
+    assert result.stderr == b''
+
+
+def test_submission_rejects_invalid_profile(submission_script, tmp_path):
+    """破損した提出設定は名前応答より前に検出する。"""
+    submission_script.with_name('submission_config.json').write_text('{}', encoding='utf-8')
+    result = subprocess.run(
+        [sys.executable, '-B', str(submission_script)],
+        input=b'name\n', capture_output=True, cwd=tmp_path, timeout=5,
+    )
+    assert result.returncode != 0
+    assert result.stdout == b''
+    assert b'invalid_submission_profile' in result.stderr
 
 
 class StandardInputCommandTests(unittest.TestCase):

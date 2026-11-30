@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import contextlib
 import io
+import json
 import os
+from pathlib import Path
 import random as random
 import time
 from typing import TYPE_CHECKING
@@ -358,14 +360,79 @@ def _dispatch(board: Board, cmd: list[str]) -> bool:
     return True
 
 
+def _submission_controller() -> timed_search.TimedSelector | None:
+    """提出ZIPに同梱した凍結設定を、起動ファイルの隣から読む。"""
+    path = Path(__file__).with_name('submission_config.json')
+    try:
+        encoded = path.read_text(encoding='utf-8')
+    except FileNotFoundError:
+        return None
+    if json.loads(encoded) != {'profile': 'manual-mobility-d6'}:
+        raise ValueError('invalid_submission_profile')
+    return timed_search.TimedSelector(
+        legal_moves_for, apply_move, timed_search.load_policy(max_depth=6),
+        limit_ns=6_500_000_000,
+        board_backend='bitboard',
+        bitboard_evaluator=search_trace.direct_evaluator(
+            'rows', 'bitboard', None, manual='manual-mobility',
+        ),
+    )
+
+
 def main() -> None:
-    """通常経路の入出力を維持し、対応設定では実計測を別JSONLへ保存する。"""
+    """提出ZIPの設定または通常の研究設定でコマンド処理を開始する。"""
+    submission = _submission_controller()
+    if submission is not None:
+        _run_commands(None, submission)
+        return
+    model_path = os.environ.get(search_trace.MODEL_ENV)
+    depth_argument = os.environ.get(timed_search.SEARCH_DEPTH_ENV)
+    if depth_argument is not None and os.environ.get('REVERSI_EVAL_CONFIG'):
+        raise ValueError('search_depth_requires_one_configuration_source')
+    max_depth = int(depth_argument) if depth_argument is not None else None
+    tt_argument = os.environ.get(ai_engine.TT_CAPACITY_ENV)
+    if tt_argument is not None and os.environ.get('REVERSI_EVAL_CONFIG'):
+        raise ValueError('tt_requires_one_configuration_source')
+    tt_capacity = ai_engine.validate_tt_capacity(int(tt_argument)) if tt_argument is not None else 0
+    if model_path is not None and os.environ.get('REVERSI_EVAL_CONFIG'):
+        raise ValueError('search_model_requires_one_configuration_source')
+    move_ordering = os.environ.get(timed_search.MOVE_ORDERING_ENV)
+    if move_ordering is not None and os.environ.get('REVERSI_EVAL_CONFIG'):
+        raise ValueError('move_ordering_requires_one_configuration_source')
+    board_backend = os.environ.get(timed_search.BOARD_BACKEND_ENV)
+    if board_backend is not None and os.environ.get('REVERSI_EVAL_CONFIG'):
+        raise ValueError('board_backend_requires_one_configuration_source')
+    ntuple_backend = os.environ.get(search_trace.NTUPLE_BACKEND_ENV)
+    if ntuple_backend is not None and os.environ.get('REVERSI_EVAL_CONFIG'):
+        raise ValueError('ntuple_backend_requires_one_configuration_source')
+    manual_evaluation = os.environ.get(search_trace.MANUAL_EVALUATION_ENV)
+    if manual_evaluation is not None and (model_path is not None or os.environ.get('REVERSI_EVAL_CONFIG')):
+        raise ValueError('manual_evaluation_requires_one_configuration_source')
     trace = search_trace.load(_CHILD_ENTRY_NS, legal_moves_for, apply_move)
+    model = search_trace.load_search_model(model_path) if model_path is not None else None
     # unknown＋空searchは従来の固定深度・非計測を維持する。
     controller = (
-        timed_search.TimedSelector(legal_moves_for, apply_move, timed_search.load_policy())
+        timed_search.TimedSelector(
+            legal_moves_for, apply_move, timed_search.load_policy(max_depth=max_depth),
+            leaf_evaluator=model.artifact.model.value if model is not None else None,
+            tt_capacity=tt_capacity,
+            move_ordering=move_ordering if move_ordering is not None else 'static',
+            board_backend=board_backend if board_backend is not None else 'array',
+            bitboard_evaluator=search_trace.direct_evaluator(
+                ntuple_backend if ntuple_backend is not None else 'rows',
+                board_backend if board_backend is not None else 'array', model,
+                manual=manual_evaluation if manual_evaluation is not None else 'manual-v1',
+            ),
+        )
         if trace is None and not os.environ.get('REVERSI_EVAL_CONFIG') else None
     )
+    _run_commands(trace, controller)
+
+
+def _run_commands(
+    trace: search_trace.SearchTrace | None, controller: timed_search.TimedSelector | None,
+) -> None:
+    """入出力を制御し、計測は有効なときだけ別JSONLへ記録する。"""
     selector = trace.select if trace is not None else (
         controller.select if controller is not None else None
     )

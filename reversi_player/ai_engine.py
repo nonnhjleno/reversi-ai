@@ -16,6 +16,7 @@ LegalMoves: TypeAlias = Tuple[Move, ...]
 MoveSelector: TypeAlias = Callable[[BoardRows, str, LegalMoves], Optional[Move]]
 LegalMovesFor: TypeAlias = Callable[[BoardRows, str], LegalMoves]
 ApplyMove: TypeAlias = Callable[[BoardRows, str, Move], BoardRows]
+LeafEvaluator: TypeAlias = Callable[[BoardRows, str], float]
 
 POSITION_WEIGHTS = (
     (120, -20, 20, 5, 5, 20, -20, 120),
@@ -151,15 +152,19 @@ def _extract_features(
     )
 
 
+def _terminal_score(difference: int) -> float:
+    """Phase 5の根視点の確定勝敗と石差を返す。"""
+    if difference > 0:
+        return float(1000 + difference)
+    if difference < 0:
+        return float(-1000 + difference)
+    return 0.0
+
+
 def _score_features(features: _PositionFeatures) -> float:
     """確定勝敗を優先し、非終局は整数分子を一度だけfloatへ変換する。"""
     if features.terminal:
-        difference = features.disc_difference
-        if difference > 0:
-            return float(1000 + difference)
-        if difference < 0:
-            return float(-1000 + difference)
-        return 0.0
+        return _terminal_score(features.disc_difference)
 
     # 40*c/4 + 40*m/64 + 20*p/696 と同値。同じ有理数の丸め方を統一する。
     numerator = (
@@ -178,6 +183,26 @@ def evaluate_position(rows: BoardRows, viewpoint: str, legal_moves_for: LegalMov
     この得点は勝率ではなく、人手で固定した候補比較用の値である。
     """
     return _score_features(_extract_features(rows, viewpoint, legal_moves_for))
+
+
+def _evaluate_leaf(
+    rows: BoardRows,
+    turn: str,
+    root: str,
+    moves: LegalMoves,
+    opponent: str,
+    legal_moves_for: LegalMovesFor,
+    evaluate: LeafEvaluator,
+) -> float:
+    """終局を確定し、非終局の黒視点値を根視点に一度だけ変換する。"""
+    if not moves and not legal_moves_for(rows, opponent):
+        return _terminal_score(
+            sum(row.count(root) - row.count('W' if root == 'B' else 'B') for row in rows)
+        )
+    value = evaluate(rows, turn)
+    if not -1.0 <= value <= 1.0:
+        raise ValueError('invalid_leaf_value')
+    return value if root == 'B' else -value
 
 
 def make_one_ply_selector(legal_moves_for: LegalMovesFor, apply_move: ApplyMove) -> MoveSelector:
@@ -240,6 +265,7 @@ def _run_minimax(
     legal_moves_for: LegalMovesFor,
     apply_move: ApplyMove,
     root_moves: LegalMoves,
+    leaf_evaluator: LeafEvaluator | None = None,
 ) -> SearchResult:
     """完全なroot候補から全木を探索する。入力検査は公開入口が担当する。"""
     nodes = leaves = passes = 0
@@ -257,7 +283,11 @@ def _run_minimax(
         other = 'W' if turn == 'B' else 'B'
         if remaining == 0 or (not moves and not legal_moves_for(snapshot, other)):
             leaves += 1
-            return evaluate_position(snapshot, color, legal_moves_for), None
+            if leaf_evaluator is None:
+                return evaluate_position(snapshot, color, legal_moves_for), None
+            return _evaluate_leaf(
+                snapshot, turn, color, moves, other, legal_moves_for, leaf_evaluator
+            ), None
         if not moves:
             passes += 1
             value, _ = _visit(snapshot, other, remaining)
@@ -283,6 +313,8 @@ def search_minimax(
     depth: int,
     legal_moves_for: LegalMovesFor,
     apply_move: ApplyMove,
+    *,
+    leaf_evaluator: LeafEvaluator | None = None,
 ) -> SearchResult:
     """通常intの深度0〜4で剪定なしMinimaxを行い、不変の診断値を返す。
 
@@ -294,7 +326,13 @@ def search_minimax(
     _validate_search_depth(depth, 0)
     validate_position(rows, color)
     return _run_minimax(
-        rows, color, depth, legal_moves_for, apply_move, legal_moves_for(rows, color)
+        rows,
+        color,
+        depth,
+        legal_moves_for,
+        apply_move,
+        legal_moves_for(rows, color),
+        leaf_evaluator,
     )
 
 
@@ -328,6 +366,109 @@ class AlphaBetaResult(SearchResult):
     cutoffs: int
 
 
+TT_CAPACITY_ENV = 'REVERSI_TT_CAPACITY'
+MAX_TT_CAPACITY = 16_384
+_TTKey: TypeAlias = Tuple[BoardRows, str]
+
+
+def validate_tt_capacity(value: object) -> int:
+    """0か2の累乗を受け付け、固定長表の容量を制限する。"""
+    if type(value) is not int or not 0 <= value <= MAX_TT_CAPACITY or value & (value - 1):
+        raise ValueError('invalid_tt_capacity')
+    return value
+
+
+@dataclass
+class TTDiagnostics:
+    """一探索について、同じ局面の発見と値を再利用できた回数を記録する。"""
+
+    capacity: int = 0
+    probes: int = 0
+    state_hits: int = 0
+    depth_hits: int = 0
+    depth_misses: int = 0
+    exact: int = 0
+    lower: int = 0
+    upper: int = 0
+    collisions: int = 0
+    stores: int = 0
+    replacements: int = 0
+    peak_entries: int = 0
+
+
+@dataclass(frozen=True)
+class _TTEntry:
+    """根視点の値を、照合用の状態・残り深さ・境界種別と保持する。"""
+
+    key: _TTKey
+    depth: int
+    value: float
+    bound: str
+
+
+class _TranspositionTable:
+    """1回の根探索が所有する直接配置の固定長表。着手順に関与しない。"""
+
+    def __init__(self, capacity: int, stats: TTDiagnostics | None) -> None:
+        """空スロットを事前確保する。根視点と評価は呼出元の探索中に固定される。"""
+        self._slots: list[_TTEntry | None] = [None] * capacity
+        self._mask = capacity - 1
+        self.stats = stats if stats is not None else TTDiagnostics()
+        self.stats.capacity = capacity
+
+    def index(self, key: _TTKey) -> int:
+        """hashは添字にだけ使い、等価性は探索値を読む前に別途照合する。"""
+        return hash(key) & self._mask
+
+    def probe(self, index: int, key: _TTKey, depth: int, alpha: float, beta: float) -> float | None:
+        """完全一致かつ同じ残り深さの正確値または十分な境界だけを返す。"""
+        stats = self.stats
+        stats.probes += 1
+        entry = self._slots[index]
+        if entry is None:
+            return None
+        if entry.key != key:
+            stats.collisions += 1
+            return None
+        stats.state_hits += 1
+        if entry.depth != depth:
+            stats.depth_misses += 1
+            return None
+        stats.depth_hits += 1
+        if entry.bound == 'EXACT':
+            stats.exact += 1
+        elif entry.bound == 'LOWER' and entry.value >= beta:
+            stats.lower += 1
+        elif entry.bound == 'UPPER' and entry.value <= alpha:
+            stats.upper += 1
+        else:
+            return None
+        return entry.value
+
+    def store(
+        self, index: int, key: _TTKey, depth: int, value: float, window: tuple[float, float] | None
+    ) -> None:
+        """確定した値を登録する。葉は正確値、内部は探索開始窓で境界を分類する。"""
+        bound = 'EXACT'
+        if window is not None:
+            if value <= window[0]:
+                bound = 'UPPER'
+            elif value >= window[1]:
+                bound = 'LOWER'
+        old = self._slots[index]
+        if old is not None:
+            if old.key == key and (
+                old.depth > depth
+                or (old.depth == depth and old.bound == 'EXACT' and bound != 'EXACT')
+            ):
+                return
+            self.stats.replacements += 1
+        else:
+            self.stats.peak_entries += 1
+        self._slots[index] = _TTEntry(key, depth, value, bound)
+        self.stats.stores += 1
+
+
 def _run_alpha_beta(
     rows: BoardRows,
     color: str,
@@ -336,9 +477,14 @@ def _run_alpha_beta(
     apply_move: ApplyMove,
     root_moves: LegalMoves,
     ordered: bool,
+    leaf_evaluator: LeafEvaluator | None = None,
+    tt_capacity: int = 0,
+    tt_stats: TTDiagnostics | None = None,
 ) -> AlphaBetaResult:
     """root順を固定し、内部だけ並べ替えるfail-soft Alpha-Beta。"""
     nodes = leaves = passes = cutoffs = 0
+    capacity = validate_tt_capacity(tt_capacity)
+    table = _TranspositionTable(capacity, tt_stats) if capacity else None
 
     def _visit(
         snapshot: BoardRows,
@@ -351,14 +497,35 @@ def _run_alpha_beta(
         """同じplacement深度とroot視点で実際に訪問した呼出しを数える。"""
         nonlocal nodes, leaves, passes, cutoffs
         nodes += 1
+        key = None
+        index_slot = 0
+        window = None
+        if table is not None and known_moves is None:
+            key = (snapshot, turn)
+            index_slot = table.index(key)
+            cached = table.probe(index_slot, key, remaining, alpha, beta)
+            if cached is not None:
+                return cached, None
+            window = (alpha, beta)
         moves = legal_moves_for(snapshot, turn) if known_moves is None else known_moves
         other = 'W' if turn == 'B' else 'B'
         if remaining == 0 or (not moves and not legal_moves_for(snapshot, other)):
             leaves += 1
-            return evaluate_position(snapshot, color, legal_moves_for), None
+            value = (
+                evaluate_position(snapshot, color, legal_moves_for)
+                if leaf_evaluator is None
+                else _evaluate_leaf(
+                    snapshot, turn, color, moves, other, legal_moves_for, leaf_evaluator
+                )
+            )
+            if table is not None and key is not None:
+                table.store(index_slot, key, remaining, value, None)
+            return value, None
         if not moves:
             passes += 1
             value, _ = _visit(snapshot, other, remaining, alpha, beta)
+            if table is not None and key is not None:
+                table.store(index_slot, key, remaining, value, window)
             return value, None
         # rootを並べ替えない。後続子のfail-low同値では先行の厳密最善手を保つ。
         if ordered and known_moves is None:
@@ -382,6 +549,8 @@ def _run_alpha_beta(
             if alpha >= beta and index + 1 < len(sequence):
                 cutoffs += 1
                 break
+        if table is not None and key is not None:
+            table.store(index_slot, key, remaining, best, window)
         return best, selected
 
     value, move = _visit(rows, color, depth, float('-inf'), float('inf'), root_moves)
@@ -396,6 +565,9 @@ def search_alpha_beta(
     apply_move: ApplyMove,
     *,
     ordered: bool = True,
+    leaf_evaluator: LeafEvaluator | None = None,
+    tt_capacity: int = 0,
+    tt_stats: TTDiagnostics | None = None,
 ) -> AlphaBetaResult:
     """深度0〜4で厳密なroot値と従来同点順の最善手を返す。
 
@@ -407,7 +579,16 @@ def search_alpha_beta(
         raise ValueError('invalid_search_order')
     validate_position(rows, color)
     return _run_alpha_beta(
-        rows, color, depth, legal_moves_for, apply_move, legal_moves_for(rows, color), ordered
+        rows,
+        color,
+        depth,
+        legal_moves_for,
+        apply_move,
+        legal_moves_for(rows, color),
+        ordered,
+        leaf_evaluator,
+        tt_capacity,
+        tt_stats,
     )
 
 
