@@ -1401,3 +1401,11 @@ Phase 1Aの固定5 seedのランダム互換、Phase 1Bの位置重み・(y,x)�
 ## Phase 9-Eの品質状況（2026-11-28）
 
 Windows直接CPython 3.13.5で関連256件を確認した。正式Fullは初回から3回目までpytestの1,800秒上限で失敗し、4回目に成功した。正式Fullは終了値0で11工程を通過した。pytestは2,091件（819.911秒）、strict mypyは39ファイル、独立smokeは1件。対象85ファイルは開始時・終了時・現行のハッシュが一致し、原証拠のpublication検証もエラー0件。証拠は `evaluation_results/quality-9633ef096d774752bb1e2527fbdf47ae/quality.json`。[Phase 9-Eの実行報告](reports/20261128_phase9e_ntuple_bitboard.md)
+
+## Phase 10-B提出用ブランチの品質状況（2026-11-30）
+
+提出用ブランチで凍結した固定重みBitboard D6を起動する検証用ZIPを作った。Windowsの直接CPython 3.7.9と3.13.5で、各14局面、固定深度3の探索値・着手の一致、期限中断、先後交換smoke各2局を確認した。関連pytest 27件、strict mypy 40ファイルは成功した。旧提出物関連10ファイルと固定資産17ファイルのSHA-256を再照合した。
+
+正式Fullは2回とも終了コード1。pytestが1,800秒の上限に達し、証拠工程を含む2工程が失敗した。品質照合用の88件は各試行の前後とZIP検証時で一致した。正式な提出用ZIPの確定とブランチの公開は保留中。次の再検証条件は[品質ブロッカー](QUALITY_BLOCKERS.md)を参照する。
+
+**2026-12-01**。既存3テストの速度が回復し、前2回と同じソースと上限で正式Fullを完走した。終了コード0、必須11工程すべて成功。pytest 2,105件（727.13秒）、strict mypy 40ファイル、独立smoke、publicationを確認した。検証で使ったZIPと保存したZIPの実バイトが一致した。保存先と検証条件は[提出ZIPの作成報告](reports/20261201_phase10b_submission.md)にある。

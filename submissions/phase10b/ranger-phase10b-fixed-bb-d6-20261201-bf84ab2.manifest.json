@@ -1,0 +1,202 @@
+{
+  "format_version": 1,
+  "archive": "ranger-phase10b-fixed-bb-d6-20261201-bf84ab2.zip",
+  "bytes": 29267,
+  "sha256": "5f7ab8381d5782149bb2a38e94c10043cc8f7336f00f134c46813b8ca4146196",
+  "source_commit": "bf84ab2030293dd87b350c9f149330680bdfba45",
+  "main_selection_commit": "6505393f4fea6b2201c91f9dd9263e06c5877750",
+  "previous_submission_branch_commit": "329579511e476235b5beebb83900cd493a719650",
+  "entrypoint": "python -B reversi.py",
+  "members": {
+    "ai_engine.py": {
+      "source": "reversi_player/ai_engine.py",
+      "bytes": 23020,
+      "sha256": "7183233c3f79557f0d83db9cadb1b19d340ca63308f9197a2d781f65b171b35f"
+    },
+    "bitboard.py": {
+      "source": "reversi_player/bitboard.py",
+      "bytes": 5716,
+      "sha256": "e5505dc6790a62dc39e1fb3fa4d4a62449566997589a10182e809289fb25377c"
+    },
+    "manual_evaluation.py": {
+      "source": "reversi_player/manual_evaluation.py",
+      "bytes": 4674,
+      "sha256": "6f32b75ef034ba85fdce82d8a1586c5c5ef8e7c3031d9390677792fafaa67f69"
+    },
+    "response_config.json": {
+      "source": "reversi_player/response_config.json",
+      "bytes": 122,
+      "sha256": "092b2c88fdc3c341c3bbb72e88eb8df853135c882a0f8e0f7bd4535ee28526ef"
+    },
+    "reversi.py": {
+      "source": "reversi_player/reversi.py",
+      "bytes": 18733,
+      "sha256": "63a8355f0b9f779d62d6544eeca094324e4e33d545c113498cedb81cab76eb45"
+    },
+    "search_trace.py": {
+      "source": "reversi_player/search_trace.py",
+      "bytes": 21123,
+      "sha256": "6741d3f7d4e4af3c9c5313a911c26c00207ef0e0cb612a07f0ff0e2d2f8296c1"
+    },
+    "submission_config.json": {
+      "source": "submissions/phase10b/submission_config.json",
+      "bytes": 38,
+      "sha256": "850f5e8cf3f86c9bd555a9c45c5cfd0c66bb626f8b3191a70eb4290f487b8e7e"
+    },
+    "timed_search.py": {
+      "source": "reversi_player/timed_search.py",
+      "bytes": 21940,
+      "sha256": "20db0ac120c7b2d8c20f67cecd5ab95ccf45d3de38d17c99ec451974a460ccae"
+    }
+  },
+  "configured": {
+    "profile": "manual-mobility-d6",
+    "board_backend": "bitboard",
+    "max_depth": 6,
+    "genmove_target_ns": 7000000000,
+    "internal_limit_ns": 6500000000,
+    "tt_capacity": 0,
+    "move_ordering": "static",
+    "routine_response_limit_s": 1,
+    "external_genmove_limit_s": 10,
+    "external_startup_limit_s": 5
+  },
+  "model": null,
+  "dependencies": "Python standard library",
+  "research_bundle_manifest_sha256": "249d542f3d61f95b9a6b046e2a48293055b67959c84ee08a724f03940be85e31",
+  "selection_manifest": "docs/reports/20261130_phase10b_research_manifest.json",
+  "quality": {
+    "relative_path": "evaluation_results/quality-3b0e413119b3441c896d547eecd458fe/quality.json",
+    "quality_sha256": "7ca6ba1a08128377356299d36399a23f07f0daa850d6364afa53db9c710db853",
+    "exit_receipt_sha256": "de799af16b84e6978ec821c9f2eda9cecc1d6a3f32ce3d56bd1d81c2001a334f",
+    "steps": 11,
+    "pytest": 2105,
+    "mypy_files": 40,
+    "exit_code": 0,
+    "preceding_failures": [
+      {
+        "quality": "evaluation_results/quality-67077290a6ca48a091957930f532a666/quality.json",
+        "quality_sha256": "e479c52734a6d618c907bc58fbe931642c8ba264af4250bfc81ea405772586ea",
+        "run_exit_sha256": "6b561652fee56104c94ea48c1d771857b5d2fbb2f9dbdf0720d9490a201e2eb5",
+        "exit_code": 1,
+        "pytest_elapsed_s": 1800.736066399957,
+        "pytest_progress_last_percent": 75,
+        "test_interrupted": "test_interrupted:tests/test_phase65_supervised.py::test_fixture_learning_cache_checkpoint_and_test_freeze",
+        "other_failed_steps": [
+          "evidence"
+        ],
+        "recorded_publication": [
+          "collection_incomplete"
+        ]
+      },
+      {
+        "quality": "evaluation_results/quality-fbaf9db8a9c14aa49c9e761186959dbd/quality.json",
+        "quality_sha256": "5c954029f4ce82a78936a84f46da436d600c79d52c101aa249d8fc65704402d8",
+        "run_exit_sha256": "9a010a21d2ddcb2187f591cae8d80259e65557415e8a623116dd7d2056f4f9f8",
+        "exit_code": 1,
+        "pytest_elapsed_s": 1800.8167539000278,
+        "pytest_progress_last_percent": 78,
+        "test_interrupted": "test_interrupted:tests/test_phase6_ntuple.py::test_generated_legal_histories_and_phase_coverage",
+        "other_failed_steps": [
+          "evidence"
+        ],
+        "recorded_publication": [
+          "collection_incomplete"
+        ]
+      }
+    ],
+    "rerun_readiness_s": 27.33383080002386
+  },
+  "quality_source_commit": "bf84ab2030293dd87b350c9f149330680bdfba45",
+  "runtime_verification": {
+    "two_versions": {
+      "37": {
+        "native_genmove_normal": {
+          "median": 5.2117432,
+          "p95": 6.1771593,
+          "max": 6.1771593
+        },
+        "ordinary_max_s": 0.3620225,
+        "startup_max_s": 0.9824429,
+        "native_peak_rss_bytes": 17739776,
+        "cases": 14,
+        "normal_cases": 12,
+        "depth_counts": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 2,
+          "5": 4,
+          "6": 6
+        },
+        "native_pass_terminal": 2,
+        "fixed_depth_same": 12,
+        "real_limits": {
+          "max_depth_completed": 6,
+          "time_limit": 6
+        },
+        "observed_search_max_s": 6.1756126,
+        "frozen_comparison_sha256": "58ba7e5ea95e96c8d37915af562480e45d6c2ccb9f76a92a6be94a82d3bf38f8",
+        "smoke": {
+          "games": 2,
+          "score_a": [
+            1.0,
+            1.0
+          ],
+          "sha256": "6ed25cbe5e1d064e12cd34a162cedadccac65430fe58492b3a3c6c8f12ae3239"
+        }
+      },
+      "313": {
+        "native_genmove_normal": {
+          "median": 5.09164775,
+          "p95": 6.2171094,
+          "max": 6.2171094
+        },
+        "ordinary_max_s": 0.062272,
+        "startup_max_s": 1.4073973,
+        "native_peak_rss_bytes": 21999616,
+        "cases": 14,
+        "normal_cases": 12,
+        "depth_counts": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 1,
+          "5": 5,
+          "6": 6
+        },
+        "native_pass_terminal": 2,
+        "fixed_depth_same": 12,
+        "real_limits": {
+          "max_depth_completed": 6,
+          "time_limit": 6
+        },
+        "observed_search_max_s": 6.1753026,
+        "frozen_comparison_sha256": "58ba7e5ea95e96c8d37915af562480e45d6c2ccb9f76a92a6be94a82d3bf38f8",
+        "smoke": {
+          "games": 2,
+          "score_a": [
+            1.0,
+            1.0
+          ],
+          "sha256": "43a424abd60705f9d99f33ab7041d303e4f8a41f38829ad773a816f8cfe28f2c"
+        }
+      }
+    },
+    "summary_sha256": "ac480cd29b005386c47207615d3da6cd064c57f3eed702dc130ac7511be5395d",
+    "exit_receipt_sha256": "99da9173768f0836818a2fd1d8031253c7698bc6d5af9bf432e9dcc8bd6d50ca",
+    "args": "Direct CPython 3.7.9 and 3.13.5, normal startup, isolated expansion and cwd",
+    "local_status": "verified"
+  },
+  "previous_zip": {
+    "path": "submissions/phase5/ranger-phase5-7s-depth4-20261118-6773751.zip",
+    "sha256": "34dd1283b844928f12862d8791a1a4cccf1f67864a7a87c8da8d1f2d1869f050"
+  },
+  "unverified_on_university_host": [
+    "OS",
+    "Python build",
+    "memory cap",
+    "working directory and monitor behavior"
+  ],
+  "zip_member_timestamp": "2026-11-30T00:00:00 (fixed for reproduction)"
+}
