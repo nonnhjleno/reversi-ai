@@ -1,0 +1,112 @@
+{
+  "version": 1,
+  "source_base": "6505393f4fea6b2201c91f9dd9263e06c5877750",
+  "quality": "ed2da4844bc47234e6bc4d3b9cbb8ed9526640ee61cb359edebef4cf2c858402",
+  "quality_path": "evaluation_results/quality-6e7ccc9f197247ae9982c6f9be3c4860/quality.json",
+  "evidence_directory": "evaluation_results/c10",
+  "evidence_sha256": {
+    "plan.json": "b148b1cb34216b472902b1cacf7d50bf2593bd93fd8a096b67f2e6ad08e03d0c",
+    "registration.json": "ecb77bd2a1a6cc4ab7c91edc472fae7e844efbb058604198567399f5d4f578d1",
+    "history.json": "7e44f564310c5a0dbe18af53781da6c00295fb9f4511489040c4554b21ef3892",
+    "d3-pop.json": "ef43d04c1c95e591732372a74abca59814f1319ac040011521381ade2a9a93f7",
+    "d6-pop.json": "e041357bb37357c340be9cc707b6fa389b7559c6c3096f62c5b567c66efa7f6f",
+    "coefficient-tables.json": "2772bd852b9aadd46124f3103134c9485dfbff37c18468128c18eb97279e41cb",
+    "benchmark.json": "5352ff37b430335526a881fc3ce8825da4780c1bca9fa6db07f41164371a40d0",
+    "compatibility.json": "6456e3a802c0f10b01ade5b07e98c0681e12320e5b4f776935ef7649b929249d",
+    "legacy-parity.json": "f9cc2f776d4bb7141fee626e44810f2a65f6386aa08dd200face283184a0a942",
+    "execution.json": "f3f34ef8cdeb9bbd8bc1ca2966bf3ce936a4d4ae0b566564bafbe2b9462f3ba6",
+    "phase10c_run.py": "da7fc41eb2b4befcc0eaefda2686dcd9e7f922ead49dedac4b7044aec34b6753",
+    "register-exit.json": "324816997887cded183097614e96e41afe014ff38b75e4404a5a80cc5f7af6f8",
+    "bench-exit.json": "3005a42a9cffbf3b486e28ff29ce4a7d76b1df68419a40cfdb1178f6083ba672",
+    "series-exit.json": "bda16ada864c5fa9470bbce5ebf915297dfba8502938b5e5dd1f69f857147002",
+    "full-exit.json": "049fa626ab2decde3ad81f0d054640dacba654f238bce83c72d6acaf4dea0b78",
+    "p/result.json": "ae5aabf496c17f8c21bf513e15085082139766c55e428182a2a860cb1ab7c9a0",
+    "d/result.json": "2cb00d23a3cc7b5c54ce13aab467fc07d12416ee09e7264c92812d0c98a549a5",
+    "i/result.json": "13251a157abee7541b3be9138b6aee4b1692e6e6b551936804f31ea6466bf190",
+    "independent-registration.json": "50f3ac1a94c4dff4a315c0b959f6db6300487e0a131aafc0820979814942ca9f",
+    "protected-after.json": "81e9d2c677263e5ada9055faae60a2d4afc128ef8f6070e65ed355ca148d1aac",
+    "freeze/manifest.json": "eaa7d63c81f240645b56c7c353b225d28bac0e229ed381b50d9a57ca5e60348c"
+  },
+  "stage_receipts": {
+    "p": {
+      "pairs": 144,
+      "games": 288,
+      "raw_bytes": 538641323,
+      "retries": 0,
+      "receipt_hash_tree": "ef6135065a294714a5ff2d6afcb43b2a2b87613e9f9784f759819fc3a653c702",
+      "result_sha256": "ae5aabf496c17f8c21bf513e15085082139766c55e428182a2a860cb1ab7c9a0"
+    },
+    "d": {
+      "pairs": 72,
+      "games": 144,
+      "raw_bytes": 271878479,
+      "retries": 0,
+      "receipt_hash_tree": "4a0c7a05a5170600da295c1dbf7b6b434f53c8d4b122c8ade1c76dfadb873e90",
+      "result_sha256": "2cb00d23a3cc7b5c54ce13aab467fc07d12416ee09e7264c92812d0c98a549a5"
+    },
+    "i": {
+      "pairs": 50,
+      "games": 100,
+      "raw_bytes": 188771190,
+      "retries": 0,
+      "receipt_hash_tree": "0845f76bb3d5d87d79d041f13701a5776a88ff8ca087bdf0e62e20e2e433d75c",
+      "result_sha256": "13251a157abee7541b3be9138b6aee4b1692e6e6b551936804f31ea6466bf190"
+    }
+  },
+  "p": {
+    "rank": [
+      "S05",
+      "S02",
+      "S08",
+      "S04",
+      "S07",
+      "L01",
+      "S03",
+      "S01",
+      "S09",
+      "L03",
+      "L02",
+      "S06"
+    ],
+    "top_s": [
+      "S05",
+      "S02"
+    ],
+    "top_l": "L01",
+    "advance": [
+      "F",
+      "S05",
+      "S02",
+      "L01"
+    ]
+  },
+  "d": {
+    "rank": [
+      "S02",
+      "F",
+      "S05",
+      "L01"
+    ],
+    "direct_eligible": [
+      "S02"
+    ],
+    "band": [
+      "S02"
+    ],
+    "winner": "S02"
+  },
+  "i": {
+    "candidate": "S02",
+    "reference": "F",
+    "d6_drop_pp": -0.2602177404961714,
+    "research_threshold_met": false,
+    "formal_superiority_verified": false
+  },
+  "report_sha256": "96082651e2d554e9df300a3cbbe4d7b2490fb4785448cd4c200af52e2893495a",
+  "tested_source_sha256": {
+    "reversi_player/manual_evaluation.py": "6062fc56cfbbefa47de8fe1b1dc2d94a0e32e01517dc3a53af978dc0e2195ffa",
+    "tests/test_ai_phase10c.py": "ab2059bde5cad771419de955b362ee0dfbaa67e3c4cea4191a603f884bb2600c"
+  },
+  "frozen_reference_sha256": "2cd45ac436f2a9a0806f1d2762de45b90da33913fdf259b5e28da3a27a2d9fef",
+  "frozen_candidate_sha256": "c79058cd7e80acb937c32fa10155bbbb40284113ca70666f2886a97bc0e21904"
+}

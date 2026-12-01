@@ -98,12 +98,12 @@ def _cornell(position: BitPosition, _turn: str) -> float:
     return (1000 * corners + 100 * _mobility(position) + _count(black) - _count(white)) / 10464
 
 
-def _weighted(position: BitPosition, weights: tuple[int, ...]) -> float:
+def _weighted(position: BitPosition, weights: tuple[int, ...], divisor: int = 5000) -> float:
     """符号を含む固定係数の内積を有界な値へ変換する。"""
     score = sum(value * weight for value, weight in zip(_features(position), weights))
     if weights[-1]:
         score += weights[-1] * (_count(position.black) - _count(position.white))
-    return score / 5000
+    return score / divisor
 
 
 def _mobility_value(position: BitPosition, _turn: str) -> float:
@@ -118,10 +118,76 @@ def _staged(position: BitPosition, _turn: str) -> float:
     return _weighted(position, weights)
 
 
+_BOUNDARIES = {
+    's01': (16, 40),
+    's02': (16, 49),
+    's03': (16, 56),
+    's04': (24, 40),
+    's05': (24, 49),
+    's06': (24, 56),
+    's07': (32, 40),
+    's08': (32, 49),
+    's09': (32, 56),
+}
+
+_ANCHORS = {'l01': (4, 32, 64), 'l02': (12, 32, 56), 'l03': (20, 36, 52)}
+
+
+def _interpolate(
+    occupied: int, left: int, right: int, first: tuple[int, ...], last: tuple[int, ...]
+) -> tuple[tuple[int, ...], int]:
+    """係数分子と評価時の除数を生成する。実行時の葉では使わない。"""
+    numerators = tuple((right - occupied) * a + (occupied - left) * b for a, b in zip(first, last))
+    return numerators, (right - left) * 5000
+
+
+def _linear_row(occupied: int, anchors: tuple[int, int, int]) -> tuple[tuple[int, ...], int]:
+    """基準点と範囲外では従来係数をそのまま使う。"""
+    start, middle, end = anchors
+    if occupied <= start:
+        return _EARLY, 5000
+    if occupied == middle:
+        return _MIDDLE, 5000
+    if occupied >= end:
+        return _LATE, 5000
+    if occupied < middle:
+        return _interpolate(occupied, start, middle, _EARLY, _MIDDLE)
+    return _interpolate(occupied, middle, end, _MIDDLE, _LATE)
+
+
+_COEFFICIENT_TABLES: dict[str, tuple[tuple[tuple[int, ...], int], ...]] = {
+    'manual-staged-' + label: tuple(
+        (_EARLY if n < middle else _MIDDLE if n < late else _LATE, 5000) for n in range(65)
+    )
+    for label, (middle, late) in _BOUNDARIES.items()
+}
+_COEFFICIENT_TABLES.update(
+    {
+        'manual-linear-' + label: tuple(_linear_row(n, anchors) for n in range(65))
+        for label, anchors in _ANCHORS.items()
+    }
+)
+
+
+def _table_evaluator(
+    table: tuple[tuple[tuple[int, ...], int], ...],
+) -> Callable[[BitPosition, str], float]:
+    """石数で係数を取得する既存の黒視点評価を返す。"""
+
+    def evaluate(position: BitPosition, _turn: str) -> float:
+        """事前計算した整数係数で特徴を評価する。"""
+        weights, divisor = table[_count(position.black | position.white)]
+        return _weighted(position, weights, divisor)
+
+    return evaluate
+
+
 _EVALUATORS = {
     'manual-cornell': _cornell,
     'manual-mobility': _mobility_value,
     'manual-staged': _staged,
+    **{name: _table_evaluator(table) for name, table in _COEFFICIENT_TABLES.items()},
+    'manual-staged-s05': _staged,
 }
 
 
