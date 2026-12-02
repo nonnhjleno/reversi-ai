@@ -1,0 +1,112 @@
+{
+  "phase": "11-NN-A",
+  "implementation_commit": "75470c5bcef1719b596783cad3831a44718abdac",
+  "dataset": {
+    "archive_sha256": "2c2da46c343b167d2a1dfa004881ce2b792425355aeb9378b93d03fa41dcbbd5",
+    "config_sha256": "dc8f2044e8419050b2ffdca389ed11e92ba896277bafa8186be1d9968735b57d",
+    "manifest_sha256": "4b494d706cec0fd0477746c638e1da81576f203a98aaf459c8bc6e8eda59b8b4",
+    "splits": {
+      "train": {
+        "records": 80000,
+        "sha256": "2597c5021eee1289c02f788170542db8d477c9d9b9bd9cce211f159dbdc8cfd0"
+      },
+      "validation": {
+        "records": 10000,
+        "sha256": "478b41fee5e0358f56a19a4c27e278e64596e05587cdaf83a4eb9aaea256d855"
+      },
+      "test": {
+        "records": 10000,
+        "sha256": "ff86f406bc3697128da4ff116cdd1c8f53c170b145f77a55dd1d16ed1ce9e4b2"
+      }
+    },
+    "seed": 2026120201,
+    "test_labels_used": false
+  },
+  "models": {
+    "ridge": {
+      "id": "sha256:d8601392dfcbd385784bef2d949c5ca218eb8ef48fa77f7d7d1c6bae9bd27feb",
+      "sha256": "d8601392dfcbd385784bef2d949c5ca218eb8ef48fa77f7d7d1c6bae9bd27feb",
+      "validation_mse": 0.03014256366200125,
+      "validation_records": 10000
+    },
+    "nn": {
+      "id": "sha256:c65e923975a642d674125f7e34dc54630c30142228ace6dc65303f094e5d456c",
+      "sha256": "c65e923975a642d674125f7e34dc54630c30142228ace6dc65303f094e5d456c",
+      "validation_mse": 0.01856525223032034,
+      "validation_records": 10000
+    }
+  },
+  "training_seed": 801,
+  "selected_openings_sha256": "9421825560faee5798609e02f1e3affd6bdd0dadd3707f368948fd2e762b7060",
+  "matches": {
+    "d1": {
+      "aggregate_sha256": "efc17ad919d65873fa846759f19797bf7f430b83079946b3094e11f13c03e854",
+      "nn": {
+        "valid_pairs": 12,
+        "games_observed": 24,
+        "wins": 18,
+        "losses": 6,
+        "draws": 0,
+        "score": 0.75,
+        "target_over": 0
+      },
+      "ridge": {
+        "valid_pairs": 12,
+        "games_observed": 24,
+        "wins": 12,
+        "losses": 12,
+        "draws": 0,
+        "score": 0.5,
+        "target_over": 0
+      }
+    },
+    "d3": {
+      "aggregate_sha256": "b39a32fd8ccc974ca44f9c7ad852efa88f0e62c85dadb8bf3dc46b67162d5f3c",
+      "nn": {
+        "valid_pairs": 12,
+        "games_observed": 24,
+        "wins": 17,
+        "losses": 6,
+        "draws": 1,
+        "score": 0.7291666666666666,
+        "target_over": 0
+      },
+      "ridge": {
+        "valid_pairs": 12,
+        "games_observed": 24,
+        "wins": 18,
+        "losses": 6,
+        "draws": 0,
+        "score": 0.75,
+        "target_over": 0
+      }
+    },
+    "time": {
+      "aggregate_sha256": "5dd4b024686ce548325299c0d55551dd273e85ef0863e4f8897d2ba8ff9d3aaf",
+      "nn": {
+        "valid_pairs": 6,
+        "games_observed": 12,
+        "wins": 5,
+        "losses": 7,
+        "draws": 0,
+        "score": 0.4166666666666667,
+        "target_over": 0
+      },
+      "ridge": {
+        "valid_pairs": 6,
+        "games_observed": 12,
+        "wins": 6,
+        "losses": 6,
+        "draws": 0,
+        "score": 0.5,
+        "target_over": 0
+      }
+    }
+  },
+  "quality": {
+    "run_id": "quality-3ed0899bbf3c492fb6bd7ddd027e9be1",
+    "passed": true
+  },
+  "fixed_research_sha256": "2cd45ac436f2a9a0806f1d2762de45b90da33913fdf259b5e28da3a27a2d9fef",
+  "protected_submission_head": "fb908332e51645cc20bd6bfc476d93632674ef84"
+}
