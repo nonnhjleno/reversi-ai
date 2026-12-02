@@ -91,6 +91,11 @@ def _features(position: BitPosition) -> tuple[int, int, int, int, int, int, int]
     )
 
 
+def mobility_features(position: BitPosition) -> tuple[int, ...]:
+    """Ridgeと共有する8特徴量を黒−白の順で返す。"""
+    return (*_features(position), _count(position.black) - _count(position.white))
+
+
 def _cornell(position: BitPosition, _turn: str) -> float:
     """Mini-Othello公開式の三項を同じ比で実装する。"""
     black, white = position.black, position.white

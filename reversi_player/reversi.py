@@ -358,6 +358,55 @@ def _dispatch(board: Board, cmd: list[str]) -> bool:
     return True
 
 
+def _research_evaluator(model_path: str, digest: str) -> timed_search.BitboardEvaluator:
+    """研究専用の絶対パスとハッシュからモデルを一度読む。"""
+    from pathlib import Path
+
+    if TYPE_CHECKING:
+        from reversi_player import nn_evaluation
+    elif __package__:
+        from . import nn_evaluation
+    else:
+        import nn_evaluation
+
+    path = Path(model_path)
+    if not path.is_absolute():
+        raise ValueError('phase11_model_requires_absolute_path')
+    return nn_evaluation.load_evaluator(path, digest)
+
+
+def _research_selector(
+    controller: timed_search.TimedSelector, output_path: str,
+) -> ai_engine.MoveSelector:
+    """研究時の探索診断だけを専用ファイルに記録する。"""
+    from dataclasses import asdict
+    import json
+    from pathlib import Path
+
+    path = Path(output_path)
+    if not path.is_absolute():
+        raise ValueError('phase11_metrics_requires_absolute_path')
+    with path.open('x', encoding='utf-8'):
+        pass
+
+    def select(
+        rows: ai_engine.BoardRows, turn: str, legal: ai_engine.LegalMoves,
+    ) -> ai_engine.Move | None:
+        """既存探索を呼び、着手と内部作業量を独立経路に保存する。"""
+        start = time.perf_counter_ns()
+        move = controller.select(rows, turn, legal)
+        elapsed = time.perf_counter_ns() - start
+        result = controller.result
+        if result is None:
+            raise RuntimeError('phase11_search_result_missing')
+        record = {'turn': turn, 'search_elapsed_ns': elapsed, **asdict(result)}
+        with path.open('a', encoding='utf-8') as stream:
+            stream.write(json.dumps(record, allow_nan=False) + '\n')
+        return move
+
+    return select
+
+
 def main() -> None:
     """通常経路の入出力を維持し、対応設定では実計測を別JSONLへ保存する。"""
     model_path = os.environ.get(search_trace.MODEL_ENV)
@@ -383,17 +432,35 @@ def main() -> None:
     manual_evaluation = os.environ.get(search_trace.MANUAL_EVALUATION_ENV)
     if manual_evaluation is not None and (model_path is not None or os.environ.get('REVERSI_EVAL_CONFIG')):
         raise ValueError('manual_evaluation_requires_one_configuration_source')
+    research_path = os.environ.get('REVERSI_PHASE11_MODEL')
+    research_digest = os.environ.get('REVERSI_PHASE11_MODEL_SHA256')
+    research_metrics = os.environ.get('REVERSI_PHASE11_METRICS')
+    if (research_path is None) != (research_digest is None):
+        raise ValueError('incomplete_phase11_model_setting')
+    research_evaluator = None
+    if research_path is not None and research_digest is not None:
+        if (
+            os.environ.get('REVERSI_EVAL_CONFIG') or model_path is not None
+            or manual_evaluation is not None or ntuple_backend is not None
+            or board_backend != 'bitboard' or tt_capacity != 0
+            or move_ordering not in (None, 'static')
+        ):
+            raise ValueError('phase11_model_requires_standalone_bitboard_settings')
+        research_evaluator = _research_evaluator(research_path, research_digest)
+    if research_metrics is not None and research_evaluator is None:
+        raise ValueError('phase11_metrics_requires_research_model')
     trace = search_trace.load(_CHILD_ENTRY_NS, legal_moves_for, apply_move)
     model = search_trace.load_search_model(model_path) if model_path is not None else None
     # unknown＋空searchは従来の固定深度・非計測を維持する。
     controller = (
         timed_search.TimedSelector(
             legal_moves_for, apply_move, timed_search.load_policy(max_depth=max_depth),
+            limit_ns=timed_search.MAX_TIME_BUDGET_NS if research_evaluator is not None else None,
             leaf_evaluator=model.artifact.model.value if model is not None else None,
             tt_capacity=tt_capacity,
             move_ordering=move_ordering if move_ordering is not None else 'static',
             board_backend=board_backend if board_backend is not None else 'array',
-            bitboard_evaluator=search_trace.direct_evaluator(
+            bitboard_evaluator=research_evaluator or search_trace.direct_evaluator(
                 ntuple_backend if ntuple_backend is not None else 'rows',
                 board_backend if board_backend is not None else 'array', model,
                 manual=manual_evaluation if manual_evaluation is not None else 'manual-v1',
@@ -401,9 +468,12 @@ def main() -> None:
         )
         if trace is None and not os.environ.get('REVERSI_EVAL_CONFIG') else None
     )
-    selector = trace.select if trace is not None else (
+    selector: ai_engine.MoveSelector | None = trace.select if trace is not None else (
         controller.select if controller is not None else None
     )
+    if research_metrics is not None:
+        assert controller is not None
+        selector = _research_selector(controller, research_metrics)
     board = Board(selector=selector)
     if trace is not None:
         trace.ready()
