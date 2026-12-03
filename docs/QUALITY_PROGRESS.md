@@ -1,5 +1,11 @@
 # 品質基盤導入の進捗と検証証拠
 
+## Ranger共通開発基盤の品質検証（2026-12-04）
+
+Bitboard高速化の公開コミット `6508cd66409db77c84e4c96e6e6ac6770d0b97c9` を `main` にfast-forwardした。正式Fullは終了値0、必須11工程、pytest 2,146件、独立smoke 1件、strict mypy 46ファイルが通過した。公開時の改行変換も含めて96ソースを照合し、統合前後のソースは一致した。統合では保存済みの正式Fullと原証拠を照合した。
+
+正式Fullは `evaluation_results/quality-b9e59a7679bb4e87a48949027fd48305/` を参照。原証拠14件の保全と公開記録は `evaluation_results/bitboard-kernel/20261204-01/`、共通起点の照合は `evaluation_results/common-research-base/20261204-01/` にある。[Bitboard実行報告](reports/20261204_bitboard_kernel.md)・[共通開発基盤](開発計画.md#共通開発基盤)
+
 ## Rangerハーネス改善の品質検証（2026-12-04）
 
 固定D1・D3の開発用並列取得と、完了ペアを検証して再利用する機能を実装した。関連65件が通過し、固定18ペア36局と探索診断1,723件を改善前後で照合した。実対局の中断試験では、再開時に3ペアを再利用し、未確定の1ペアを再取得した。
