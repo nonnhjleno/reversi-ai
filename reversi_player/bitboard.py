@@ -13,27 +13,32 @@ else:
     import ai_engine
 
 _FULL = (1 << 64) - 1
-_NO_LEFT = 0xFEFEFEFEFEFEFEFE
-_NO_RIGHT = 0x7F7F7F7F7F7F7F7F
+_INNER_FILES = 0x7E7E7E7E7E7E7E7E
 _FILE_BITS = tuple(1 << x for x in range(8))
-# xが右向き、yが下向き。端列の除外をシフトより先に適用する。
-_SHIFTS = (
-    (1, _NO_RIGHT),
-    (-1, _NO_LEFT),
-    (8, _FULL),
-    (-8, _FULL),
-    (9, _NO_RIGHT),
-    (7, _NO_LEFT),
-    (-7, _NO_RIGHT),
-    (-9, _NO_LEFT),
+_COORDINATES = tuple((index % 8, index // 8) for index in range(64))
+# 前向きの4方向はビット番号が増え、後ろ向きの4方向は減る。
+_FORWARD_DIRECTIONS = ((1, 0), (-1, 1), (0, 1), (1, 1))
+_BACKWARD_DIRECTIONS = tuple((-dx, -dy) for dx, dy in _FORWARD_DIRECTIONS)
+
+
+def _ray_masks(x: int, y: int, directions: tuple[tuple[int, int], ...]) -> tuple[int, ...]:
+    """着手位置を除いた方向別のマスを、盤面端までビット集合にする。"""
+    rays = []
+    for dx, dy in directions:
+        ray = 0
+        ray_x, ray_y = x + dx, y + dy
+        while 0 <= ray_x < 8 and 0 <= ray_y < 8:
+            ray |= 1 << (8 * ray_y + ray_x)
+            ray_x += dx
+            ray_y += dy
+        rays.append(ray)
+    return tuple(rays)
+
+
+_RAYS = tuple(
+    (_ray_masks(x, y, _FORWARD_DIRECTIONS), _ray_masks(x, y, _BACKWARD_DIRECTIONS))
+    for x, y in _COORDINATES
 )
-
-
-def _shift(bits: int, amount: int, mask: int) -> int:
-    """盤面端を越える石を落とし、1方向へずらす。"""
-    if amount > 0:
-        return ((bits & mask) << amount) & _FULL
-    return (bits & mask) >> -amount
 
 
 def _move_bit(move: ai_engine.Move) -> int:
@@ -98,15 +103,31 @@ class BitPosition:
     def legal_mask(self, color: str) -> int:
         """自色と空きで挟む相手石を各方向に見つけ、合法手の集合を返す。"""
         own, opponent = self._sides(color)
-        empty = _FULL ^ (own | opponent)
+        # 横・斜めの連続範囲に端列を含めると、隣の行に折り返す。
+        # 端列の石は起点または着手先になれるが、挟まれる途中の相手石にはならない。
+        inner_opponent = opponent & _INNER_FILES
         result = 0
-        for amount, mask in _SHIFTS:
-            run = _shift(own, amount, mask) & opponent
-            # 着手先と自色の間に並ぶ相手石は多くても6個。
-            for _ in range(5):
-                run |= _shift(run, amount, mask) & opponent
-            result |= _shift(run, amount, mask) & empty
-        return result
+        for shift, other in (
+            (1, inner_opponent),
+            (7, inner_opponent),
+            (8, opponent),
+            (9, inner_opponent),
+        ):
+            forward = other & (own << shift)
+            backward = other & (own >> shift)
+            forward |= other & (forward << shift)
+            backward |= other & (backward >> shift)
+
+            # 相手石2個の連続を使い、長さ2以下の範囲を長さ4、6以下へ広げる。
+            forward_pair = other & (other << shift)
+            backward_pair = other & (other >> shift)
+            twice = shift * 2
+            forward |= forward_pair & (forward << twice)
+            backward |= backward_pair & (backward >> twice)
+            forward |= forward_pair & (forward << twice)
+            backward |= backward_pair & (backward >> twice)
+            result |= (forward << shift) | (backward >> shift)
+        return result & (_FULL ^ (own | opponent))
 
     def legal_moves(self, color: str) -> ai_engine.LegalMoves:
         """合法手を下位ビットから走査し、行・列順に返す。"""
@@ -114,8 +135,7 @@ class BitPosition:
         moves = []
         while mask:
             bit = mask & -mask
-            index = bit.bit_length() - 1
-            moves.append((index % 8, index // 8))
+            moves.append(_COORDINATES[bit.bit_length() - 1])
             mask ^= bit
         return tuple(moves)
 
@@ -123,15 +143,21 @@ class BitPosition:
         """着手ビットから、自色で閉じた相手石の集合を返す。"""
         if start & (own | opponent):
             return 0
+        forward, backward = _RAYS[start.bit_length() - 1]
+        blockers = ~opponent
         result = 0
-        for amount, mask in _SHIFTS:
-            line = 0
-            probe = _shift(start, amount, mask)
-            while probe & opponent:
-                line |= probe
-                probe = _shift(probe, amount, mask)
-            if probe & own:
-                result |= line
+        # 着手位置に最も近い相手石以外のマスが自石なら、その手前を反転する。
+        for ray in forward:
+            candidates = ray & blockers
+            first = candidates & -candidates
+            if first & own:
+                result |= ray & (first - 1)
+        for ray in backward:
+            candidates = ray & blockers
+            if candidates:
+                first = 1 << (candidates.bit_length() - 1)
+                if first & own:
+                    result |= ray & -(first << 1)
         return result
 
     def flips(self, color: str, move: ai_engine.Move) -> int:
