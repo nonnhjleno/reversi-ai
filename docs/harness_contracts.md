@@ -250,6 +250,12 @@ statistics単独APIはcomputed/arithmetic_only/not_assessedで、母集合やraw
 
 受入テストはtest_legacy_optional_budget_*の50ケース。旧1/2の配列/null/role/search/budget/版/limit改変、比較のbefore/after各側、全公開評価入口、実CLIの終了2/出力なし/原資料不変、正常な旧設定欠落/空/片role/両roleとschema省略の参考利用を検証する。修正前の回帰失敗を記録してから実装した。全体・独立smokeと実行結果は[正常化完了報告の追補](reports/ハーネス正常化完了報告.md#legacy-budget-fix)で確認する。旧形式の全未知フィールドを網羅する独立JSON Schemaや、旧rawの完全検証を追加したわけではない。
 
+### 固定深度の開発用ペア取得
+
+`tools.phase11_compare --workers N` はD1・D3の開発用取得に限る。各ペアは既存の参考評価として独立して保存する。並列で得た成績は開発用の参考値とする。正式評価と同一時間評価では既存の直列取得を使う。
+
+`schedule.json` に予定順、ワーカー数、設定、実行環境と入力のSHA-256を固定する。再開時は同じ予定を照合する。ペアの各試行を別ディレクトリに置き、先後2局の正常終了、独立referee、指定深度の完了を確認してから、原証拠のSHA-256とともに `complete.json` を保存する。再開時はファイル一覧とハッシュ、既存の評価検証、指定深度を照合する。中断または破損した試行を保存したまま、再取得には新しい試行ディレクトリを使う。同じペアに再利用可能な試行が複数あれば取得を止める。集計は完了した順にかかわらず予定順で行う。
+
 ## 10. 回帰テストと保証境界
 
 詳細は[tests/test_harness.py](../tests/test_harness.py)、固定盤面・標準入出力・GUI接続は[tests/test_result.py](../tests/test_result.py)、[tests/test_stdin_commands.py](../tests/test_stdin_commands.py)。契約変更時は正常schema5を対照にする。

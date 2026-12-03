@@ -101,6 +101,24 @@ flowchart TD
 - 新規評価のformal gateも保存後再解析と同じinspection/Assessmentへ合流する。ただし原reportがメモリ辞書か保存JSONか、source/解析IDの作り方は区別する。
 
 
+### 固定深度の開発用ペア取得
+
+`tools.phase11_compare` の `--workers` はD1・D3の先後ペアを `tools.development_pairs` に渡す。各ワーカーはペア内の2局を直列に取得し、既存の `evaluate.evaluate` が局ごとにAIを起動して通信と盤面を検証する。
+
+~~~mermaid
+flowchart LR
+    P["予定順・設定・入力SHA-256"] --> C["開発用のペア取得"]
+    C --> W["ワーカーごとに独立したペア"]
+    W --> H["evaluate.evaluateで先後2局"]
+    H --> V["完了判定と原証拠のSHA-256"]
+    V --> R["予定順に集計"]
+    V --> S["再開時に原証拠を再検証"]
+    S --> R
+    S --> W
+~~~
+
+取得、完了記録、再開時の再検証は同じペアのロック内で行う。通常の再解析では従来どおり各ペアの評価レポートと原証拠を検証する。
+
 ## 4. プロセス起動・初期化・通信・探索・終了
 
 これは**現行budget_playerの正常系**に着目した図。reversi.pyがtrace4を出すという図ではない。親子時刻は対応clock/domain/session/threadを照合してから比較し、正常fixtureの計測範囲と将来の実AI選択器の範囲を同一視しない。

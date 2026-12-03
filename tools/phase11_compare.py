@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
+from dataclasses import dataclass
 from hashlib import file_digest, sha256
 import json
 from pathlib import Path
@@ -14,12 +15,13 @@ from time import perf_counter
 from typing import TYPE_CHECKING, TypedDict, cast
 from zipfile import ZipFile
 
-from harness import evaluate, openings, protocol, referee
+from harness import contracts, evaluate, openings, protocol, referee
 from reversi_player.bitboard import BitPosition
-from tools import phase9b_compare
+from tools import development_pairs, phase7_longrun_os, phase9b_compare
 from tools.phase11_data import RECORD, canonical
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
     from harness.contracts import _Game, _SourceReport
 
 
@@ -200,6 +202,224 @@ def _search_summary(rows: list[_SearchMeasure], depth: int) -> dict[str, object]
     }
 
 
+@dataclass(frozen=True)
+class _PairJob:
+    """開発用先後ペアに渡す凍結済みの入力。"""
+
+    runtime: Path
+    model: Path
+    opening: Path
+    frozen: Path
+    depth: int
+    setup: _Setup
+    config: dict[str, object]
+    assets: dict[Path, str]
+
+
+def _baseline_config(depth: int, setup: _Setup) -> dict[str, object]:
+    """凍結対照の探索設定を直列と開発用取得で共用する。"""
+    return {
+        'format_version': 2,
+        'budget': {'kind': 'time', 'limit_ns': setup['internal_limit_ns']},
+        'search': {
+            'max_depth': depth,
+            'tt_capacity': 0,
+            'board_backend': 'bitboard',
+            'move_ordering': 'static',
+            'manual_evaluation': 'manual-mobility',
+        },
+    }
+
+
+def _read_pair_report(attempt: Path) -> _SourceReport:
+    """保存された原評価を、既存の検証入口に渡す形で読む。"""
+    return cast('_SourceReport', json.loads((attempt / 'report.json').read_bytes()))
+
+
+def _validate_fixed_pair(
+    report: _SourceReport, attempt: Path, job: _PairJob, elapsed: float
+) -> dict[str, object]:
+    """指定深度の全通常着手が記録され、対局が正常なことを確認する。"""
+    summary = _pair_result(report, attempt, elapsed, job.depth, f'd{job.depth}', job.setup)
+    if summary['status'] != 'valid' or elapsed > job.setup['max_pair_wall_s']:
+        raise ValueError(f'fixed_pair_failed:{summary["blockers"]}')
+    assessment = cast('Mapping[str, object]', report['statistics']['assessment'])
+    if assessment.get('request_success') is not True:
+        raise ValueError('pair_assessment_failed')
+    for role in ('A', 'B'):
+        planned = sum(
+            command.get('phase') == 'normal_move'
+            for game in report['games']
+            for command in game['players'][role]['commands']
+        )
+        if len(cast(list[_SearchMeasure], summary[role])) != planned:
+            raise ValueError('missing_fixed_depth_observation')
+    if any(game['genmove_target_over'] for game in cast(list[dict[str, object]], summary['games'])):
+        raise ValueError('fixed_pair_genmove_target_over')
+    return summary
+
+
+def _collect_fixed_pair(attempt: Path, job: _PairJob) -> dict[str, object]:
+    """通常のハーネスで一組を取得し、原証拠と開発用集計を保存する。"""
+    for asset, expected in job.assets.items():
+        if _read_sha(asset) != expected:
+            raise ValueError(f'pair_input_changed:{asset}')
+    candidate = _candidate(job.runtime, job.model, job.depth, attempt)
+    candidate_assets = (
+        *sorted((job.runtime / 'reversi_player').glob('*.py')),
+        job.runtime / 'reversi_player/response_config.json',
+        job.model,
+        candidate,
+    )
+    baseline_assets = (
+        *sorted(job.frozen.parent.glob('*.py')),
+        job.frozen.parent / 'response_config.json',
+    )
+    _write(
+        attempt / 'input.json',
+        {
+            'assets': {str(p): _read_sha(p) for p in (*candidate_assets, *baseline_assets)},
+            'opening': str(job.opening),
+            'opening_sha256': job.assets[job.opening],
+            'argv': sys.orig_argv,
+            'qualification': 'descriptive',
+        },
+    )
+    setup = job.setup
+    start = perf_counter()
+    report = evaluate.evaluate(
+        candidate,
+        job.frozen,
+        games=2,
+        seed=setup['eval_seed'],
+        selection_seed=setup['selection_seed'],
+        startup_timeout=setup['external_startup_s'],
+        command_timeout=setup['routine_s'],
+        genmove_timeout=setup['genmove_external_s'],
+        openings_file=job.opening,
+        assets_a=candidate_assets,
+        assets_b=baseline_assets,
+        config_b=job.config,
+        evaluation_profile='descriptive',
+        budget_policy='descriptive',
+        evidence_dir=attempt / 'r',
+    )
+    with (attempt / 'report.json').open('x', encoding='utf-8') as stream:
+        stream.write(
+            json.dumps(report, ensure_ascii=False, allow_nan=False, separators=(',', ':')) + '\n'
+        )
+    summary = _validate_fixed_pair(report, attempt, job, perf_counter() - start)
+    _write(attempt / 'summary.json', summary)
+    return summary
+
+
+def _verify_fixed_pair(attempt: Path, job: _PairJob) -> dict[str, object]:
+    """再開時にハッシュに加えて公開検証入口と固定深度の集計を照合する。"""
+    report = _read_pair_report(attempt)
+    inspection = contracts.inspect_evaluation(report)
+    if (
+        inspection['integrity_errors']
+        or inspection['gameplay']['status'] != 'verified'
+        or inspection['coverage']['status'] != 'verified'
+    ):
+        raise ValueError('pair_evidence_invalid')
+    saved = json.loads((attempt / 'summary.json').read_bytes())
+    summary = _validate_fixed_pair(report, attempt, job, float(saved['wall_s']))
+    if summary != saved:
+        raise ValueError('pair_summary_mismatch')
+    return summary
+
+
+def _play_development(
+    root: Path,
+    runtime: Path,
+    models: Path,
+    out: Path,
+    registered: Path,
+    depth: int,
+    frozen: Path,
+    setup: _Setup,
+    workers: int,
+    resume: bool,
+) -> None:
+    """個別の取得契約を保ったまま固定深度ペアを並列実行する。"""
+    open_files = sorted((registered / 'fixed').glob('*.json'))
+    if len(open_files) != setup['fixed_pairs']:
+        raise ValueError('opening_registration_count_mismatch')
+    cases = [openings.load_population(path)['entries'] for path in open_files]
+    if any(len(entries) != 1 for entries in cases) or len(
+        {entries[0]['case_id'] for entries in cases}
+    ) != len(cases):
+        raise ValueError('duplicate_or_invalid_pair_opening')
+    models_for = {name: models / name / (name + '.r11') for name in ('nn', 'ridge')}
+    common_paths = (
+        *sorted((runtime / 'reversi_player').glob('*.py')),
+        runtime / 'reversi_player/response_config.json',
+        *sorted(frozen.parent.glob('*.py')),
+        frozen.parent / 'response_config.json',
+    )
+    source_paths = (
+        *sorted((root / 'harness').glob('*.py')),
+        Path(__file__).resolve(),
+        Path(development_pairs.__file__).resolve(),
+        Path(phase7_longrun_os.__file__).resolve(),
+    )
+    hashes = {p: _read_sha(p) for p in (*common_paths, *open_files, *models_for.values())}
+    config = _baseline_config(depth, setup)
+    tasks = {
+        f'{i + 1:02}-{name}': _PairJob(
+            runtime,
+            models_for[name],
+            path,
+            frozen,
+            depth,
+            setup,
+            config,
+            {p: hashes[p] for p in (*common_paths, models_for[name], path)},
+        )
+        for i, path in enumerate(open_files)
+        for name in (('nn', 'ridge') if i % 2 == 0 else ('ridge', 'nn'))
+    }
+
+    def publish(results: list[dict[str, object]]) -> None:
+        """全ペアの確認後に、予定順の集計を発行する。"""
+        aggregate = {
+            name: _summarize(
+                [
+                    record
+                    for key, record in zip(tasks, results, strict=True)
+                    if key.endswith('-' + name)
+                ],
+                setup['bootstrap_seed'],
+                depth,
+            )
+            for name in models_for
+        }
+        final = out / 'aggregate.json'
+        if final.exists() and json.loads(final.read_bytes()) == json.loads(json.dumps(aggregate)):
+            return
+        phase7_longrun_os.replace_json(final, aggregate)
+
+    development_pairs.run_pairs(
+        out,
+        tasks,
+        {
+            'depth': depth,
+            'setup': setup,
+            'baseline_config': config,
+            'runtime': evaluate._runtime_info(),
+            'inputs': {str(p): digest for p, digest in hashes.items()},
+            'harness': {str(p): _read_sha(p) for p in source_paths},
+            'qualification': 'descriptive',
+        },
+        _collect_fixed_pair,
+        _verify_fixed_pair,
+        workers=workers,
+        resume=resume,
+        publish=publish,
+    )
+
+
 def _play(
     root: Path,
     models: Path,
@@ -212,17 +432,7 @@ def _play(
 ) -> None:
     """既存ハーネスを用い、1序盤ずつ先後双方の原本を保存する。"""
     out.mkdir(parents=True)
-    config = {
-        'format_version': 2,
-        'budget': {'kind': 'time', 'limit_ns': setup['internal_limit_ns']},
-        'search': {
-            'max_depth': depth,
-            'tt_capacity': 0,
-            'board_backend': 'bitboard',
-            'move_ordering': 'static',
-            'manual_evaluation': 'manual-mobility',
-        },
-    }
+    config = _baseline_config(depth, setup)
     _write(out / 'baseline-config.json', config)
     mode = 'time' if regime == 'time' else 'fixed'
     open_files = sorted((registered / mode).glob('*.json'))
@@ -535,7 +745,18 @@ def main() -> None:
     parser.add_argument('--models', type=Path)
     parser.add_argument('--baseline', type=Path)
     parser.add_argument('--positions', type=Path)
+    parser.add_argument('--workers', type=int, help='D1/D3 development pair workers')
+    parser.add_argument(
+        '--resume', action='store_true', help='verify and reuse completed development pairs'
+    )
+    parser.add_argument(
+        '--runtime-root', type=Path, help='frozen runtime root for development pairs'
+    )
     args = parser.parse_args()
+    if args.workers is not None and (args.stage not in ('d1', 'd3') or args.workers < 1):
+        parser.error('--workers requires d1 or d3 and a positive value')
+    if args.workers is None and (args.resume or args.runtime_root is not None):
+        parser.error('--resume and --runtime-root require --workers')
     config = json.loads(args.config.read_bytes())
     settings = cast(_Setup, config['matches'])
     root = Path(__file__).resolve().parents[1]
@@ -554,6 +775,20 @@ def main() -> None:
         _benchmark(root, args.models, args.out / 'bench', args.positions, frozen, settings)
         return
     depth = {'d1': 1, 'd3': 3, 'time': 6}[args.stage]
+    if args.workers is not None:
+        _play_development(
+            root,
+            (args.runtime_root or root).resolve(),
+            args.models.resolve(),
+            (args.out / args.stage).resolve(),
+            (args.out / 'openings').resolve(),
+            depth,
+            frozen.resolve(),
+            settings,
+            args.workers,
+            args.resume,
+        )
+        return
     _play(
         root,
         args.models,

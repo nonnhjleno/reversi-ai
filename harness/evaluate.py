@@ -181,11 +181,9 @@ def _write_progress(evidence_run: Path, report: _SourceReport, games: Sequence[_
     """
     progress_path = evidence_run / 'run-state.json'
     temporary_path = evidence_run / 'run-state.json.tmp'
-    try:
-        snapshot: dict[str, object] = json.loads(json.dumps(report, ensure_ascii=False, allow_nan=False))
-    except (ValueError, TypeError, OverflowError) as error:
-        raise EvidenceWriteError('checkpoint_serialize', progress_path, report.get('run_id'), error) from error
-    snapshot.update({
+    # 同期書き出しであり、元レポートの入れ子の値は変更しない。
+    snapshot: dict[str, object] = {
+        **report,
         'report_state': state,
         'games': games,
         'summary': summarize(games),
@@ -201,10 +199,14 @@ def _write_progress(evidence_run: Path, report: _SourceReport, games: Sequence[_
             'in_progress': in_progress,
             'interrupted_legs': list(interruptions),
         },
-    })
+    }
+    try:
+        payload = json.dumps(snapshot, ensure_ascii=False, separators=(',', ':'), allow_nan=False)
+    except (ValueError, TypeError, OverflowError) as error:
+        raise EvidenceWriteError('checkpoint_serialize', progress_path, report.get('run_id'), error) from error
     try:
         with temporary_path.open('w', encoding='utf-8', newline='\n') as writer:
-            json.dump(snapshot, writer, ensure_ascii=False, indent=2, allow_nan=False)
+            writer.write(payload)
             writer.write('\n')
             writer.flush()
             os.fsync(writer.fileno())
