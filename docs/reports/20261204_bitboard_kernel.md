@@ -136,7 +136,7 @@ D3ではBitboard単体の対局スループットは直列1.09倍、2ワーカ�
 
 ## G. 品質・互換性
 
-専用の関連テストは110件合格。正式Fullは `python -B tools/quality.py` を直接CPython 3.13.5で実行。実終了値0、全11工程合格、pytest 2,146件、独立smoke 1件、strict mypy 46ファイル、外側の壁時計687.20秒。品質証拠から96ソースの開始・終了・現行ファイルのハッシュを照合した。[正式品質証拠](../../evaluation_results/quality-b9e59a7679bb4e87a48949027fd48305/quality.json)
+専用の関連テストは110件合格。正式Fullは `python -B tools/quality.py` を直接CPython 3.13.5で実行。実終了値0、全11工程合格、pytest 2,146件、独立smoke 1件、strict mypy 46ファイル、外側の壁時計687.20秒。品質証拠から96ソースの開始・終了・現行ファイルのハッシュを照合した。公開コミットとの差はGitのLF変換だけで、保存した実装パッチとコミットの差分も一致した。[正式品質証拠](../../evaluation_results/quality-b9e59a7679bb4e87a48949027fd48305/quality.json)
 
 | CPython | 最大起動（秒） | 最大通常応答（秒） | 最大genmove（秒） | NN制限到達時 |
 | --- | ---: | ---: | ---: | --- |
@@ -151,7 +151,7 @@ D3ではBitboard単体の対局スループットは直列1.09倍、2ワーカ�
 
 本体差分は `reversi_player/bitboard.py`、専用テストは `tests/test_ai_phase9d.py`。BitboardファイルのSHA-256は旧 `a40a3f774000984895d157d9f69b522f328728350bc876d228ddc05e0973d550`、新 `5aa2fefe8d633146a45f0109f2ef47deeb661932df2250263f5328171c239925`。保護対象の凍結ZIP、提出候補ZIP、Ridge・NN、Zero-TD 701、過去の品質証拠は原証拠のマニフェストで照合。提出ブランチ `fix/server-python-compatibility` の先端は `fb908332e51645cc20bd6bfc476d93632674ef84`。
 
-先行Fullは公開時に証拠全体を照合済み。再確認時には以前のpytest一時ファイルへの参照11件に実体がなく、保存済み完了記録と現存するログ・証拠ハッシュを検証した。今回のFullが参照する14件は `quality-artifacts/` へ実バイトを保全し、`quality-artifact-retention.json` に元パスとコピーのハッシュを記録した。
+先行Fullは公開時に証拠全体を照合済み。再確認時には以前のpytest一時ファイルへの参照10件に実体がなく、保存済み完了記録と現存するログ・証拠ハッシュを検証した。今回のFullが参照する14件は `quality-artifacts/` へ実バイトを保全し、`quality-artifact-retention.json` に元パスとコピーのハッシュを記録した。
 
 相対パス `evaluation_results/bitboard-kernel/20261204-01/` に、事前登録、旧新の凍結ソース、差分、実行スクリプト・argv・終了値、性能・照合・対局の原証拠、互換性、失敗試行、正式Fullへの参照を保管した。主比較は `compare-retry-{micro,fixed,environment}.json`、独立照合は `oracle.json`、対局は `pairs-summary.json` と `pairs/`、時間制限は `time-summary.json` と `time/`。最初に比較用の旧クラスをn-tupleの型検証へ接続し損ねた試行と、3.7.9の既存パスによる起動失敗は、実装を変更せずに計測手順を直し、原証拠に残した。
 
