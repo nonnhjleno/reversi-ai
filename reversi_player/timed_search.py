@@ -27,6 +27,8 @@ _CORNERS = ((0, 0), (7, 0), (0, 7), (7, 7))
 DEFAULT_TIMED_DEPTH = 4
 MAX_TIMED_DEPTH = 6
 SEARCH_DEPTH_ENV = 'REVERSI_MAX_DEPTH'
+RESEARCH_DEPTH_ENV = 'REVERSI_RESEARCH_DEPTH'
+_RESEARCH_DEPTHS = (6, 7, 8)
 MOVE_ORDERING_ENV = 'REVERSI_MOVE_ORDERING'
 BOARD_BACKEND_ENV = 'REVERSI_BOARD_BACKEND'
 MIN_TIME_BUDGET_NS = 1_000_000
@@ -41,6 +43,7 @@ class ResponsePolicy:
     new_depth_margin_ns: int = 1_000_000_000
     stop_margin_ns: int = 500_000_000
     max_depth: int = DEFAULT_TIMED_DEPTH
+    research_depth: int | str | None = None
 
     def __post_init__(self) -> None:
         """通常intだけを許し、開始限界・途中停止・外部期限の順序を検査する。"""
@@ -52,9 +55,20 @@ class ResponsePolicy:
             and 1 <= self.max_depth <= MAX_TIMED_DEPTH
         ):
             raise ValueError('invalid_response_policy')
+        depth = self.research_depth
+        if (
+            depth is not None
+            and depth != 'time'
+            and (type(depth) is not int or depth not in _RESEARCH_DEPTHS)
+        ):
+            raise ValueError('invalid_research_depth')
 
 
-def load_policy(*, max_depth: int | None = None) -> ResponsePolicy:
+def load_policy(
+    *,
+    max_depth: int | None = None,
+    research_depth: int | str | None = None,
+) -> ResponsePolicy:
     """scriptと同じディレクトリの提出設定を読む。欠損や未知項目は伝播・拒否する。"""
     raw: object = json.loads(
         Path(__file__).with_name('response_config.json').read_text(encoding='utf-8')
@@ -66,10 +80,14 @@ def load_policy(*, max_depth: int | None = None) -> ResponsePolicy:
     if any(type(v) is not int for v in values.values()):
         raise ValueError('invalid_response_config')
     policy = ResponsePolicy(**cast('dict[str, int]', values))
-    if max_depth is None:
+    if max_depth is None and research_depth is None:
         return policy
     return ResponsePolicy(
-        policy.target_ns, policy.new_depth_margin_ns, policy.stop_margin_ns, max_depth
+        policy.target_ns,
+        policy.new_depth_margin_ns,
+        policy.stop_margin_ns,
+        policy.max_depth if max_depth is None else max_depth,
+        research_depth,
     )
 
 
@@ -229,6 +247,17 @@ def search_iterative(
         backend != 'bitboard' or not callable(bitboard_evaluator)
     ):
         raise ValueError('direct_evaluation_requires_bitboard')
+    research_depth = policy.research_depth
+    if research_depth is not None and (backend != 'bitboard' or bitboard_evaluator is None):
+        raise ValueError('research_depth_requires_direct_bitboard')
+    time_priority = research_depth == 'time'
+    # パスで深度を減らさないため、残りの配置回数は現在の空きマス数以下になる。
+    maximum_depth = policy.max_depth
+    if time_priority:
+        maximum_depth = sum(row.count('E') for row in rows)
+    elif isinstance(research_depth, int):
+        maximum_depth = research_depth
+    used_heuristic = False
     root_snapshot: _Snapshot = rows
     if backend == 'bitboard' and root_moves:
         # 既存の配布物もarrayを使用できるよう、依存の読込は明示設定時に限る。
@@ -239,7 +268,7 @@ def search_iterative(
 
         root_snapshot = BitPosition.from_rows(rows)
     # パスは連続しない。placement深度の2倍で実際の再帰段数を保持できる。
-    lines: list[_PrincipalLine] | None = [()] * (2 * policy.max_depth + 1) if mode == 'pv' else None
+    lines: list[_PrincipalLine] | None = [()] * (2 * maximum_depth + 1) if mode == 'pv' else None
     prior: _PrincipalLine = ()
 
     def _check() -> int:
@@ -276,7 +305,7 @@ def search_iterative(
         hint: _PrincipalLine = (),
     ) -> tuple[float, ai_engine.Move | None]:
         """root順と厳密改善を保つAlpha-Beta。実呼出しを中断前に計数する。"""
-        nonlocal nodes, leaves, passes, cutoffs
+        nonlocal nodes, leaves, passes, cutoffs, used_heuristic
         nodes += 1
         _check()
         if lines is not None:
@@ -300,6 +329,8 @@ def search_iterative(
                 if not moves and not _legal(snapshot, other):
                     value = ai_engine._terminal_score(snapshot.disc_difference(color))
                 else:
+                    if time_priority:
+                        used_heuristic = True
                     black_value = bitboard_evaluator(snapshot, turn)
                     if not -1.0 <= black_value <= 1.0:
                         raise ValueError('invalid_leaf_value')
@@ -414,7 +445,8 @@ def search_iterative(
         return best, selected
 
     if root_moves:
-        for depth in range(1, policy.max_depth + 1):
+        for depth in range(1, maximum_depth + 1):
+            used_heuristic = False
             before_nodes, before_leaves = nodes, leaves
             try:
                 if _check() >= start_deadline:
@@ -433,6 +465,9 @@ def search_iterative(
             else:
                 # 部分root値やfail-low同値で完了結果を書き換えない。
                 chosen, exact_value, completed = move, value, depth
+                if time_priority and not used_heuristic:
+                    # 完了した根の値は終局値とそれに由来する枝刈りの境界だけで確定した。
+                    reason = 'terminal_depth_completed'
                 if lines is not None:
                     prior = lines[0]
                     if ordering_stats is not None:
@@ -450,7 +485,7 @@ def search_iterative(
                         chosen if settled else None,
                     )
                 )
-            if reason == 'time_limit':
+            if reason in ('time_limit', 'terminal_depth_completed'):
                 break
     return TimedResult(
         chosen,

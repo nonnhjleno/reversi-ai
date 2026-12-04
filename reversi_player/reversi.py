@@ -376,7 +376,7 @@ def _research_evaluator(model_path: str, digest: str) -> timed_search.BitboardEv
 
 
 def _research_selector(
-    controller: timed_search.TimedSelector, output_path: str,
+    controller: timed_search.TimedSelector, output_path: str, *, measure_iterations: bool = False,
 ) -> ai_engine.MoveSelector:
     """研究時の探索診断だけを専用ファイルに記録する。"""
     from dataclasses import asdict
@@ -393,13 +393,21 @@ def _research_selector(
         rows: ai_engine.BoardRows, turn: str, legal: ai_engine.LegalMoves,
     ) -> ai_engine.Move | None:
         """既存探索を呼び、着手と内部作業量を独立経路に保存する。"""
+        iterations: list[timed_search.Iteration] | None = [] if measure_iterations else None
         start = time.perf_counter_ns()
-        move = controller.select(rows, turn, legal)
-        elapsed = time.perf_counter_ns() - start
+        move = controller.select(rows, turn, legal, iterations=iterations)
+        end = time.perf_counter_ns()
+        elapsed = end - start
         result = controller.result
         if result is None:
             raise RuntimeError('phase11_search_result_missing')
-        record = {'turn': turn, 'search_elapsed_ns': elapsed, **asdict(result)}
+        record: dict[str, object] = {'turn': turn, 'search_elapsed_ns': elapsed, **asdict(result)}
+        if iterations is not None:
+            record.update(
+                search_start_ns=start, search_end_ns=end,
+                empty_count=sum(row.count('E') for row in rows),
+                iterations=[asdict(step) for step in iterations],
+            )
         with path.open('a', encoding='utf-8') as stream:
             stream.write(json.dumps(record, allow_nan=False) + '\n')
         return move
@@ -414,6 +422,16 @@ def main() -> None:
     if depth_argument is not None and os.environ.get('REVERSI_EVAL_CONFIG'):
         raise ValueError('search_depth_requires_one_configuration_source')
     max_depth = int(depth_argument) if depth_argument is not None else None
+    depth_mode = os.environ.get(timed_search.RESEARCH_DEPTH_ENV)
+    depth_metrics = os.environ.get('REVERSI_DEPTH_METRICS')
+    if depth_mode is not None:
+        if depth_argument is not None or os.environ.get('REVERSI_EVAL_CONFIG'):
+            raise ValueError('research_depth_requires_one_configuration_source')
+        if depth_mode not in ('6', '7', '8', 'time'):
+            raise ValueError('invalid_research_depth')
+    research_depth: int | str | None = depth_mode
+    if depth_mode is not None and depth_mode != 'time':
+        research_depth = int(depth_mode)
     tt_argument = os.environ.get(ai_engine.TT_CAPACITY_ENV)
     if tt_argument is not None and os.environ.get('REVERSI_EVAL_CONFIG'):
         raise ValueError('tt_requires_one_configuration_source')
@@ -435,6 +453,8 @@ def main() -> None:
     research_path = os.environ.get('REVERSI_PHASE11_MODEL')
     research_digest = os.environ.get('REVERSI_PHASE11_MODEL_SHA256')
     research_metrics = os.environ.get('REVERSI_PHASE11_METRICS')
+    if depth_metrics is not None and (research_depth is None or research_metrics is not None):
+        raise ValueError('depth_metrics_requires_research_depth')
     if (research_path is None) != (research_digest is None):
         raise ValueError('incomplete_phase11_model_setting')
     research_evaluator = None
@@ -454,8 +474,12 @@ def main() -> None:
     # unknown＋空searchは従来の固定深度・非計測を維持する。
     controller = (
         timed_search.TimedSelector(
-            legal_moves_for, apply_move, timed_search.load_policy(max_depth=max_depth),
-            limit_ns=timed_search.MAX_TIME_BUDGET_NS if research_evaluator is not None else None,
+            legal_moves_for, apply_move,
+            timed_search.load_policy(max_depth=max_depth, research_depth=research_depth),
+            limit_ns=(
+                timed_search.MAX_TIME_BUDGET_NS
+                if research_evaluator is not None or research_depth is not None else None
+            ),
             leaf_evaluator=model.artifact.model.value if model is not None else None,
             tt_capacity=tt_capacity,
             move_ordering=move_ordering if move_ordering is not None else 'static',
@@ -474,6 +498,9 @@ def main() -> None:
     if research_metrics is not None:
         assert controller is not None
         selector = _research_selector(controller, research_metrics)
+    if depth_metrics is not None:
+        assert controller is not None
+        selector = _research_selector(controller, depth_metrics, measure_iterations=True)
     board = Board(selector=selector)
     if trace is not None:
         trace.ready()
