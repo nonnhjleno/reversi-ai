@@ -1,0 +1,85 @@
+{
+  "attempts": [
+    {
+      "id": "quality-e91277435b664260991ac3cd53d2bf5b",
+      "quality_sha256": "0b876dd4eb19241eaf48837470f9c30e0b7fb2b5768ddda35ca8a94e6d5f8c8b",
+      "finished_tests": 1600,
+      "test_failures_observed": 0,
+      "pytest_s": 1800.815717099933,
+      "pass_steps": [
+        "environment",
+        "model",
+        "typing_scope",
+        "dependencies",
+        "lint",
+        "format",
+        "typing",
+        "smoke",
+        "snapshot"
+      ]
+    },
+    {
+      "id": "quality-167e2257496a4707afc62d786d1c194f",
+      "quality_sha256": "6a5955992dfd068d39023b6d19e5519f8d0a45d6cdc11d31e4e98ff8a48bc17b",
+      "finished_tests": 1457,
+      "test_failures_observed": 0,
+      "pytest_s": 1804.161246099975,
+      "pass_steps": [
+        "environment",
+        "model",
+        "typing_scope",
+        "dependencies",
+        "lint",
+        "format",
+        "typing",
+        "smoke",
+        "snapshot"
+      ]
+    }
+  ],
+  "pre_publication": {
+    "expected_main_base": "6f19347000f6aef9d12902f62ca7b10984b139d0",
+    "registered_production_sha256": "2bd8a6e39c49e2b33b5fc518f5a30704476fc25e71808c6383282a0381edfb13",
+    "protected_asset_count": 103,
+    "smoke": {
+      "b1": {
+        "games": 2,
+        "faults": [],
+        "seconds": 26.912260800017975,
+        "evidence_sha256": "2b511097c21abe36bc5ddd0f1c60306fdffccffe1056c71264e20883502e81ee"
+      },
+      "b3": {
+        "games": 2,
+        "faults": [],
+        "seconds": 244.88156010000966,
+        "evidence_sha256": "fa3524d6246e26514c1f1b6c68738afff8fa98b6c66eb14fc2a05ebf4ba6a9c4"
+      }
+    },
+    "smoke_sha256": "d4aaccded679d2236a61f75d3a32f28c64f51f6e9bdb68cc7cbe37f9f7fc62bd",
+    "python37_entrypoints": {
+      "b1": {
+        "version": "(3, 7, 9)",
+        "stdout": "ranger\n",
+        "exit_code": 0,
+        "script_sha256": "13614713bd2419d4caf73b78ed6957de94443386c122d1b66f6cc954ef4ecb94",
+        "coeff_sha256": "e55c43b01b4c87694ba59e57a78f17b18f742d5b99244116edb0696c13f0debe"
+      },
+      "b3": {
+        "version": "(3, 7, 9)",
+        "stdout": "ranger\n",
+        "exit_code": 0,
+        "script_sha256": "f10751b6d0a63a82c145cfe2fbbb0358c8585e200eb2a944d50a9f3092d3d836",
+        "coeff_sha256": "e55c43b01b4c87694ba59e57a78f17b18f742d5b99244116edb0696c13f0debe"
+      }
+    },
+    "related_tests": 26,
+    "related_junit_sha256": "72c5c437a654a716629a1c5399f308e1520ec3c855616de42dc6944258c299e5",
+    "production_started": false,
+    "d5_planning_pair_seconds": 49.685200799955055,
+    "full_recovery_environment_sha256": "8bd2c518329d0e61472404a6bd4fe4c984039f91d1a70e8296ba0bc6fe59583e",
+    "readiness_only": true
+  },
+  "decision": "publish_pending_full_pass",
+  "asset_hashes_checked_after": 103,
+  "operating_estimate_minutes": 179.3
+}

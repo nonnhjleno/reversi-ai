@@ -1,5 +1,11 @@
 # 品質基盤導入の進捗と検証証拠
 
+## Ranger Manual-Bの品質検証（2026-12-06）
+
+最新版の関連テスト26件、D3とD5各2局の実対局スモーク、CPython 3.7.9のD3とD5起動確認が通過した。保護資産103件のハッシュを照合した。本番対局は開始していない。証拠は共通作業フォルダの `evaluation_results/manual-b/20261206-01/` に保管した。
+
+正式Fullは2回とも全pytestの既存の上限に達した。Full合格と研究ブランチの公開は保留中。[実行手順と事前登録](reports/20261206_manual_b_preregistration.md) ・ [停止と再開条件](QUALITY_BLOCKERS.md)
+
 ## Ranger共通開発基盤の品質検証（2026-12-04）
 
 Bitboard高速化の公開コミット `6508cd66409db77c84e4c96e6e6ac6770d0b97c9` を `main` にfast-forwardした。正式Fullは終了値0、必須11工程、pytest 2,146件、独立smoke 1件、strict mypy 46ファイルが通過した。公開時の改行変換も含めて96ソースを照合し、統合前後のソースは一致した。統合では保存済みの正式Fullと原証拠を照合した。
