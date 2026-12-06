@@ -14,7 +14,9 @@ Alpha-Betaを主要探索方式と比較元に置く。研究用の新Bitboard�
 
 ### Manual
 
-対局での勝ち点を目標に、現行の `manual-mobility` から係数と特徴量を検討する。Phase 10-A〜Cでは評価方式、固定・段階別の重み、境界と線形補間を比較した。個々の係数の感度と対局成績を使った体系的な調整が次の課題である。[10-A](reports/20261129_phase10a_manual_evaluation.md)・[10-B](reports/20261130_phase10b_candidate_selection.md)・[10-C](reports/20261201_phase10c_evaluation.md)
+対局での勝ち点を目標に、現行の `manual-mobility` から係数と特徴量を検討する。Phase 10-A〜Cでは評価方式、固定・段階別の重み、境界と線形補間を比較した。Manual-Aでは係数感度を調べ、Manual-Bでは対局成績を使って固定係数を探索した。[10-A](reports/20261129_phase10a_manual_evaluation.md)・[10-B](reports/20261130_phase10b_candidate_selection.md)・[10-C](reports/20261201_phase10c_evaluation.md)
+
+Manual-Bは1,152局を完了した。最終候補の勝ち点率は固定D3で66.67%、固定D5で62.50%だった。実戦向けの時間予算を使うMTでは勝ち点率43.75%、平均石差−5.46石となり、事前登録した採用条件を満たさなかった。候補は採用せず、現行W0をManual-Cに引き継ぐ。[Manual-B実験報告](reports/20261206_manual_b_preregistration.md#本番実験の結果)
 
 | 特徴量 | 現行係数 |
 |---|---:|

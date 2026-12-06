@@ -1,0 +1,332 @@
+{
+  "schema_version": 1,
+  "experiment": "20261206-01",
+  "status": "complete",
+  "completed_at_jst": "2026-12-06T20:54:35+09:00",
+  "branch": "exp/manual-tuning",
+  "runner_publication_commit": "7cb7f8bf2caa4d4bcc2566eefef23a52f083e054",
+  "runner_implementation_commit": "a5fa507dd9971824590b5abf3918692e2a90d509",
+  "study_base": "6f19347000f6aef9d12902f62ca7b10984b139d0",
+  "submission_reference": "fb908332e51645cc20bd6bfc476d93632674ef84",
+  "preregistration_sha256": "2bd8a6e39c49e2b33b5fc518f5a30704476fc25e71808c6383282a0381edfb13",
+  "games": 1152,
+  "pairs": 576,
+  "stage_games": {
+    "b1": 1008,
+    "b2": 72,
+    "b3": 48,
+    "b4": 24
+  },
+  "evaluations": 48,
+  "stage_evaluations": {
+    "b1": 42,
+    "b2": 3,
+    "b3": 2,
+    "b4": 1
+  },
+  "fixed_d3_b2": [
+    {
+      "candidate": [
+        100,
+        32,
+        7,
+        -6,
+        25,
+        -35,
+        -15,
+        0
+      ],
+      "opponent": [
+        100,
+        32,
+        5,
+        -6,
+        25,
+        -35,
+        -12,
+        0
+      ],
+      "games": 24,
+      "wins": 8,
+      "draws": 1,
+      "losses": 15,
+      "point_rate": 0.3541666666666667,
+      "mean_margin": -4.833333333333333,
+      "point_rate_ci95": [
+        0.22916666666666666,
+        0.4583333333333333
+      ],
+      "mean_margin_ci95": [
+        -12.333333333333334,
+        2.6666666666666665
+      ],
+      "evidence_sha256": "b0656b5c129a7e294576cee53e1b2ef2be35ea6684dcdf134c26b209ebbe6093"
+    },
+    {
+      "candidate": [
+        100,
+        32,
+        9,
+        -8,
+        25,
+        -44,
+        -15,
+        -2
+      ],
+      "opponent": [
+        100,
+        32,
+        5,
+        -6,
+        25,
+        -35,
+        -12,
+        0
+      ],
+      "games": 24,
+      "wins": 18,
+      "draws": 0,
+      "losses": 6,
+      "point_rate": 0.75,
+      "mean_margin": 9.458333333333334,
+      "point_rate_ci95": [
+        0.5416666666666666,
+        0.9166666666666666
+      ],
+      "mean_margin_ci95": [
+        -0.7083333333333334,
+        18.458333333333332
+      ],
+      "evidence_sha256": "3d8c522430cf44d9599cb1afec45aaa4007a8b8c531497840915b0032f9ae06e"
+    },
+    {
+      "candidate": [
+        100,
+        24,
+        11,
+        -10,
+        25,
+        -44,
+        -15,
+        0
+      ],
+      "opponent": [
+        100,
+        32,
+        5,
+        -6,
+        25,
+        -35,
+        -12,
+        0
+      ],
+      "games": 24,
+      "wins": 16,
+      "draws": 0,
+      "losses": 8,
+      "point_rate": 0.6666666666666666,
+      "mean_margin": 10.875,
+      "point_rate_ci95": [
+        0.5,
+        0.8333333333333334
+      ],
+      "mean_margin_ci95": [
+        2.0416666666666665,
+        18.958333333333332
+      ],
+      "evidence_sha256": "7360c9b47828f866dd49664953a95192cff560a5a17dce368744106e0f9d5a9d"
+    }
+  ],
+  "fixed_d5_b3": [
+    {
+      "candidate": [
+        100,
+        32,
+        9,
+        -8,
+        25,
+        -44,
+        -15,
+        -2
+      ],
+      "opponent": [
+        100,
+        32,
+        5,
+        -6,
+        25,
+        -35,
+        -12,
+        0
+      ],
+      "games": 24,
+      "wins": 12,
+      "draws": 0,
+      "losses": 12,
+      "point_rate": 0.5,
+      "mean_margin": 1.7916666666666667,
+      "point_rate_ci95": [
+        0.3333333333333333,
+        0.6666666666666666
+      ],
+      "mean_margin_ci95": [
+        -6.25,
+        10.666666666666666
+      ],
+      "evidence_sha256": "1b3f234038edc6fd2eff3e831558452e5f3b5aafe7ed83d2fa916c2dc362c1cc"
+    },
+    {
+      "candidate": [
+        100,
+        24,
+        11,
+        -10,
+        25,
+        -44,
+        -15,
+        0
+      ],
+      "opponent": [
+        100,
+        32,
+        5,
+        -6,
+        25,
+        -35,
+        -12,
+        0
+      ],
+      "games": 24,
+      "wins": 15,
+      "draws": 0,
+      "losses": 9,
+      "point_rate": 0.625,
+      "mean_margin": 9.375,
+      "point_rate_ci95": [
+        0.5,
+        0.75
+      ],
+      "mean_margin_ci95": [
+        4.041666666666667,
+        14.833333333333334
+      ],
+      "evidence_sha256": "6baaf53b189107bc3e887a52dcb2a91ba9768dd8e369bc64cba566c15f86cd2b"
+    }
+  ],
+  "timed_mt_b4": {
+    "candidate": [
+      100,
+      24,
+      11,
+      -10,
+      25,
+      -44,
+      -15,
+      0
+    ],
+    "opponent": [
+      100,
+      32,
+      5,
+      -6,
+      25,
+      -35,
+      -12,
+      0
+    ],
+    "games": 24,
+    "wins": 10,
+    "draws": 1,
+    "losses": 13,
+    "point_rate": 0.4375,
+    "mean_margin": -5.458333333333333,
+    "point_rate_ci95": [
+      0.25,
+      0.6458333333333334
+    ],
+    "mean_margin_ci95": [
+      -12.375,
+      1.875
+    ],
+    "evidence_sha256": "2022647e31666a820bb7ba8cb5dacd5a2b084e7268ad3b45a46460259f9562bd",
+    "passed": false
+  },
+  "adoption": {
+    "decision": "keep_w0",
+    "candidate_adopted": false,
+    "mt_minimum_point_rate_inclusive": 0.55,
+    "mt_mean_margin_required_above": 0,
+    "manual_c_starting_coefficients": [
+      100,
+      32,
+      5,
+      -6,
+      25,
+      -35,
+      -12,
+      0
+    ],
+    "coefficient_order": [
+      "Corner",
+      "Mobility",
+      "Potential Mobility",
+      "Frontier",
+      "Stable Edge",
+      "Empty Corner X",
+      "Empty Corner C",
+      "Discs"
+    ]
+  },
+  "verified_prior_quality": {
+    "id": "quality-4a1f540683304d6b967dc171f400cd2a",
+    "quality_sha256": "67a75fd1cd3a45bb9656d6fd150ff839b492a2e314d08d4ddc1a65496c48b36b",
+    "evidence_sha256": "09107a878ac8be79747ee99d20a45e8b5fca2c00012076714751260be533f3af",
+    "matched_source_count": 102,
+    "protected_asset_count": 103
+  },
+  "public_data": {
+    "20261206_manual_b_candidate_results.csv": {
+      "original_artifact": "candidate-results.csv",
+      "lines_records": 48,
+      "lf_sha256": "9af98462aab80355ea614e23ad770e4fe12520efda170b49771954bd7f2815af"
+    },
+    "20261206_manual_b_history.jsonl": {
+      "original_artifact": "history.jsonl",
+      "lines_records": 21,
+      "lf_sha256": "9e77d8c420e4c104cc290cd44b13fc2d3b5a80d8ac19d8ad2cf291c4c6d9c57d"
+    }
+  },
+  "custody": {
+    "local_only_root": "evaluation_results/manual-b/20261206-01/production/",
+    "original_file_sha256": {
+      "summary.json": "20b0a1c5c9be57985b82a7723926ed6381a592af74e916707f77464c1e38b1aa",
+      "report.md": "318cd69a6c0d144e3e13ad893da4a2b61dfcfae0d37fa35d561075cbe5570ea3",
+      "registration.json": "07a88cb462f5a5f36f7c921a7956ed0f15e28fdc605b722349267794404a9a4a",
+      "preregister.json": "3dec13096f14d93463b6ba4fbf0edb8ad86434fa3762119d42d7c068d00ad9fe",
+      "manual-c-handoff.json": "d2f9b1ee7be5a9aa852114d521bc4e9636216cfb4ba3cadaa5999f469207e66f",
+      "candidate-results.csv": "e7e8b04a29dbec9f8eef9306ee2a35c2ed4a24cb2653a3234cff8a87641ea2aa",
+      "candidate-weights.json": "567d3b90345c45015f11de297ddcc2e361071866780bb0288a6454a53cd7cc77",
+      "history.jsonl": "9225cc9e95fda9944198914183f07602e12e1c10664dd13c4312f93c0d0c00ea",
+      "journal.json": "728c97b315735c41fc20044c673963ae505de7f6edb8fd47c68a715f5d475f89",
+      "status.json": "b7a35be32a6f611a38725ea1438dd8c09f330c6c6783fb14cabe8d8b5b96e356"
+    },
+    "raw_complete_pair_markers": 576,
+    "raw_marker_index_sha256": "5ca6af8f3d693dac15e5aae0ef127ee43e00296c020d83b404da84dd5f7e980a",
+    "replay_audit_sha256": "6e9283f958a8ef6efb0b6f15dc60ae172d21baabdb25b00600efb56b75c5b3c1",
+    "rerendered_identical": [
+      "candidate-results.csv",
+      "candidate-weights.json",
+      "history.jsonl",
+      "manual-c-handoff.json",
+      "report.md",
+      "summary.json"
+    ],
+    "checks": [
+      "raw pair inventories",
+      "saved protocol and independent referee re-verification",
+      "independent terminal-board score and signed stone-margin recount",
+      "optimization journal reconstruction",
+      "exact aggregate report regeneration"
+    ]
+  }
+}
