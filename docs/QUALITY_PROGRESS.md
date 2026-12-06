@@ -4,7 +4,7 @@
 
 最新版の関連テスト26件、D3とD5各2局の実対局スモーク、CPython 3.7.9のD3とD5起動確認が通過した。保護資産103件のハッシュを照合した。本番対局は開始していない。証拠は共通作業フォルダの `evaluation_results/manual-b/20261206-01/` に保管した。
 
-正式Fullは2回とも全pytestの既存の上限に達した。Full合格と研究ブランチの公開は保留中。[実行手順と事前登録](reports/20261206_manual_b_preregistration.md) ・ [停止と再開条件](QUALITY_BLOCKERS.md)
+正式FullはWindowsの直接CPython 3.13.5で実行し、終了コードは0だった。必須11工程、全pytest 2,191件、独立smoke 1件、strict mypy 50ファイルが通過した。検査前・検査後・現在の102ソースのSHA-256と原証拠を照合した。検証対象は `a5fa507`。原証拠は研究worktreeの `evaluation_results/quality-4a1f540683304d6b967dc171f400cd2a/` にある。スモークの追加確認ではD3を2ワーカーで2ペア実行し、全4局の原証拠を再対局せずに再利用できた。[実行手順と事前登録](reports/20261206_manual_b_preregistration.md)・[停止から再開までの記録](QUALITY_BLOCKERS.md)
 
 ## Ranger共通開発基盤の品質検証（2026-12-04）
 

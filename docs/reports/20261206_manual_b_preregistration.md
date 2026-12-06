@@ -77,7 +77,7 @@ $python = Join-Path $env:LOCALAPPDATA 'Programs\Python\Python313\python.exe'
 & $python -B -X utf8 -m tools.manual_b analyze
 ```
 
-保存先は共通作業フォルダの `evaluation_results/manual-b/20261206-01/production/`。`status.json` と `summary.json` の状態が `complete` で、実行コマンドの終了コードが0なら完了。レビューに渡すファイルは `summary.json`、`report.md`、`registration.json`、`manual-c-handoff.json`。係数は `candidate-weights.json`、候補別成績は `candidate-results.csv`、更新経路は `history.jsonl`。評価受領証は `cache/` に、対局原証拠はWindowsのパス長を抑えた `p/` に保管する。スモークは `smoke-試行名/` に分けて保存する。
+保存先は共通作業フォルダの `evaluation_results/manual-b/20261206-01/production/`。`status.json` の `stage` と `summary.json` の `status` がともに `complete` で、実行コマンドの終了コードが0なら完了。レビューに渡すファイルは `summary.json`、`report.md`、`registration.json`、`manual-c-handoff.json`。係数は `candidate-weights.json`、候補別成績は `candidate-results.csv`、更新経路は `history.jsonl`。評価受領証は `cache/` に、対局原証拠はWindowsのパス長を抑えた `p/` に保管する。スモークは `smoke-試行名/` に分けて保存する。
 
 初期予測は約171分（参考範囲127〜221分）。D5は正常試走の49.7秒／ペアを使って最大48局を約19.9分と見積もり、本番の概算を約179分に更新した。最新版の再確認では、D5の1ペアに境界待機と起動再試行を含めて約245秒を要した。この実効費用をD5全体に当てはめる単純換算では、本番最大規模は約257分となる。いずれも1序盤のD5と、先行研究のMT 2局に基づく推定。実行中の推定はD3、D5、MTを個別に更新し、進行条件と重複評価回避で変わる。
 
@@ -86,6 +86,6 @@ Manual-Bの探索結果による係数の運用判断、Manual-Cの対象特徴�
 
 ## 実装時の検証状況
 
-関連テスト26件、D3とD5の実対局各1ペアと再照合、CPython 3.7.9でのD3・D5の起動を確認した。正式Fullは2回とも全pytestが既存の上限に達した。公開状態と再検証条件は品質記録を参照する。
+関連テスト26件、D3とD5の実対局各1ペアと再照合、CPython 3.7.9でのD3・D5の起動を確認した。追加のD3スモークでは2ワーカーで4局を実行し、原証拠から再対局せずに同じ集計を取得した。正式Fullは全pytest 2,191件と独立smoke 1件を含む必須11工程を通過した。MTは既存ランタイムと対局契約を再利用し、Manual-Bの段階遷移は制御テストで確認した。本番対局は開始していない。
 
 [機械可読の検証記録](20261206_manual_b_verification.json) ・ [品質検証の進捗](../QUALITY_PROGRESS.md)

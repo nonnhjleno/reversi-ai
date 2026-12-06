@@ -35,6 +35,25 @@
         "smoke",
         "snapshot"
       ]
+    },
+    {
+      "id": "quality-3a0852e6b8504cc4928e384580e076f0",
+      "quality_sha256": "a156b6b0158a0c30c0cfd522af9b49f6b79529979b11db3f519456ef93ce1eed",
+      "finished_tests": 1274,
+      "test_failures_observed": 61,
+      "pytest_s": 1805.2041829000227,
+      "pass_steps": [
+        "environment",
+        "model",
+        "typing_scope",
+        "dependencies",
+        "lint",
+        "format",
+        "typing",
+        "snapshot"
+      ],
+      "standby_event_at": "2026-12-06T17:16:22.0191927+09:00",
+      "same_source_failures_previously_passed": 61
     }
   ],
   "pre_publication": {
@@ -79,7 +98,62 @@
     "full_recovery_environment_sha256": "8bd2c518329d0e61472404a6bd4fe4c984039f91d1a70e8296ba0bc6fe59583e",
     "readiness_only": true
   },
-  "decision": "publish_pending_full_pass",
+  "decision": "full_passed_ready_for_branch_publication",
   "asset_hashes_checked_after": 103,
-  "operating_estimate_minutes": 179.3
+  "operating_estimate_minutes": 179.3,
+  "final_verification": {
+    "gate_id": "quality-4a1f540683304d6b967dc171f400cd2a",
+    "gate_path": "evaluation_results/maw/evaluation_results/quality-4a1f540683304d6b967dc171f400cd2a",
+    "tested_commit": "a5fa507dd9971824590b5abf3918692e2a90d509",
+    "full_exit_code": 0,
+    "passed": true,
+    "timing_s": 843.347417,
+    "quality_sha256": "67a75fd1cd3a45bb9656d6fd150ff839b492a2e314d08d4ddc1a65496c48b36b",
+    "evidence_sha256": "09107a878ac8be79747ee99d20a45e8b5fca2c00012076714751260be533f3af",
+    "source_files": 102,
+    "step_count": 11,
+    "steps": [
+      "environment",
+      "model",
+      "typing_scope",
+      "dependencies",
+      "lint",
+      "format",
+      "typing",
+      "pytest",
+      "smoke",
+      "snapshot",
+      "evidence"
+    ],
+    "tests": {
+      "pytest": {
+        "tests": 2191,
+        "errors": 0,
+        "failures": 0,
+        "skipped": 0,
+        "junit_sha256": "b11f0519edad81eb77d01f1c88790ffb35d24b6e91596353f9f1246a3b379f43",
+        "modes_tested": 14,
+        "seconds": 825.1638235999271
+      },
+      "smoke": {
+        "tests": 1,
+        "errors": 0,
+        "failures": 0,
+        "skipped": 0,
+        "junit_sha256": "d3a79f944a8dd8b1c92fed4a3a749b7454f6910278520bb20e569e740a21ada9",
+        "modes_tested": 0,
+        "seconds": 8.72829310002271
+      }
+    },
+    "strict_typing": "Success: no issues found in 50 source files",
+    "preflight_sha256": "0f1d3164467b0d8e7b96ed350e4d223446385f00500da07c65cffde48fff0df2",
+    "production_plan_sha256": "2bd8a6e39c49e2b33b5fc518f5a30704476fc25e71808c6383282a0381edfb13",
+    "protected_asset_count": 103,
+    "previous_failed_full_assessment_sha256": "2b4c96200cc7462a967609a868b61af4f28a3c28252255b6f0af2b53479f800d",
+    "smoke_final_sha256": "d4aaccded679d2236a61f75d3a32f28c64f51f6e9bdb68cc7cbe37f9f7fc62bd",
+    "additional_parallel_smoke_sha256": "49ed515b2c67ab4ca8d6ba79228144ad6bc47babd786f8e56d0a14280907873f",
+    "python37_launch_sha256": "366bf84357f65a879a23ec933782eb9c43e77aa33fd134a49fab95dd8d32d912",
+    "cli_audit_sha256": "34828660e3a77e156a4458793b07baaefef78d0f39e00167a8a70d9c02edc1f0",
+    "production_started": false
+  }
 }
