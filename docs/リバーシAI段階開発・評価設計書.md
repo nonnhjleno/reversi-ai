@@ -1,9 +1,9 @@
 # リバーシAI 段階開発・評価設計書
 
 - **文書ID**：REVERSI-AI-PLAN-2026-10-16
-- **状態**：Phase 11 NN-Aの初期学習と開発評価までを記録し、ハーネスとBitboardの高速化を共通基盤に統合した。現在地は第1.5節、後続計画は[5路線の研究計画](phase8_plus_research.md#5路線の研究計画)を参照。
+- **文書の状態**　共通基盤、Depth、Manual-A・B、Ridge-A比較A、NN-Aまでの研究結果を反映した。現在地は第1.5節、今後の順序は[開発計画](開発計画.md#今後のロードマップ)を参照する。
 - **作成日**：2026-10-16
-- **改訂日**：2026-12-04
+- **改訂日**：2026-12-11
 - **対象**：`reversi_player/reversi.py` を基点とする対戦AI、既存の検証・評価ハーネス
 - **目的**：大学の提出サーバーの課題制約下で、実戦棋力をできるだけ高める。Phase・学習・探索・正式評価は手段とし、正しさ・実行品質・棋力を分けて検証できるようにする。
 
@@ -64,7 +64,8 @@ Phase 5の7秒は初期の全応答安全目標であり、将来候補の固定
 | Phase 8 | 凍結n-tupleをAlpha-Betaに接続して開発比較を完了。[Phase 8報告](reports/20261125_phase8_search_integration.md) |
 | Phase 9〜11 | Phase 9の探索・盤面処理、Phase 10-A〜Cの手作業評価、Phase 11 NN-Aを検証済み。Phase 10-Bの凍結候補を保全し、NN-AのRidgeとNNを引き継ぐ |
 | 共通基盤 | ハーネスとBitboardの高速化を `6508cd66409db77c84e4c96e6e6ac6770d0b97c9` まで `main` に統合した。研究用実装の採用と提出資産の判定は区別する。[統合記録](開発計画.md#共通開発基盤) |
-| 後続研究 | Manual・Ridge・NN・MCTS・Hybridを研究候補とする。MCTS-Aの検証後にHybridへ進み、Alpha-Betaを比較元に維持する。[研究間の依存関係](phase8_plus_research.md#研究間の依存関係) |
+| 共通基盤以後の評価 | DepthはManual MTとRidge R6を研究用比較元に選定。Manual-A・Bは完了し、Manual-Cは係数W0の引き継ぎまで確認した。Ridge-Aは比較Aを完了し、比較Bは未実施。[現在地と根拠](開発計画.md#今後のロードマップ) |
+| 後続研究 | Ordering、高速探索、Alpha-Betaを先に検証し、その成果をManualからNNまでの評価研究へ渡す。MCTSの後にOpponent ModelingとHybridを配置する。[研究間の依存関係](phase8_plus_research.md#研究間の依存関係) |
 
 方式、費用、採用・中止条件と[先生メモとの対応表](phase8_plus_research.md#8-先生メモとの対応)は[Phase 8以降の技術研究計画](phase8_plus_research.md)にまとめる。
 
@@ -500,7 +501,7 @@ Phase 8と探索高速化の計測を基に、許容できる葉の処理時間�
 
 ### Phase 11：外部教師による初期学習と実用化研究
 
-NN-AではEgaroucid由来の合計10万局面を用い、RidgeとNNの学習・開発評価を完了した。Ridge-AとNN-A2は別のGoalで検証する。後続のNN学習は推論速度と棋力の見込みを確認してから判断する。[NN-A報告](reports/20261203_phase11_nn_a_evaluation.md)・[NN開発方針](NN開発方針.md)
+NN-AではEgaroucid由来の合計10万局面を用い、RidgeとNNの学習・開発評価を完了した。Ridge-A比較Aは独立100局を完了した。比較BとNN-A2はそれぞれ別に設計し、NNの学習規模は推論費用と同一時間での棋力を確認してから決める。[Ridge-A報告](reports/20261204_phase11_ridge_a_evaluation.md)・[NN-A報告](reports/20261203_phase11_nn_a_evaluation.md)・[NN開発方針](NN開発方針.md)
 
 以下はPhase 11の当初案である。
 
@@ -510,7 +511,7 @@ NN-AではEgaroucid由来の合計10万局面を用い、RidgeとNNの学習・�
 
 ### Phase 12：探索・評価方式の比較研究
 
-今後の優先対象はMCTSと、その基礎実装を前提とするHybridである。詳細は[5路線の研究計画](phase8_plus_research.md#5路線の研究計画)に従う。以下の方式は従来案として保全する。
+今後は着手順と探索を先に検証し、Manual、Ridge、GBDT、NNで得た評価器をMCTSの比較に使う。相手の着手予測と複数応手への対応は独立した研究課題とし、比較で効果を確認できた構成をHybridの候補にする。以下は従来の方式案である。[技術研究計画](phase8_plus_research.md#今後の研究計画)
 
 Alpha-Betaと評価の比較元が安定し、解決すべき限界と費用の上限を示せた場合に着手する。MCTS／PUCT、差分更新を使うNNUE、KPP型、分類木・回帰木を別Goalで検討する。最初の全結合NNはPhase 11で優先して検証する。[技術研究計画 第2・4・6節](phase8_plus_research.md)
 
@@ -533,6 +534,7 @@ Phase 8のモデル比較、Phase 9の探索・盤面検証、Phase 10-A〜C、P
 - **探索制限**：nodes／depth／timeの別、counting_definition_id、予算値。異なる制限の比較は何を主張できるか明記。
 - **測定値**：正常完了率、勝ち点率、先後別成績、対応差、合法性、必要なら探索ノード・応答時間。
 - **採用基準**：何を改善とみなし、何を悪化とみなすかを**データを見始める前**に決定する。
+- **相手モデルの検証**　モデルの選定に使うAI・棋譜と未知相手への評価を事前に定める。候補集合の生成に使う情報、全合法応手に対するMinimax値、応手別の厳密値・境界値、追加計算費用の扱いを登録する。[Opponent Modelingの研究設計](phase8_plus_research.md#opponent-modeling)
 - **環境**：OS、Python、時計domain、ハーネス版、ソース・資産・設定hash。
 - **学習実験**：tuple配置、LUT容量、価値視点、対称重複の規約、報酬、更新式、正規化、学習率、ε、対局数、checkpoint選択規則、学習seed、相手混合比、再開条件。
 - **学習の途中評価**：大型パターン、段階別評価、Adam、教師あり事前学習、TD、長期自己対戦で共通化する。複数seedのcheckpointと評価間隔を先に固定し、開発評価で選び、独立した評価で採用を判断する。学習局数を増やせば棋力が上がるとは限らない。低下の原因を調べ、観測範囲を超えた収束判定は避ける。事前学習による初期差と同じ指標へのTD到達時間を区別する。
@@ -661,7 +663,7 @@ evaluation_results/
 - テスト対象・入力・期待値・実測・失敗時の再現情報。
 - 品質ゲートの実行コマンド・状態・evidence参照。
 - 評価設定、固定序盤、seed、予算、対局結果、原trace、診断値と正式資格。
-- 採用／保留／不採用の判断と残る制約。
+- 採用／保留／不採用を判断した理由と残る制約。各構成の評価特徴・係数、学習済みモデル、探索方式・設定、実着手を含む棋譜、利用可能な診断・性能値を原証拠から特定できるようにする。過去の同じ証拠を複製せず、保存済み棋譜のオフライン再解析を優先する。
 - 学習checkpoint・更新規則・乱数状態・対局数・学習ログ・データ分割・複数学習seedの結果。Git管理外の`evaluation_results/`等も保存先を記録し、commitだけで証拠が保全されたとみなさない。
 
 ---
@@ -763,3 +765,7 @@ evaluation_results/
 ### 11.6 2026-11-25改訂の根拠
 
 [Phase 7.2の確定報告](reports/20261124_phase7_zero_500k_results.md)と設定、最終モデル、評価の原本を照合し、追加学習の効果と運用課題を第5節に反映した。[公開学習データの配布仕様・規約](https://www.egaroucid.nyanyan.dev/ja/technology/train-data/)、[技術解説](https://www.egaroucid.nyanyan.dev/ja/technology/explanation/)、[公式リポジトリ](https://github.com/Nyanyan/Egaroucid)を確認し、教師とモデルの比較計画を[技術研究計画](phase8_plus_research.md)にまとめた。先生の助言と過去の記録は引き継ぎ、Phase 8の主要候補、固定相手、提出条件、評価資格、凍結データの用途は維持する。
+
+### 11.7 2026-12-11改訂の根拠
+
+2026年12月9日の研究議論を受け、先行成果を使う順に後続研究を並べ直した。Phase 9-Aと9-Cの原実装・結果、BitboardとDepthの変更後の条件、Manual・Ridge・NNの報告を照合した。Phase 9-A・9-Cの保留は当時の条件での判断として維持し、Root PV、Bitboard上のTT、PVSを個別に試す理由を[技術研究計画](phase8_plus_research.md#今後の研究計画)に記した。相手モデルの候補集合とMinimaxの安全基準は研究設計に置き、実装方式、測定条件、採用閾値は個別の事前登録で決める。
