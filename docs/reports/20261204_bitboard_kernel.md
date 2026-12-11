@@ -136,7 +136,7 @@ D3ではBitboard単体の対局スループットは直列1.09倍、2ワーカ�
 
 ## G. 品質・互換性
 
-専用の関連テストは110件合格。正式Fullは `python -B tools/quality.py` を直接CPython 3.13.5で実行。実終了値0、全11工程合格、pytest 2,146件、独立smoke 1件、strict mypy 46ファイル、外側の壁時計687.20秒。品質証拠から96ソースの開始・終了・現行ファイルのハッシュを照合した。公開コミットとの差はGitのLF変換だけで、保存した実装パッチとコミットの差分も一致した。[正式品質証拠](../../evaluation_results/quality-b9e59a7679bb4e87a48949027fd48305/quality.json)
+専用の関連テストは110件合格。正式Fullは `python -B tools/quality.py` を直接CPython 3.13.5で実行。実終了値0、全11工程合格、pytest 2,146件、独立smoke 1件、strict mypy 46ファイル、外側の壁時計687.20秒。品質証拠から96ソースの開始・終了・現行ファイルのハッシュを照合した。公開コミットとの差はGitのLF変換だけで、保存した実装パッチとコミットの差分も一致した。正式品質証拠は実行環境の `evaluation_results/quality-b9e59a7679bb4e87a48949027fd48305/quality.json` に保存した。[品質進捗](../QUALITY_PROGRESS.md)
 
 | CPython | 最大起動（秒） | 最大通常応答（秒） | 最大genmove（秒） | NN制限到達時 |
 | --- | ---: | ---: | ---: | --- |
