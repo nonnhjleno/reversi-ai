@@ -1,7 +1,7 @@
 # リバーシAI 段階開発・評価設計書
 
 - **文書ID**：REVERSI-AI-PLAN-2026-10-16
-- **文書の状態**　共通基盤、Depth、Manual-A・B、Ridge-A比較A、NN-Aまでの研究結果を反映した。現在地は第1.5節、今後の順序は[開発計画](開発計画.md#今後のロードマップ)を参照する。
+- **文書の状態**　共通基盤、Depth、Manual-A・B、Ridge-A比較A、NN-Aの結果と、Manual-Cの本番結果を反映した。現在地は第1.5節、今後の順序は[開発計画](開発計画.md#今後のロードマップ)を参照する。
 - **作成日**：2026-10-16
 - **改訂日**：2026-12-11
 - **対象**：`reversi_player/reversi.py` を基点とする対戦AI、既存の検証・評価ハーネス
@@ -64,8 +64,8 @@ Phase 5の7秒は初期の全応答安全目標であり、将来候補の固定
 | Phase 8 | 凍結n-tupleをAlpha-Betaに接続して開発比較を完了。[Phase 8報告](reports/20261125_phase8_search_integration.md) |
 | Phase 9〜11 | Phase 9の探索・盤面処理、Phase 10-A〜Cの手作業評価、Phase 11 NN-Aを検証済み。Phase 10-Bの凍結候補を保全し、NN-AのRidgeとNNを引き継ぐ |
 | 共通基盤 | ハーネスとBitboardの高速化を `6508cd66409db77c84e4c96e6e6ac6770d0b97c9` まで `main` に統合した。研究用実装の採用と提出資産の判定は区別する。[統合記録](開発計画.md#共通開発基盤) |
-| 共通基盤以後の評価 | DepthはManual MTとRidge R6を研究用比較元に選定。Manual-A・Bは完了し、Manual-Cは係数W0の引き継ぎまで確認した。Ridge-Aは比較Aを完了し、比較Bは未実施。[現在地と根拠](開発計画.md#今後のロードマップ) |
-| 後続研究 | Ordering、高速探索、Alpha-Betaを先に検証し、その成果をManualからNNまでの評価研究へ渡す。MCTSの後にOpponent ModelingとHybridを配置する。[研究間の依存関係](phase8_plus_research.md#研究間の依存関係) |
+| 共通基盤以後の評価 | DepthはManual MTとRidge R6を研究用比較元に選定。Manual-A・Bは完了し、Manual-Cは1,368局を完了し、C2の進行基準に届かずW0を維持。Ridge-Aは比較Aを完了し、比較Bは未実施。[現在地と根拠](開発計画.md#今後のロードマップ) |
+| 後続研究 | 次はMTとR6を凍結提出候補と直接比較する。技術研究はOrdering、高速探索、Alpha-Betaを評価関数の研究に先行させる。MCTSの後にOpponent ModelingとHybridを配置する。[先行比較](phase8_plus_research.md#凍結提出候補との先行比較)・[研究間の依存関係](phase8_plus_research.md#研究間の依存関係) |
 
 方式、費用、採用・中止条件と[先生メモとの対応表](phase8_plus_research.md#8-先生メモとの対応)は[Phase 8以降の技術研究計画](phase8_plus_research.md)にまとめる。
 
@@ -141,7 +141,7 @@ Board._play() による確定更新 → プロトコル応答
                                外部ハーネスで固定相手と評価
 ```
 
-上図は目標構造であり、Phase 1〜4の実装状態は[開発計画](開発計画.md)に記録する。浅いMinimaxとAlpha-Beta・depth予算の実AI探索計測は実装済みで、反復深化・学習は未実装である。自己対戦ループに毎手HTTPや外部プロセスを挟まず、AI側ルールを利用し、一部の棋譜を独立レフェリーで監査する。`harness/referee.py`をAIのルールとして共用しない。[R5]
+上図は当初の目標構造を示す。Phase 1〜4で浅いMinimax、Alpha-Beta、固定深度での実AI計測を実装した。その後の反復深化・学習を含む現在地は第1.5節に記す。自己対戦ループではAI側のルールを使い、一部の棋譜を独立refereeで監査する。`harness/referee.py` は独立性を保つためAI側のルールと分ける。[R5]
 
 ### 3.2 移行の原則
 
@@ -501,7 +501,7 @@ Phase 8と探索高速化の計測を基に、許容できる葉の処理時間�
 
 ### Phase 11：外部教師による初期学習と実用化研究
 
-NN-AではEgaroucid由来の合計10万局面を用い、RidgeとNNの学習・開発評価を完了した。Ridge-A比較Aは独立100局を完了した。比較BとNN-A2はそれぞれ別に設計し、NNの学習規模は推論費用と同一時間での棋力を確認してから決める。[Ridge-A報告](reports/20261204_phase11_ridge_a_evaluation.md)・[NN-A報告](reports/20261203_phase11_nn_a_evaluation.md)・[NN開発方針](NN開発方針.md)
+NN-AではEgaroucid由来の合計10万局面を用い、RidgeとNNの学習・開発評価を完了した。Ridge-A比較Aは独立100局を完了した。比較Bは凍結提出候補との先行比較で扱う。NN-A2では推論費用と同一時間での棋力を調べ、その結果で学習規模を決める。[Ridge-A報告](reports/20261204_phase11_ridge_a_evaluation.md)・[NN-A報告](reports/20261203_phase11_nn_a_evaluation.md)・[NN開発方針](NN開発方針.md)
 
 以下はPhase 11の当初案である。
 
@@ -538,6 +538,7 @@ Phase 8のモデル比較、Phase 9の探索・盤面検証、Phase 10-A〜C、P
 - **探索制限**：nodes／depth／timeの別、counting_definition_id、予算値。異なる制限の比較は何を主張できるか明記。
 - **測定値**：正常完了率、勝ち点率、先後別成績、対応差、合法性、必要なら探索ノード・応答時間。
 - **採用基準**：何を改善とみなし、何を悪化とみなすかを**データを見始める前**に決定する。
+- **探索・学習の診断**　最善手を見落としやすい局面では、参照探索の条件、確定値と推定値の区別、開発・学習・独立評価の重複監査を記録する。自己対戦では、収集方策と教師信号の比較で固定する条件をそれぞれ事前登録する。[開発局面](phase8_plus_research.md#最善手を見落としやすい開発局面)・[自己対戦の比較](phase8_plus_research.md#小規模な自己対戦と教師信号の比較)
 - **相手モデルの検証**　モデルの選定に使うAI・棋譜と未知相手への評価を事前に定める。候補集合の生成に使う情報、全合法応手に対するMinimax値、応手別の厳密値・境界値、追加計算費用の扱いを登録する。[Opponent Modelingの研究設計](phase8_plus_research.md#opponent-modeling)
 - **環境**：OS、Python、時計domain、ハーネス版、ソース・資産・設定hash。
 - **学習実験**：tuple配置、LUT容量、価値視点、対称重複の規約、報酬、更新式、正規化、学習率、ε、対局数、checkpoint選択規則、学習seed、相手混合比、再開条件。
