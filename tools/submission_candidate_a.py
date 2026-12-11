@@ -1,0 +1,476 @@
+"""Submission Candidate-Aの固定対局を登録・取得・再解析する。"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import re
+import subprocess
+import sys
+from time import perf_counter
+from typing import TYPE_CHECKING, cast
+from unittest.mock import patch
+from uuid import uuid4
+from zipfile import ZipFile
+
+from harness import contracts, evaluate, openings
+from tools import (
+    development_pairs,
+    experiment_environment as environment,
+    submission_candidate_a_report as reports,
+)
+from tools.manual_b_backend import Raw, legacy, read, sha
+from tools.phase7_longrun_os import replace_json
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from harness.contracts import _SourceReport
+    from harness.openings import _Population
+
+ROOT = Path(__file__).resolve().parents[1]
+CONFIG = ROOT / 'benchmark_sets/submission_candidate_a/20261212-01.json'
+MATCHUPS = {'S1': ('MT', 'F'), 'S2': ('R6', 'F'), 'S3': ('MT', 'R6')}
+WORKERS = 1
+POWER = environment.PowerPolicy(battery_stop_percent=20)
+LIMITS = {'startup': 5, 'routine': 1, 'genmove': 10, 'target': 7, 'internal': 6.5}
+PAIRS = {'smoke': 1, 'production': 12}
+
+
+def _git(*args: str) -> str:
+    """取得用コードのGit識別子を確認する。"""
+    return subprocess.check_output(['git', *args], cwd=ROOT, text=True).strip()
+
+
+def _schedule(mode: str, populations: list[Raw]) -> dict[str, Raw]:
+    """各序盤の3比較を循環させ、各タスクには先後交換の2局を割り当てる。"""
+    if len(populations) != PAIRS[mode]:
+        raise ValueError(f'invalid opening count: {mode}')
+    jobs: dict[str, Raw] = {}
+    for index, population in enumerate(populations):
+        validated = openings.validate_population(cast('_Population', population))
+        if validated['purpose'] != 'development' or validated['placements'] != 12:
+            raise ValueError('only registered 12-placement development openings are allowed')
+        (entry,) = validated['entries']
+        order = list(MATCHUPS)
+        shift = index % len(order)
+        for match in order[shift:] + order[:shift]:
+            left, right = MATCHUPS[match]
+            key = f'{len(jobs) + 1:02}-{match.lower()}'
+            jobs[key] = {
+                'key': key,
+                'comparison': match,
+                'a': left,
+                'b': right,
+                'opening_index': index,
+                'case_id': entry['case_id'],
+                'orbit_id': entry['orbit_id'],
+            }
+    return jobs
+
+
+def _sources() -> dict[str, str]:
+    """共有ハーネスとランナーの実バイトを保存し、再開時に照合する。"""
+    filenames = (
+        '__init__',
+        'development_pairs',
+        'experiment_environment',
+        'manual_b_backend',
+        'phase11_compare',
+        'phase7_longrun_os',
+        'phase9b_compare',
+        'submission_candidate_a',
+        'submission_candidate_a_report',
+    )
+    files = [*ROOT.glob('harness/*.py'), *(ROOT / f'tools/{name}.py' for name in filenames)]
+    return {p.relative_to(ROOT).as_posix(): sha(p) for p in sorted(files)}
+
+
+class Study:
+    """実験条件・凍結資産・保存先をシリーズ全体で固定する。"""
+
+    def __init__(self, path: Path, assets: Path, mode: str) -> None:
+        """事前登録と既存資産を読み、Smokeと本番の保存先を確定する。"""
+        self.config = read(path)
+        self.config_sha = sha(path)
+        if self.config['format_version'] != 1 or self.config['experiment'] != '20261212-01':
+            raise ValueError('unknown registration')
+        if self.config['limits_s'] != LIMITS or self.config['workers'] != WORKERS:
+            raise ValueError('registered time limits or concurrency differ')
+        self.assets = assets.resolve()
+        self.mode = mode
+        self.output = (
+            self.assets
+            / 'submission-a'
+            / self.config['experiment']
+            / ('s' if mode == 'smoke' else 'p')
+        )
+        self.pairs = self.output / 'g'
+        self.registration = self.output / 'registration.json'
+        self.stop = self.output / 'stop-request.json'
+        self.frozen = self.output / 'f'
+        self.runtime = self.assets / self.config['depth']['runtime_path']
+        self.model = self.assets / self.config['depth']['model_path']
+        self.archive = self.assets / self.config['frozen']['zip_path']
+        self.populations: list[Raw] = self.config['pools'][mode]
+        self.jobs = _schedule(mode, self.populations)
+        smoke_cases = {
+            entry['orbit_id']
+            for entry in _schedule('smoke', self.config['pools']['smoke']).values()
+        }
+        prod_cases = {
+            entry['orbit_id']
+            for entry in _schedule('production', self.config['pools']['production']).values()
+        }
+        if len(prod_cases) != 12 or smoke_cases & prod_cases:
+            raise ValueError('duplicate production or smoke D4 opening')
+
+    def _zip_members(self) -> dict[str, bytes]:
+        """照合済み提出ZIPの直下ファイルだけを、保存されたmanifestで検証する。"""
+        expected: dict[str, str] = self.config['frozen']['members']
+        if sha(self.archive) != self.config['frozen']['sha256']:
+            raise ValueError('frozen submission ZIP hash mismatch')
+        with ZipFile(self.archive) as archive:
+            names = archive.namelist()
+            if len(names) != len(expected) or set(names) != set(expected):
+                raise ValueError('frozen submission ZIP members differ')
+            contents = {}
+            for name in names:
+                if Path(name).name != name or not re.fullmatch(r'[a-z_]+\.(py|json)', name):
+                    raise ValueError(f'invalid frozen ZIP member name: {name}')
+                data = archive.read(name)
+                if hashlib.sha256(data).hexdigest() != expected[name]:
+                    raise ValueError(f'frozen ZIP member hash mismatch: {name}')
+                contents[name] = data
+        return contents
+
+    def inputs(self) -> Raw:
+        """計画確認・再開時に用いる実ファイルと動作条件を照合する。"""
+        if (
+            sys.platform != 'win32'
+            or sys.version_info[:3] != (3, 13, 5)
+            or sys.prefix != sys.base_prefix
+        ):
+            raise ValueError('direct Windows CPython 3.13.5 is required')
+        self._zip_members()
+        checked: dict[str, str] = self.config['local_assets']
+        for name, digest in checked.items():
+            if sha(self.assets / name) != digest:
+                raise ValueError(f'dependency hash mismatch: {name}')
+        if read(self.output.parent / 'opening-pools.json') != self.config['pools']:
+            raise ValueError('config openings differ from the audited selection')
+        for name, digest in self.config['depth']['runtime_files'].items():
+            if sha(self.runtime / name) != digest:
+                raise ValueError(f'Depth frozen file hash mismatch: {name}')
+        if sha(self.model) != self.config['depth']['model_sha256']:
+            raise ValueError('Ridge model hash mismatch')
+        return {
+            'experiment': self.config['experiment'],
+            'mode': self.mode,
+            'configuration_sha256': self.config_sha,
+            'source_files': _sources(),
+            'python': sys.version,
+            'executable': str(Path(sys.executable).resolve()),
+            'computer': platform.node(),
+            'platform': platform.platform(),
+            'workers': WORKERS,
+            'timeouts_s': LIMITS,
+            'battery_stop_percent': POWER.battery_stop_percent,
+            'jobs': list(self.jobs.values()),
+        }
+
+    def _prepare(self) -> None:
+        """識別子と展開済み資産を保存し、中断後は同じ内容を確認する。"""
+        inputs = self.inputs()
+        if self.registration.exists():
+            if read(self.registration)['inputs'] != inputs:
+                raise ValueError('registered acquisition inputs differ')
+        else:
+            if _git(
+                'status',
+                '--porcelain',
+                '--',
+                *inputs['source_files'],
+                'benchmark_sets/submission_candidate_a',
+            ):
+                raise ValueError('acquisition sources and plan must be committed before launch')
+            replace_json(
+                self.registration, {'inputs': inputs, 'source_commit': _git('rev-parse', 'HEAD')}
+            )
+        contents = self._zip_members()
+        self.frozen.mkdir(exist_ok=True)
+        if set(p.name for p in self.frozen.iterdir()) - contents.keys():
+            raise ValueError('unexpected files in isolated F runtime')
+        for name, data in contents.items():
+            target = self.frozen / name
+            if not target.exists():
+                with target.open('xb') as stream:
+                    stream.write(data)
+            if target.read_bytes() != data:
+                raise ValueError(f'isolated F bytes differ: {target}')
+        self.pairs.mkdir(exist_ok=True)
+
+    def _sealed(self, job: Raw, *, verify: bool) -> Raw | None:
+        """完了マーカーがあるペアだけを読み、分析時は原証拠を再検証する。"""
+        pair = self.pairs / job['key']
+        markers = sorted(pair.glob('*/complete.json'))
+        if not markers:
+            return None
+        if len(markers) != 1:
+            raise ValueError(f'ambiguous complete pair: {pair}')
+        (marker,) = markers
+        attempt = marker.parent
+        if not verify:
+            return {'attempt': attempt.name}
+        if read(marker) != development_pairs._inventory(attempt):
+            raise ValueError(f'changed complete pair: {attempt}')
+        return self._read_pair(attempt, job)
+
+    def _entry(self, attempt: Path, arm: str, role: str) -> tuple[Path, list[Path]]:
+        """Fは直接起動し、研究構成はDepthの既存起動設定をそのまま使う。"""
+        if arm == 'F':
+            return self.frozen / 'reversi.py', sorted(self.frozen.iterdir())
+        depth = legacy(self.assets).depth
+        entry = attempt / f'{role}.py'
+        depth.write_entry(entry, arm, role=role, runtime=self.runtime)
+        runtime = [self.runtime / name for name in self.config['depth']['runtime_files']]
+        return entry, [*runtime, *([self.model] if arm == 'R6' else [])]
+
+    def _collect(self, attempt: Path, job: Raw) -> Raw:
+        """独立AI・審判による2局と原ログを保存する。"""
+        left, assets_left = self._entry(attempt, job['a'], 'A')
+        right, assets_right = self._entry(attempt, job['b'], 'B')
+        population = self.populations[job['opening_index']]
+        opening_path = attempt / 'o.json'
+        replace_json(opening_path, population)
+        replace_json(
+            attempt / 'input.json',
+            {
+                'job': job,
+                'registration_sha256': sha(self.registration),
+                'opening_sha256': sha(opening_path),
+                'executables': {
+                    r: {'argv_entry': str(p), 'sha256': sha(p)}
+                    for r, p in (('A', left), ('B', right))
+                },
+                'argv': sys.orig_argv,
+            },
+        )
+        depth = legacy(self.assets).depth
+        process_env = {
+            k: v
+            for k, v in os.environ.items()
+            if not k.startswith('REVERSI_') and k != 'PYTHONPATH'
+        }
+        process_env.update(PYTHONNOUSERSITE='1', PYTHONDONTWRITEBYTECODE='1')
+        started = perf_counter()
+        with (
+            patch.dict(os.environ, process_env, clear=True),
+            patch.object(depth, '_peak_bytes', legacy(self.assets).native_peak_bytes),
+            depth.observe_rss() as rss,
+        ):
+            report = evaluate.evaluate(
+                left,
+                right,
+                games=2,
+                seed=self.config['seeds']['match'],
+                selection_seed=self.config['seeds']['harness_selection'],
+                startup_timeout=LIMITS['startup'],
+                command_timeout=LIMITS['routine'],
+                genmove_timeout=LIMITS['genmove'],
+                openings_file=opening_path,
+                assets_a=assets_left,
+                assets_b=assets_right,
+                evaluation_profile='descriptive',
+                budget_policy='descriptive',
+                evidence_dir=attempt / 'r',
+            )
+        replace_json(attempt / 'report.json', report)
+        replace_json(attempt / 'rss.json', rss)
+        replace_json(attempt / 'elapsed.json', {'wall_s': perf_counter() - started})
+        checked = self._read_pair(attempt, job, new=True)
+        print(f'{job["key"]} {job["a"]}–{job["b"]} {checked["wall_s"]:.1f}s', flush=True)
+        return checked
+
+    def _read_pair(self, attempt: Path, job: Raw, *, new: bool = False) -> Raw:
+        """登録、起動ファイル、序盤、レフェリー、計測ログを原本から照合する。"""
+        record = read(attempt / 'input.json')
+        if record['job'] != job or record['registration_sha256'] != sha(self.registration):
+            raise ValueError(f'pair belongs to another registration: {attempt}')
+        path = attempt / 'o.json'
+        if (
+            sha(path) != record['opening_sha256']
+            or read(path) != self.populations[job['opening_index']]
+        ):
+            raise ValueError(f'saved opening differs: {attempt}')
+        (opening,) = openings.load_population(path)['entries']
+        report = cast('_SourceReport', read(attempt / 'report.json'))
+        conditions = report['conditions']
+        if (
+            conditions['evaluation_profile'] != 'descriptive'
+            or conditions['budget_policy'] != 'descriptive'
+            or conditions['seed'] != self.config['seeds']['match']
+            or conditions['planned_games'] != 2
+            or (
+                conditions['startup_timeout'],
+                conditions['command_timeout'],
+                conditions['genmove_timeout'],
+            )
+            != (LIMITS['startup'], LIMITS['routine'], LIMITS['genmove'])
+        ):
+            raise ValueError(f'pair conditions differ from registration: {attempt}')
+        if report['population']['selected_case_ids'] != [opening['case_id']]:
+            raise ValueError(f'selected opening differs: {attempt}')
+        for role, slot in (('A', 'a'), ('B', 'b')):
+            script = self.frozen / 'reversi.py' if job[slot] == 'F' else attempt / f'{role}.py'
+            digest = sha(script)
+            if (
+                record['executables'][role]['sha256'] != digest
+                or report['targets'][role]['sha256'] != digest
+            ):
+                raise ValueError(f'pair executable differs: {attempt}')
+        inspection = contracts.inspect_evaluation(report)
+        wall = float(read(attempt / 'elapsed.json')['wall_s'])
+        result = reports.pair_result(
+            attempt, job, opening, report, inspection, wall, legacy(self.assets).depth
+        )
+        if not new:
+            result['environment'] = read(attempt / 'environment.json')
+        return result
+
+    def _start(self, resume: bool) -> None:
+        """明示されたモードの対局だけを進め、停止要求はペア境界で反映する。"""
+        if resume != self.registration.exists():
+            raise ValueError('use run for a new campaign or resume for a registered campaign')
+        self.output.mkdir(parents=True, exist_ok=True)
+        guard = environment.Environment(self.output, POWER, stage=self.mode)
+        with development_pairs._lease(self.output / 'campaign.lock'):
+            if resume != self.registration.exists():
+                raise ValueError('campaign state changed before acquiring lock')
+            self._prepare()
+            if resume and self.stop.exists():
+                replace_json(self.output / f'ack-{uuid4().hex[:10]}.json', read(self.stop))
+                self.stop.unlink()
+            with guard.hold():
+                for job in self.jobs.values():
+                    if self.stop.exists():
+                        raise environment.EnvironmentStop('operator_pause_at_pair_boundary')
+                    if self._sealed(job, verify=True) is not None:
+                        continue
+                    pair = self.pairs / job['key']
+                    for prior in pair.glob('*/error.json'):
+                        evidence = prior.parent / 'environment.json'
+                        if not evidence.exists() or not read(evidence).get('stop_reason'):
+                            raise ValueError(f'unsealed failure requires review: {prior.parent}')
+                    guard.boundary(job['key'], stop_requested=self.stop.exists)
+                    development_pairs._pair(
+                        (job['key'], job),
+                        root=self.pairs,
+                        collect=self._collect,
+                        verify=self._read_pair,
+                        environment=POWER,
+                        workers=WORKERS,
+                    )
+
+    def _rows(self) -> Iterator[tuple[str, Raw]]:
+        """保存済みペアだけを予定順に再検証する。"""
+        for key, job in self.jobs.items():
+            row = self._sealed(job, verify=True)
+            if row is not None:
+                yield key, row
+
+    def status(self) -> Raw:
+        """マーカーに基づく進捗を取得し、検証済み棋力と区別する。"""
+        done = [key for key, job in self.jobs.items() if self._sealed(job, verify=False)]
+        return {
+            'mode': self.mode,
+            'campaign': str(self.output),
+            'registered': self.registration.exists(),
+            'planned_pairs': len(self.jobs),
+            'complete_markers': done,
+            'next_pair': next((key for key in self.jobs if key not in done), None),
+            'pause_requested': self.stop.exists(),
+        }
+
+    def analyze(self) -> Raw:
+        """保存済みの原証拠だけを読み、出力は別のJSONに保存する。"""
+        if not self.registration.exists():
+            raise ValueError('no recorded campaign')
+        with development_pairs._lease(self.output / 'campaign.lock'):
+            if read(self.registration)['inputs'] != self.inputs():
+                raise ValueError('recorded analysis inputs differ')
+            rows = dict(self._rows())
+            retries = {}
+            for key in self.jobs:
+                pair = self.pairs / key
+                attempts = [p for p in pair.iterdir() if p.is_dir()] if pair.exists() else []
+                stopped = {}
+                for attempt in attempts:
+                    path = attempt / 'environment.json'
+                    if path.exists() and (reason := read(path).get('stop_reason')):
+                        stopped[attempt.name] = reason
+                retries[key] = {
+                    'attempts': len(attempts),
+                    'retries': max(0, len(attempts) - 1),
+                    'environment_stops': stopped,
+                }
+            summary = reports.summarize(
+                rows,
+                self.jobs,
+                self.mode,
+                self.config['seeds']['bootstrap'],
+                legacy(self.assets).depth,
+            )
+            summary.update(registration_sha256=sha(self.registration), retries=retries)
+            replace_json(self.output / 'analysis.json', summary)
+        return summary
+
+
+def main() -> int:
+    """PowerShellから計画確認・取得・再開・再集計を操作する。"""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--config', type=Path, default=CONFIG)
+    parser.add_argument('--assets', type=Path, default=ROOT / 'evaluation_results')
+    parser.add_argument('--smoke', action='store_true')
+    parser.add_argument('command', choices=('plan', 'run', 'status', 'pause', 'resume', 'analyze'))
+    args = parser.parse_args()
+    try:
+        study = Study(args.config, args.assets, 'smoke' if args.smoke else 'production')
+        if args.command == 'plan':
+            result = study.inputs()
+            result.update(
+                output=str(study.output), planned_pairs=len(study.jobs), games=len(study.jobs) * 2
+            )
+        elif args.command == 'status':
+            result = study.status()
+        elif args.command == 'pause':
+            if not study.registration.exists():
+                raise ValueError('no started campaign')
+            replace_json(study.stop, {'request': 'stop after current pair'})
+            result = study.status()
+        elif args.command == 'analyze':
+            analysis = study.analyze()
+            result = {
+                k: analysis[k] for k in ('mode', 'planned_pairs', 'recorded_pairs', 'decision')
+            }
+            result['report'] = str(study.output / 'analysis.json')
+        else:
+            try:
+                study._start(args.command == 'resume')
+            except environment.EnvironmentStop as error:
+                replace_json(study.output / f'stop-{uuid4().hex[:10]}.json', {'reason': str(error)})
+                print(f'PAUSED: {error}', file=sys.stderr)
+                return 1
+            result = study.status()
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+    except (OSError, ValueError, RuntimeError) as error:
+        print(f'{type(error).__name__}: {error}', file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())
