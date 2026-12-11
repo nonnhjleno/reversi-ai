@@ -365,7 +365,14 @@ class Study:
                         evidence = prior.parent / 'environment.json'
                         if not evidence.exists() or not read(evidence).get('stop_reason'):
                             raise ValueError(f'unsealed failure requires review: {prior.parent}')
-                    guard.boundary(job['key'], stop_requested=self.stop.exists)
+                    boundary_start = perf_counter()
+                    try:
+                        guard.boundary(job['key'], stop_requested=self.stop.exists)
+                    finally:
+                        receipt = self.output / 'environment' / f'boundary-{uuid4().hex[:12]}.json'
+                        replace_json(
+                            receipt, {'pair': job['key'], 'wall_s': perf_counter() - boundary_start}
+                        )
                     development_pairs._pair(
                         (job['key'], job),
                         root=self.pairs,
@@ -424,7 +431,15 @@ class Study:
                 self.config['seeds']['bootstrap'],
                 legacy(self.assets).depth,
             )
-            summary.update(registration_sha256=sha(self.registration), retries=retries)
+            boundaries = sorted((self.output / 'environment').glob('boundary-*.json'))
+            summary.update(
+                registration_sha256=sha(self.registration),
+                retries=retries,
+                recorded_pair_acquisition_s=sum(float(row['wall_s']) for row in rows.values()),
+                recorded_environment_check_and_wait_s=sum(
+                    float(read(p)['wall_s']) for p in boundaries
+                ),
+            )
             replace_json(self.output / 'analysis.json', summary)
         return summary
 

@@ -26,3 +26,7 @@
 /reversi_player/ntuple_io.py text eol=crlf
 /reversi_player/reversi.py text eol=crlf
 /tools/phase7_longrun*.py text eol=lf
+
+# Keep the registered Candidate-A configuration and acquisition source bytes portable.
+/benchmark_sets/submission_candidate_a/*.json text eol=lf
+/tools/submission_candidate_a*.py text eol=lf
