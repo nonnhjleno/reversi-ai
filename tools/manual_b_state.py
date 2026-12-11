@@ -9,11 +9,20 @@ from fractions import Fraction
 from typing import Literal, TypedDict
 
 type Weights = tuple[int, ...]
-type Stage = Literal['b1', 'b2', 'b3', 'b4']
+type Stage = Literal['b1', 'b2', 'b3', 'b4', 'c1', 'c2', 'c3', 'c4']
 type Mode = Literal['D3', 'D5', 'MT']
 
-STAGES: tuple[Stage, ...] = ('b1', 'b2', 'b3', 'b4')
-MODES: dict[Stage, Mode] = {'b1': 'D3', 'b2': 'D3', 'b3': 'D5', 'b4': 'MT'}
+STAGES: tuple[Stage, Stage, Stage, Stage] = ('b1', 'b2', 'b3', 'b4')
+MODES: dict[Stage, Mode] = {
+    'b1': 'D3',
+    'b2': 'D3',
+    'b3': 'D5',
+    'b4': 'MT',
+    'c1': 'D3',
+    'c2': 'D3',
+    'c3': 'D5',
+    'c4': 'MT',
+}
 BASELINE = (100, 32, 5, -6, 25, -35, -12, 0)
 FEATURES = (
     'Corner',
@@ -33,6 +42,47 @@ MAX_ROUNDS = 3
 MAX_EVALUATIONS = 42
 SPEC = 'manual-mobility:8-features:black-perspective:divisor-5000:existing-clip-terminal'
 
+STAGE_NAMES = ('Early', 'Middle', 'Late')
+STAGED_BOUNDARIES = (24, 49)
+STAGED_SPEC = (
+    'manual-c:S05:24/49:leaf-occupancy:8-features:black:divisor-5000:existing-clip-terminal'
+)
+
+
+@dataclass(frozen=True)
+class SearchDesign:
+    """固定・段階別で個別に登録する係数座標と評価段階。"""
+
+    spec: str
+    baseline: Weights
+    names: tuple[str, ...]
+    order: tuple[int, ...]
+    steps: Weights
+    bounds: tuple[tuple[int, int], ...]
+    stages: tuple[Stage, Stage, Stage, Stage]
+    limits: dict[Stage, int]
+    max_evaluations: int
+
+
+FIXED_DESIGN = SearchDesign(
+    SPEC, BASELINE, FEATURES, ORDER, STEPS, BOUNDS, STAGES, LIMITS, MAX_EVALUATIONS
+)
+STAGED_ORDER = tuple(feature + 8 * phase for feature in (1, 2, 7) for phase in range(3))
+STAGED_DESIGN = SearchDesign(
+    STAGED_SPEC,
+    BASELINE * 3,
+    tuple(f'{phase} {feature}' for phase in STAGE_NAMES for feature in FEATURES),
+    STAGED_ORDER,
+    tuple(STEPS[i % 8] if i in STAGED_ORDER else 0 for i in range(24)),
+    tuple(
+        BOUNDS[i % 8] if i in STAGED_ORDER else (BASELINE[i % 8], BASELINE[i % 8])
+        for i in range(24)
+    ),
+    ('c1', 'c2', 'c3', 'c4'),
+    {'c1': 1296, 'c2': 72, 'c3': 48, 'c4': 24},
+    54,
+)
+
 
 def digest(value: object) -> str:
     """正規化したJSONのSHA-256を返す。"""
@@ -44,25 +94,27 @@ def digest(value: object) -> str:
 
 def weights_id(weights: Weights) -> str:
     """評価仕様と係数ベクトルを識別する。"""
-    return digest([SPEC, weights])
+    return digest([STAGED_SPEC if len(weights) == 24 else SPEC, weights])
 
 
-def distance(weights: Weights) -> Fraction:
+def distance(weights: Weights, baseline: Weights = BASELINE) -> Fraction:
     """W0からの正規化L1距離を丸めずに返す。"""
     return sum(
         (
             Fraction(abs(value - base), max(1, abs(base)))
-            for value, base in zip(weights, BASELINE, strict=True)
+            for value, base in zip(weights, baseline, strict=True)
         ),
         Fraction(),
     )
 
 
-def neighbors(weights: Weights, coordinate: int, step: int) -> tuple[tuple[int, Weights], ...]:
+def neighbors(
+    weights: Weights, coordinate: int, step: int, *, design: SearchDesign = FIXED_DESIGN
+) -> tuple[tuple[int, Weights], ...]:
     """減少、増加の順で範囲内の近傍を返す。現在値と重複する候補を省く。"""
-    if coordinate not in ORDER or step < 1:
+    if coordinate not in design.order or step < 1 or len(weights) != len(design.baseline):
         raise ValueError('invalid coordinate or step')
-    low, high = BOUNDS[coordinate]
+    low, high = design.bounds[coordinate]
     result = []
     for direction in (-1, 1):
         value = min(high, max(low, weights[coordinate] + direction * step))
@@ -157,25 +209,35 @@ def _qualifies(result: Result, *, progress: bool) -> bool:
 
 def _priority(
     item: tuple[Request, Result],
+    baseline: Weights,
 ) -> tuple[int, int, Fraction, int, str]:
     """勝ち点、石差、W0からの距離、登録順に従って並べる。"""
     request, result = item
     return (
         -result['points_twice'],
         -result['margin_sum'],
-        distance(request.candidate),
+        distance(request.candidate, baseline),
         request.direction,
         weights_id(request.candidate),
     )
 
 
-def reconstruct(events: list[Event], *, pairs_per_evaluation: int = 12) -> Progress:
+def reconstruct(
+    events: list[Event], *, pairs_per_evaluation: int = 12, design: SearchDesign = FIXED_DESIGN
+) -> Progress:
     """保存した対局結果を先頭から適用する。評価を再取得せず更新を一度だけ導く。"""
     if not 1 <= pairs_per_evaluation <= 12:
         raise ValueError('invalid paired opening count')
     games = 2 * pairs_per_evaluation
-    state = Progress()
+    c1, c2, c3, c4 = design.stages
+    state = Progress(
+        weights=design.baseline, steps=design.steps, recommendation=design.baseline, phase=c1
+    )
     cursor = 0
+
+    def priority(item: tuple[Request, Result]) -> tuple[int, int, Fraction, int, str]:
+        """現在の実験のW0を基準に順位を決める。"""
+        return _priority(item, design.baseline)
 
     def consume(request: Request) -> Result | None:
         nonlocal cursor
@@ -200,25 +262,25 @@ def reconstruct(events: list[Event], *, pairs_per_evaluation: int = 12) -> Progr
     for round_number in range(1, MAX_ROUNDS + 1):
         round_start = state.weights
         updates = 0
-        for coordinate in ORDER:
+        for coordinate in design.order:
             prior = state.weights
             step = state.steps[coordinate]
             candidates = []
-            for direction, weights in neighbors(prior, coordinate, step):
-                request = Request('b1', weights, prior, round_number, coordinate, direction, step)
+            for direction, weights in neighbors(prior, coordinate, step, design=design):
+                request = Request(c1, weights, prior, round_number, coordinate, direction, step)
                 result = consume(request)
                 if result is None:
                     return state
                 candidates.append((request, result))
             passing = [row for row in candidates if _qualifies(row[1], progress=False)]
-            winner = min(passing, key=_priority) if passing else None
+            winner = min(passing, key=priority) if passing else None
             if winner is not None:
                 state.weights = winner[0].candidate
                 updates += 1
             state.route.append(
                 {
                     'round': round_number,
-                    'feature': FEATURES[coordinate],
+                    'feature': design.names[coordinate],
                     'coordinate': coordinate,
                     'step': step,
                     'before': list(prior),
@@ -244,29 +306,29 @@ def reconstruct(events: list[Event], *, pairs_per_evaluation: int = 12) -> Progr
             )
         state.rounds.append(state.weights)
         if not updates:
-            if all(state.steps[coordinate] == 1 for coordinate in ORDER):
+            if all(state.steps[coordinate] == 1 for coordinate in design.order):
                 state.stop = 'no_improvement_at_unit_steps'
                 break
-            state.steps = (0, *(max(1, value // 2) for value in state.steps[1:]))
+            state.steps = tuple(max(1, value // 2) if value else 0 for value in state.steps)
         if round_start == state.weights and updates:
             # Different coordinates cannot undo the preceding coordinate in this round.
             raise ValueError('invalid round path')
-    if cursor > MAX_EVALUATIONS:
+    if cursor > design.max_evaluations:
         raise ValueError('coordinate budget exceeded')
     if state.stop is None:
         state.stop = 'round_or_evaluation_limit'
 
-    pool = [weights for weights in dict.fromkeys(state.rounds) if weights != BASELINE]
-    promotions: tuple[tuple[Stage, int], ...] = (('b2', 2), ('b3', 1))
+    pool = [weights for weights in dict.fromkeys(state.rounds) if weights != design.baseline]
+    promotions: tuple[tuple[Stage, int], ...] = ((c2, 2), (c3, 1))
     for stage, capacity in promotions:
         candidates = []
         for weights in pool:
-            request = Request(stage, weights, BASELINE)
+            request = Request(stage, weights, design.baseline)
             result = consume(request)
             if result is None:
                 return state
             candidates.append((request, result))
-        ranked = sorted(candidates, key=_priority)
+        ranked = sorted(candidates, key=priority)
         state.rankings[stage] = [weights_id(req.candidate) for req, _ in ranked]
         pool = [req.candidate for req, result in ranked if _qualifies(result, progress=True)][
             :capacity
@@ -275,7 +337,7 @@ def reconstruct(events: list[Event], *, pairs_per_evaluation: int = 12) -> Progr
     if pool:
         finalist = pool[0]
         state.finalist = finalist
-        request = Request('b4', finalist, BASELINE)
+        request = Request(c4, finalist, design.baseline)
         result = consume(request)
         if result is None:
             return state
@@ -283,7 +345,7 @@ def reconstruct(events: list[Event], *, pairs_per_evaluation: int = 12) -> Progr
             state.recommendation = finalist
     if cursor != len(events):
         raise ValueError('unexpected evaluations beyond the registered progression')
-    for stage, limit in LIMITS.items():
+    for stage, limit in design.limits.items():
         if sum(e['result']['games'] for e in events if e['request']['stage'] == stage) > limit:
             raise ValueError(f'registered game budget exceeded: {stage}')
     state.phase = 'complete'

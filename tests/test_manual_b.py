@@ -46,18 +46,22 @@ def _event(request: Request, *, double_points: int, margin: int = 24) -> Event:
     }
 
 
-def _campaign(*, advance: bool, b4_wins: bool = True) -> list[Event]:
+def _campaign(*, advance: bool, b4_wins: bool = True, design=None) -> list[Event]:
+    from tools.manual_b_state import FIXED_DESIGN
+
+    design = design or FIXED_DESIGN
+    first, second, third, final = design.stages
     events: list[Event] = []
-    while request := reconstruct(events).next:
+    while request := reconstruct(events, design=design).next:
         points = 24
         if (
             advance
-            and request.stage == 'b1'
-            and request.coordinate == 1
+            and request.stage == first
+            and request.coordinate == design.order[0]
             and request.direction == -1
         ):
             points = 26
-        elif request.stage in ('b2', 'b3') or (request.stage == 'b4' and b4_wins):
+        elif request.stage in (second, third) or (request.stage == final and b4_wins):
             points = 28
         events.append(_event(request, double_points=points))
     return events
@@ -233,20 +237,34 @@ def test_registrations_and_report_without_late_stages(tmp_path: Path) -> None:
     assert handoff['phase_features'] is None
 
 
+@pytest.mark.parametrize('campaign', ['b', 'c'])
 @pytest.mark.parametrize('checkpoint', ['after_pair', 'after_update'])
 def test_runner_resume_applies_completed_evidence_once(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     checkpoint: str,
+    campaign: str,
 ) -> None:
-    """Stub only the match/environment boundary. Exercise the actual local run and publication files."""
+    """対局だけを置き換えて、実際の中断・再開と再集計を通す。"""
+    import sys
     from contextlib import nullcontext
     from tools import manual_b
     from tools.manual_b_backend import read
 
     assets = tmp_path / 'assets'
-    study = Study(DEFAULT_CONFIG, assets)
-    reference = _campaign(advance=True)
+    source_config = (
+        DEFAULT_CONFIG
+        if campaign == 'b'
+        else (DEFAULT_CONFIG.parents[1] / 'manual_c/20261211-01.json')
+    )
+    config = read(source_config)
+    # 実験当時の登録は変更せず、この回帰用の実行ソースを登録する。
+    config['source_files'] = manual_b._current_sources()
+    local_config = tmp_path / 'registration-fixture.json'
+    replace_json(local_config, config)
+    study = Study(local_config, assets)
+    cli = ['manual_b', '--config', str(local_config), '--assets', str(assets)]
+    reference = _campaign(advance=True, design=study.design)
     indexed = {digest(event['request']): event['result'] for event in reference}
     launches: list[str] = []
     interrupted = False
@@ -293,13 +311,23 @@ def test_runner_resume_applies_completed_evidence_once(
     monkeypatch.setattr(Study, 'save', fake_save)
     with pytest.raises(manual_b.SafeStop):
         study.run(resume=False)
-    Study(DEFAULT_CONFIG, assets).run(resume=True)
+    monkeypatch.setattr(sys, 'argv', [*cli, 'pause'])
+    assert manual_b.main() == 0 and study.stop_path.exists()
+    monkeypatch.setattr(sys, 'argv', [*cli, 'status'])
+    assert manual_b.main() == 0
+    monkeypatch.setattr(sys, 'argv', [*cli, 'run', '--resume'])
+    assert manual_b.main() == 0 and not study.stop_path.exists()
     actual = study.journal()
     assert len(actual) == len(reference) == len(set(launches))
     assert len(launches) == len(reference)
-    assert reconstruct(actual) == reconstruct(reference)
+    assert reconstruct(actual, design=study.design) == reconstruct(reference, design=study.design)
     assert not any(event['cache_hit'] for event in actual)
     assert read(study.output / 'summary.json')['status'] == 'complete'
+    summary = (study.output / 'summary.json').read_bytes()
+    monkeypatch.setattr(sys, 'argv', [*cli, 'analyze'])
+    assert manual_b.main() == 0
+    assert (study.output / 'summary.json').read_bytes() == summary
+    assert len(launches) == len(reference)
 
 
 def test_committed_cache_with_missing_pair_never_relaunches(

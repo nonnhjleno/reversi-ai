@@ -15,7 +15,7 @@ from types import ModuleType
 from typing import TYPE_CHECKING, Any, TypedDict, cast
 from unittest.mock import patch
 
-from tools.manual_b_state import Mode, Result
+from tools.manual_b_state import STAGED_BOUNDARIES, STAGED_DESIGN, Mode, Result, Weights
 from tools.phase7_longrun_os import shared_bytes
 
 if TYPE_CHECKING:
@@ -81,6 +81,20 @@ def _job(task: PairTask) -> Raw:
     }
 
 
+def staged_table(weights: Weights) -> tuple[tuple[Weights, int], ...]:
+    """Cの24係数をS05の葉占有数で引く表にする。固定係数の変更は拒否する。"""
+    if len(weights) != len(STAGED_DESIGN.baseline) or any(
+        type(weight) is not int or not low <= weight <= high
+        for weight, (low, high) in zip(weights, STAGED_DESIGN.bounds, strict=True)
+    ):
+        raise ValueError('invalid Manual-C stage weights')
+    middle, late = STAGED_BOUNDARIES
+    early_row, middle_row, late_row = weights[:8], weights[8:16], weights[16:]
+    return tuple(
+        (early_row if n < middle else middle_row if n < late else late_row, 5000) for n in range(65)
+    )
+
+
 @contextmanager
 def _bindings(task: PairTask) -> Iterator[ModuleType]:
     """既存処理の書込先と係数を試行内に束縛し、原実験には書き込まない。"""
@@ -91,19 +105,33 @@ def _bindings(task: PairTask) -> Iterator[ModuleType]:
         'opponent': {'weights': task['opponent']},
     }
     with patch.object(old, 'OUT', directory), patch.object(old, 'VARIANTS', variants):
-        if task['mode'] != 'D5':
-            yield old
-            return
-
         original_write = old.write_arm
 
-        def write_d5(path: Path, arm: str, role: str, regime: str) -> Path:
+        def write_arm(path: Path, arm: str, role: str, regime: str) -> Path:
+            """凍結済みの葉評価を試行用の係数表に結び付ける。"""
             original_write(path, arm, role, regime)
+            weights = tuple(variants[arm]['weights'])
+            if len(weights) == 8 and task['mode'] != 'D5':
+                return path
             source = path.read_text(encoding='utf-8')
-            cap = "os.environ['REVERSI_MAX_DEPTH']='3'"
-            if source.count(cap) != 1:
-                raise ValueError('fixed depth adapter has changed')
-            path.write_text(source.replace(cap, cap.replace("'3'", "'5'"), 1), encoding='utf-8')
+            if len(weights) != 8:
+                table = staged_table(weights)
+                anchor = f'manual_evaluation._MIDDLE = {weights!r}\n'
+                if source.count(anchor) != 1:
+                    raise ValueError('frozen coefficient adapter has changed')
+                source = source.replace(
+                    anchor,
+                    anchor
+                    + 'manual_evaluation._EVALUATORS["manual-mobility"] = '
+                    + f'manual_evaluation._table_evaluator({table!r})\n',
+                    1,
+                )
+            if task['mode'] == 'D5':
+                cap = "os.environ['REVERSI_MAX_DEPTH']='3'"
+                if source.count(cap) != 1:
+                    raise ValueError('fixed depth adapter has changed')
+                source = source.replace(cap, cap.replace("'3'", "'5'"), 1)
+            path.write_text(source, encoding='utf-8')
             return path
 
         def assess_d5(attempt: Path, job: Raw, wall: float) -> Raw:
@@ -147,8 +175,12 @@ def _bindings(task: PairTask) -> Iterator[ModuleType]:
                 result['faults'].append('d5_incomplete' if incomplete else 'pair_wall_over_limit')
             return {**result, 'timing': timing, 'fixed_incomplete': incomplete}
 
-        with patch.object(old, 'write_arm', write_d5), patch.object(old, 'assessment', assess_d5):
-            yield old
+        with patch.object(old, 'write_arm', write_arm):
+            if task['mode'] == 'D5':
+                with patch.object(old, 'assessment', assess_d5):
+                    yield old
+            else:
+                yield old
 
 
 def collect_pair(attempt: Path, task: PairTask) -> Raw:
@@ -293,17 +325,18 @@ def combine(assets: Path, rows: Sequence[Raw], seed: int, repetitions: int) -> R
 class Environment:
     """Depthと同じCPU・AC・スタンバイ監視をペア境界で再利用する。"""
 
-    def __init__(self, assets: Path, output: Path) -> None:
+    def __init__(self, assets: Path, output: Path, name: str = 'manual-b') -> None:
         base = legacy(assets)
         self.module = importlib.import_module('depth_environment', base.__name__)
         self.output = output
+        self.name = name
         self.guard = None
 
     @contextmanager
     def hold(self) -> Iterator[None]:
         """試験中の一時的なスリープ抑止。OSの永続設定は触れない。"""
         with patch.object(self.module, 'OUT', self.output), self.module.sleep_hold():
-            self.guard = self.module.Guard('manual-b')
+            self.guard = self.module.Guard(self.name)
             yield
 
     def boundary(self, label: str) -> float:

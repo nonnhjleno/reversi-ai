@@ -8,19 +8,39 @@ import json
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from tools.manual_b_state import BASELINE, FEATURES, LIMITS, STAGES, Event, Progress, weights_id
+from tools.manual_b_state import (
+    FIXED_DESIGN,
+    STAGED_DESIGN,
+    Event,
+    Progress,
+    SearchDesign,
+    weights_id,
+)
 from tools.phase7_longrun_os import replace_json
 
 if TYPE_CHECKING:
     from tools.manual_b_backend import Raw
 
 
-def write_report(output: Path, status: Raw, events: list[Event], state: Progress) -> None:
+def write_report(
+    output: Path,
+    status: Raw,
+    events: list[Event],
+    state: Progress,
+    *,
+    design: SearchDesign = FIXED_DESIGN,
+) -> None:
     """追加対局なしで候補別集計とManual-C向け情報を保存する。"""
     if state.phase != 'complete':
         raise ValueError('cannot report an incomplete campaign')
-    by_stage: dict[str, list[dict[str, object]]] = {stage: [] for stage in STAGES}
-    updates = {feature: {'increase': 0, 'decrease': 0} for feature in FEATURES[1:]}
+    first, second, third, fourth = design.stages
+    staged = design is STAGED_DESIGN
+    title = 'Manual-C' if staged else 'Manual-B'
+    handoff_name = 'handoff.json' if staged else 'manual-c-handoff.json'
+    handoff_label = '後続研究引継ぎ' if staged else 'Manual-C引継ぎ'
+    by_stage: dict[str, list[dict[str, object]]] = {stage: [] for stage in design.stages}
+    names = (design.names[i] for i in design.order) if staged else design.names[1:]
+    updates = {feature: {'increase': 0, 'decrease': 0} for feature in names}
     for entry in state.route:
         prior, after = entry['before'], entry['after']
         if not isinstance(prior, list) or not isinstance(after, list):
@@ -94,21 +114,21 @@ def write_report(output: Path, status: Raw, events: list[Event], state: Progress
         )
 
     reasons = {
-        'b1': None,
-        'b2': None if by_stage['b2'] else '各巡回の終了係数がW0と同じ',
-        'b3': None if by_stage['b3'] else 'B2通過候補なし',
-        'b4': None if by_stage['b4'] else 'B3通過候補なし',
+        first: None,
+        second: None if by_stage[second] else '各巡回の終了係数がW0と同じ',
+        third: None if by_stage[third] else f'{second.upper()}通過候補なし',
+        fourth: None if by_stage[fourth] else f'{third.upper()}通過候補なし',
     }
     text = [
-        '# Ranger Manual-B 自動実験報告',
+        f'# Ranger {title} 自動実験報告',
         '',
-        f'実験ID `{status["experiment"]}`。基準係数は `{BASELINE}`。',
+        f'実験ID `{status["experiment"]}`。基準係数は `{design.baseline}`。',
         '数値は先後交換ペアを集計した開発評価の観測値。',
         '',
         '| 段階 | 評価候補 | 新規適格局 | 実行・再照合秒 | 実施状況 |',
         '| --- | ---: | ---: | ---: | --- |',
     ]
-    for stage in STAGES:
+    for stage in design.stages:
         games = status['completed_games'][stage]
         seconds = sum(e['seconds'] for e in events if e['request']['stage'] == stage)
         text.append(
@@ -118,17 +138,17 @@ def write_report(output: Path, status: Raw, events: list[Event], state: Progress
         '',
         '## 評価段階別の結果',
         '',
-        '| 係数 | B2 固定D3 | B3 固定D5 | B4 MT |',
+        f'| 係数 | {second.upper()} 固定D3 | {third.upper()} 固定D5 | {fourth.upper()} MT |',
         '| --- | --- | --- | --- |',
     ]
     vectors = list(
         dict.fromkeys(
-            tuple(e['request']['candidate']) for e in events if e['request']['stage'] != 'b1'
+            tuple(e['request']['candidate']) for e in events if e['request']['stage'] != first
         )
     )
     for weights in vectors:
         cells = []
-        for stage in ('b2', 'b3', 'b4'):
+        for stage in (second, third, fourth):
             later = next(
                 (
                     e['result']
@@ -150,7 +170,7 @@ def write_report(output: Path, status: Raw, events: list[Event], state: Progress
         '## 係数更新と運用候補',
         '',
         f'探索終了時の係数 `{state.weights}`。MT進行候補 `{state.finalist}`。',
-        f'Manual-Cに渡す暫定係数 `{state.recommendation}`。',
+        f'{"後続研究" if staged else "Manual-C"}に渡す暫定係数 `{state.recommendation}`。',
         '候補の採用と提出版への反映は研究レビューで判断する。',
         '',
         '| 巡回 | 特徴 | 更新前 | 更新後 | 勝ち点率 | 平均石差 | 判定 |',
@@ -180,7 +200,7 @@ def write_report(output: Path, status: Raw, events: list[Event], state: Progress
         'ペアbootstrapの区間、深度・速度・安全性、序盤・中盤・終盤の診断は集計JSONに記録。',
         '',
         '[集計JSON](summary.json) ・ [候補別CSV](candidate-results.csv) ・ '
-        '[Manual-C引継ぎ](manual-c-handoff.json) ・ [実行登録](registration.json)',
+        f'[{handoff_label}]({handoff_name}) ・ [実行登録](registration.json)',
         '',
     ]
     summary = {
@@ -188,14 +208,14 @@ def write_report(output: Path, status: Raw, events: list[Event], state: Progress
         'progress': status,
         'stages': by_stage,
         'stage_skip_reasons': reasons,
-        'registered_caps': LIMITS,
+        'registered_caps': design.limits,
         'coefficient_updates': updates,
         'recommendation': list(state.recommendation),
     }
-    handoff = {
-        'baseline': list(BASELINE),
+    handoff: dict[str, object] = {
+        'baseline': list(design.baseline),
         'provisional_weights': list(state.recommendation),
-        'change': [a - b for a, b in zip(state.recommendation, BASELINE, strict=True)],
+        'change': [a - b for a, b in zip(state.recommendation, design.baseline, strict=True)],
         'coordinate_end': list(state.weights),
         'mt_candidate': list(state.finalist) if state.finalist else None,
         'updates': updates,
@@ -216,11 +236,19 @@ def write_report(output: Path, status: Raw, events: list[Event], state: Progress
         ),
         encoding='utf-8',
     )
-    replace_json(output / 'manual-c-handoff.json', handoff)
+    if staged:
+        summary['qualification'] = 'descriptive'
+        handoff['evaluation_specification'] = design.spec
+        handoff['coefficient_order'] = list(design.names)
+        handoff['phase_features'] = {
+            'basis': 'root_positions_in_games; leaf coverage measured in separate probes',
+            'fixed_opponent_stage': fourth,
+        }
+    replace_json(output / handoff_name, handoff)
     replace_json(
         output / 'candidate-weights.json',
         {
-            'specification': 'manual-mobility',
+            'specification': design.spec if staged else 'manual-mobility',
             'weights': list(state.recommendation),
             'id': weights_id(state.recommendation),
             'review_required': True,

@@ -1,0 +1,6507 @@
+{
+  "experiment": "20261211-01",
+  "base": "20898caa488ac849268d34cf2e4bad1994d684d0",
+  "variant": "manual-c-staged-s05",
+  "baseline": [
+    100,
+    32,
+    5,
+    -6,
+    25,
+    -35,
+    -12,
+    0,
+    100,
+    32,
+    5,
+    -6,
+    25,
+    -35,
+    -12,
+    0,
+    100,
+    32,
+    5,
+    -6,
+    25,
+    -35,
+    -12,
+    0
+  ],
+  "names": [
+    "Early Corner",
+    "Early Mobility",
+    "Early Potential Mobility",
+    "Early Frontier",
+    "Early Stable Edge",
+    "Early Empty Corner X",
+    "Early Empty Corner C",
+    "Early Discs",
+    "Middle Corner",
+    "Middle Mobility",
+    "Middle Potential Mobility",
+    "Middle Frontier",
+    "Middle Stable Edge",
+    "Middle Empty Corner X",
+    "Middle Empty Corner C",
+    "Middle Discs",
+    "Late Corner",
+    "Late Mobility",
+    "Late Potential Mobility",
+    "Late Frontier",
+    "Late Stable Edge",
+    "Late Empty Corner X",
+    "Late Empty Corner C",
+    "Late Discs"
+  ],
+  "steps": [
+    0,
+    8,
+    2,
+    0,
+    0,
+    0,
+    0,
+    2,
+    0,
+    8,
+    2,
+    0,
+    0,
+    0,
+    0,
+    2,
+    0,
+    8,
+    2,
+    0,
+    0,
+    0,
+    0,
+    2
+  ],
+  "order": [
+    1,
+    9,
+    17,
+    2,
+    10,
+    18,
+    7,
+    15,
+    23
+  ],
+  "bounds": [
+    [
+      100,
+      100
+    ],
+    [
+      8,
+      56
+    ],
+    [
+      0,
+      11
+    ],
+    [
+      -6,
+      -6
+    ],
+    [
+      25,
+      25
+    ],
+    [
+      -35,
+      -35
+    ],
+    [
+      -12,
+      -12
+    ],
+    [
+      -6,
+      6
+    ],
+    [
+      100,
+      100
+    ],
+    [
+      8,
+      56
+    ],
+    [
+      0,
+      11
+    ],
+    [
+      -6,
+      -6
+    ],
+    [
+      25,
+      25
+    ],
+    [
+      -35,
+      -35
+    ],
+    [
+      -12,
+      -12
+    ],
+    [
+      -6,
+      6
+    ],
+    [
+      100,
+      100
+    ],
+    [
+      8,
+      56
+    ],
+    [
+      0,
+      11
+    ],
+    [
+      -6,
+      -6
+    ],
+    [
+      25,
+      25
+    ],
+    [
+      -35,
+      -35
+    ],
+    [
+      -12,
+      -12
+    ],
+    [
+      -6,
+      6
+    ]
+  ],
+  "pools": {
+    "smoke": {
+      "populations": [
+        {
+          "format_version": 1,
+          "rules_version": "reversi-8x8-v1",
+          "identity_version": 1,
+          "purpose": "development",
+          "placements": 12,
+          "generator": {
+            "algorithm_version": 1,
+            "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+            "seed": 202612110701,
+            "max_attempts": 1000000,
+            "code_sha256": "11d14dc64f4ba2f66475d5f664770ef81ebe6501c339f9c6fafe469b5e88f26f",
+            "sampling": "uniform_legal_move_walk_with_symmetric_deduplication",
+            "excluded_population_hashes": []
+          },
+          "population_size": 1,
+          "entries": [
+            {
+              "case_id": "84fbe4b2de512fbae0721280d1636c552e7873dd26a530e34bff79d69d731f70",
+              "orbit_id": "0dee63df59a4aa755f5aac8b4b60741c0ec32076719aa0d4dcaad94da3139a37",
+              "moves": [
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    3
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    4,
+                    2
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    4,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    6
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    6,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    6,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    4
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    1,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    6,
+                    3
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    5
+                  ]
+                }
+              ],
+              "board": [
+                "EEEEEEEE",
+                "EEEEEEEE",
+                "EEEEWBEE",
+                "EEBWBEWE",
+                "EBBBWBWE",
+                "EEEEBWWE",
+                "EEEEEBEE",
+                "EEEEEEEE"
+              ],
+              "to_move": "B"
+            }
+          ],
+          "population_hash": "b000d00d771c70d2d21fc551ae01819519e797ad4acf06d4dc33c096536ddadc"
+        },
+        {
+          "format_version": 1,
+          "rules_version": "reversi-8x8-v1",
+          "identity_version": 1,
+          "purpose": "development",
+          "placements": 12,
+          "generator": {
+            "algorithm_version": 1,
+            "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+            "seed": 202612110701,
+            "max_attempts": 1000000,
+            "code_sha256": "11d14dc64f4ba2f66475d5f664770ef81ebe6501c339f9c6fafe469b5e88f26f",
+            "sampling": "uniform_legal_move_walk_with_symmetric_deduplication",
+            "excluded_population_hashes": []
+          },
+          "population_size": 1,
+          "entries": [
+            {
+              "case_id": "be60ae71ce6be46959794d3eafaf18d443c5a51dfb8891a4f34ad4443a8845a1",
+              "orbit_id": "09d4aaa33c2534659a553d044b8fe3cbcbb7428c811b503e1e3a4cb7a01eb7fc",
+              "moves": [
+                {
+                  "color": "B",
+                  "position": [
+                    4,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    3
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    4,
+                    6
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    6
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    7
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    6,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    6,
+                    4
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    4,
+                    7
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    3,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    6,
+                    3
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    4,
+                    2
+                  ]
+                }
+              ],
+              "board": [
+                "EEEEEEEE",
+                "EEEEEEEE",
+                "EEEEWEEE",
+                "EEBBWEBE",
+                "EEEBWEBE",
+                "EEEWWWBE",
+                "EEEEWBEE",
+                "EEEEBWEE"
+              ],
+              "to_move": "B"
+            }
+          ],
+          "population_hash": "4bfeff148067c726400cdf793e777bfdbb08c17ad0b667652eca0d9662cc052f"
+        }
+      ]
+    },
+    "c1": {
+      "populations": [
+        {
+          "format_version": 1,
+          "rules_version": "reversi-8x8-v1",
+          "identity_version": 1,
+          "purpose": "development",
+          "placements": 12,
+          "generator": {
+            "algorithm_version": 1,
+            "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+            "seed": 202612110701,
+            "max_attempts": 1000000,
+            "code_sha256": "11d14dc64f4ba2f66475d5f664770ef81ebe6501c339f9c6fafe469b5e88f26f",
+            "sampling": "uniform_legal_move_walk_with_symmetric_deduplication",
+            "excluded_population_hashes": []
+          },
+          "population_size": 1,
+          "entries": [
+            {
+              "case_id": "3b04713b0908dbd48ebdf134744e9fb15b9e74165ff8834ed41e0770cdaf4dff",
+              "orbit_id": "a8a6a297516ef9e388974d2d7e2da10f781680c6b89b5c4e5807a2a654166425",
+              "moves": [
+                {
+                  "color": "B",
+                  "position": [
+                    4,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    3
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    3,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    6,
+                    3
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    3,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    3,
+                    6
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    6,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    1
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    3
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    5
+                  ]
+                }
+              ],
+              "board": [
+                "EEEEEEEE",
+                "EEEEEWEE",
+                "EEEBEWEE",
+                "EEBBBWWE",
+                "EEEWWWEE",
+                "EEEWWWBE",
+                "EEEWEEEE",
+                "EEEEEEEE"
+              ],
+              "to_move": "B"
+            }
+          ],
+          "population_hash": "4ba977dee2c64973bfd799d34a72aad1b4a01d1f4486a08c732138705fbb0929"
+        },
+        {
+          "format_version": 1,
+          "rules_version": "reversi-8x8-v1",
+          "identity_version": 1,
+          "purpose": "development",
+          "placements": 12,
+          "generator": {
+            "algorithm_version": 1,
+            "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+            "seed": 202612110701,
+            "max_attempts": 1000000,
+            "code_sha256": "11d14dc64f4ba2f66475d5f664770ef81ebe6501c339f9c6fafe469b5e88f26f",
+            "sampling": "uniform_legal_move_walk_with_symmetric_deduplication",
+            "excluded_population_hashes": []
+          },
+          "population_size": 1,
+          "entries": [
+            {
+              "case_id": "41d8d174b8eb745b063d2e2d6eb035c39d7c238be835a4d425ae01b9bd5e5f0e",
+              "orbit_id": "b318f61caa52b5a95f057a8a99dcc3ff4a5cd8abfcf3b25bb10cc47643537d43",
+              "moves": [
+                {
+                  "color": "B",
+                  "position": [
+                    4,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    3,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    3,
+                    2
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    1
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    6
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    6,
+                    6
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    7,
+                    6
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    3,
+                    6
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    1,
+                    1
+                  ]
+                }
+              ],
+              "board": [
+                "EEEEEEEE",
+                "EWBEEEEE",
+                "EEWBEEEE",
+                "EEEWBEEE",
+                "EEEBWEEE",
+                "EEBBWWEE",
+                "EEEBEWWW",
+                "EEEEEEEE"
+              ],
+              "to_move": "B"
+            }
+          ],
+          "population_hash": "a9452e79d12473f7bc20fefc4423ca72a776b334a39a5b5cf766e8f098a946a8"
+        },
+        {
+          "format_version": 1,
+          "rules_version": "reversi-8x8-v1",
+          "identity_version": 1,
+          "purpose": "development",
+          "placements": 12,
+          "generator": {
+            "algorithm_version": 1,
+            "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+            "seed": 202612110701,
+            "max_attempts": 1000000,
+            "code_sha256": "11d14dc64f4ba2f66475d5f664770ef81ebe6501c339f9c6fafe469b5e88f26f",
+            "sampling": "uniform_legal_move_walk_with_symmetric_deduplication",
+            "excluded_population_hashes": []
+          },
+          "population_size": 1,
+          "entries": [
+            {
+              "case_id": "eee1fa946d0c2b6de3af7bb4619c13bc8dd2f3935aca122ab545175548bb1149",
+              "orbit_id": "f4331cbfcebbaad90008231b6ecdd34bd5ba77c2849a6dc137dd04f4b4bf54d5",
+              "moves": [
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    3,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    3
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    4,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    1
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    3,
+                    1
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    4
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    1,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    4,
+                    6
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    6,
+                    3
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    4,
+                    1
+                  ]
+                }
+              ],
+              "board": [
+                "EEEEEEEE",
+                "EEWWWEEE",
+                "EEEBEEEE",
+                "EEEBBBBE",
+                "EEBWWWEE",
+                "EBEEWWEE",
+                "EEEEWEEE",
+                "EEEEEEEE"
+              ],
+              "to_move": "B"
+            }
+          ],
+          "population_hash": "4284ce546ec494a0388a8e66740a2b53f290f2a0eed571eac8262e4579b68022"
+        },
+        {
+          "format_version": 1,
+          "rules_version": "reversi-8x8-v1",
+          "identity_version": 1,
+          "purpose": "development",
+          "placements": 12,
+          "generator": {
+            "algorithm_version": 1,
+            "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+            "seed": 202612110701,
+            "max_attempts": 1000000,
+            "code_sha256": "11d14dc64f4ba2f66475d5f664770ef81ebe6501c339f9c6fafe469b5e88f26f",
+            "sampling": "uniform_legal_move_walk_with_symmetric_deduplication",
+            "excluded_population_hashes": []
+          },
+          "population_size": 1,
+          "entries": [
+            {
+              "case_id": "bf6acee256729162d64acea0e4f1ec804d2c41ffea96e48fa96bbfa0bc587053",
+              "orbit_id": "8af1661bdce4c7bdc75e222d67572d7f3e4ce84a288ef10159b4ae7cb29e94c9",
+              "moves": [
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    3
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    6,
+                    3
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    7,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    7,
+                    3
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    4,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    1
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    3,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    6,
+                    0
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    2
+                  ]
+                }
+              ],
+              "board": [
+                "EEEEEEBE",
+                "EEEEEBEE",
+                "EEWWWWEE",
+                "EEEBWWWW",
+                "EEEWBBEB",
+                "EEWEEEEE",
+                "EEEEEEEE",
+                "EEEEEEEE"
+              ],
+              "to_move": "B"
+            }
+          ],
+          "population_hash": "608b185d38e600d0c3d88b9ac46d958643f5b5744175531903fd5c673d53a4f7"
+        },
+        {
+          "format_version": 1,
+          "rules_version": "reversi-8x8-v1",
+          "identity_version": 1,
+          "purpose": "development",
+          "placements": 12,
+          "generator": {
+            "algorithm_version": 1,
+            "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+            "seed": 202612110701,
+            "max_attempts": 1000000,
+            "code_sha256": "11d14dc64f4ba2f66475d5f664770ef81ebe6501c339f9c6fafe469b5e88f26f",
+            "sampling": "uniform_legal_move_walk_with_symmetric_deduplication",
+            "excluded_population_hashes": []
+          },
+          "population_size": 1,
+          "entries": [
+            {
+              "case_id": "ab231b9218df7f96f5e3eb688eeb940322378978c42b7de252faa64cbc38f7bc",
+              "orbit_id": "a7b99e3e798a842397217dd4d864f74660270b1da7c5c5d15ef2897f219586e1",
+              "moves": [
+                {
+                  "color": "B",
+                  "position": [
+                    4,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    3
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    4,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    3,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    4,
+                    1
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    6,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    6,
+                    4
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    3
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    6
+                  ]
+                }
+              ],
+              "board": [
+                "EEEEEEEE",
+                "EEEEWEEE",
+                "EEBEWBBE",
+                "EEWWBWEE",
+                "EEEBWEWE",
+                "EEBWBEEE",
+                "EEWEEEEE",
+                "EEEEEEEE"
+              ],
+              "to_move": "B"
+            }
+          ],
+          "population_hash": "29f8598ba3f056e05d865275af32ae1acb837923ce01122de5a007c2fe79fd4b"
+        },
+        {
+          "format_version": 1,
+          "rules_version": "reversi-8x8-v1",
+          "identity_version": 1,
+          "purpose": "development",
+          "placements": 12,
+          "generator": {
+            "algorithm_version": 1,
+            "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+            "seed": 202612110701,
+            "max_attempts": 1000000,
+            "code_sha256": "11d14dc64f4ba2f66475d5f664770ef81ebe6501c339f9c6fafe469b5e88f26f",
+            "sampling": "uniform_legal_move_walk_with_symmetric_deduplication",
+            "excluded_population_hashes": []
+          },
+          "population_size": 1,
+          "entries": [
+            {
+              "case_id": "04e8e90c63812ca5306b9d5ce41c0beff3b0ffe8f24a85c6a02ee5d9548a322d",
+              "orbit_id": "77660b565c1052be598d1aa47f70661aa3f72f5ed1d33b54e51c61eb604e1320",
+              "moves": [
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    3
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    2
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    3,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    4,
+                    2
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    6,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    1,
+                    4
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    1,
+                    3
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    4,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    3,
+                    1
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    0,
+                    3
+                  ]
+                }
+              ],
+              "board": [
+                "EEEEEEEE",
+                "EBEBEEEE",
+                "EEBBWEEE",
+                "WWWWWEEE",
+                "EWEBWWEE",
+                "EEEEWEWE",
+                "EEEEEEEE",
+                "EEEEEEEE"
+              ],
+              "to_move": "B"
+            }
+          ],
+          "population_hash": "65ad1030434a097be819d835db465f751c0417fd85cbff7e4cebc70900880171"
+        },
+        {
+          "format_version": 1,
+          "rules_version": "reversi-8x8-v1",
+          "identity_version": 1,
+          "purpose": "development",
+          "placements": 12,
+          "generator": {
+            "algorithm_version": 1,
+            "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+            "seed": 202612110701,
+            "max_attempts": 1000000,
+            "code_sha256": "11d14dc64f4ba2f66475d5f664770ef81ebe6501c339f9c6fafe469b5e88f26f",
+            "sampling": "uniform_legal_move_walk_with_symmetric_deduplication",
+            "excluded_population_hashes": []
+          },
+          "population_size": 1,
+          "entries": [
+            {
+              "case_id": "b04e72f78511114b0c1895c0b15819896ca2b9c5aad88b0cdc64f121334e9695",
+              "orbit_id": "6056862caa731848183f55baa3695c52a629ad653a12f84b08f0d93edfa03bb4",
+              "moves": [
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    3
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    4,
+                    2
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    4
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    4,
+                    1
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    1
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    1
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    6,
+                    1
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    4
+                  ]
+                }
+              ],
+              "board": [
+                "EEEEEEEE",
+                "WWWEBBBE",
+                "EEBEWEEE",
+                "EEWBBEEE",
+                "EEWWWWEE",
+                "EEEEEBEE",
+                "EEEEEEEE",
+                "EEEEEEEE"
+              ],
+              "to_move": "B"
+            }
+          ],
+          "population_hash": "3b873cf047f8f8fba4a8cf4a407028131d1213573be965cbe26397cb7a1efff5"
+        },
+        {
+          "format_version": 1,
+          "rules_version": "reversi-8x8-v1",
+          "identity_version": 1,
+          "purpose": "development",
+          "placements": 12,
+          "generator": {
+            "algorithm_version": 1,
+            "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+            "seed": 202612110701,
+            "max_attempts": 1000000,
+            "code_sha256": "11d14dc64f4ba2f66475d5f664770ef81ebe6501c339f9c6fafe469b5e88f26f",
+            "sampling": "uniform_legal_move_walk_with_symmetric_deduplication",
+            "excluded_population_hashes": []
+          },
+          "population_size": 1,
+          "entries": [
+            {
+              "case_id": "250ac3753364744d1bf8ca0b8529fab2b82edd75f1760e7304362d486eeb363b",
+              "orbit_id": "4b65686d9523ae8d77e4ada42670c03f2085c1988f4f975be760d16a54b6ba54",
+              "moves": [
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    3
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    4
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    1,
+                    4
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    1,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    2
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    4,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    1,
+                    3
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    4,
+                    6
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    1,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    0,
+                    6
+                  ]
+                }
+              ],
+              "board": [
+                "EEEEEEEE",
+                "EEEEEEEE",
+                "EBEEEWEE",
+                "EBBWWEEE",
+                "EBWBWBEE",
+                "EWBEWEEE",
+                "WEEEWEEE",
+                "EEEEEEEE"
+              ],
+              "to_move": "B"
+            }
+          ],
+          "population_hash": "26c1b7c99cc0d53fbff6777f4ff26d9eb7a72f27979f9d622c14d7aac877d89c"
+        },
+        {
+          "format_version": 1,
+          "rules_version": "reversi-8x8-v1",
+          "identity_version": 1,
+          "purpose": "development",
+          "placements": 12,
+          "generator": {
+            "algorithm_version": 1,
+            "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+            "seed": 202612110701,
+            "max_attempts": 1000000,
+            "code_sha256": "11d14dc64f4ba2f66475d5f664770ef81ebe6501c339f9c6fafe469b5e88f26f",
+            "sampling": "uniform_legal_move_walk_with_symmetric_deduplication",
+            "excluded_population_hashes": []
+          },
+          "population_size": 1,
+          "entries": [
+            {
+              "case_id": "4fb4e342b0ac6e50fea8521a96c7dc263e9015d25f349624bd75f6cdfe7fd2df",
+              "orbit_id": "448a72df98cfadd6c0c4f6d20f7ea898d0c9c121ad43b79a8f511439b77bdba3",
+              "moves": [
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    3
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    2
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    4,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    4
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    3,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    6
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    4,
+                    1
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    3,
+                    1
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    1
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    4,
+                    6
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    0,
+                    0
+                  ]
+                }
+              ],
+              "board": [
+                "WEEEEEEE",
+                "EWWWWEEE",
+                "EEWBEEEE",
+                "EEWBBEEE",
+                "EEWWBEEE",
+                "EEEEBEEE",
+                "EEEEBWEE",
+                "EEEEEEEE"
+              ],
+              "to_move": "B"
+            }
+          ],
+          "population_hash": "79ac0a32fa96c89aec33d9c401ad0ebda3aa7237183e61aa134b1da56ec63c9f"
+        },
+        {
+          "format_version": 1,
+          "rules_version": "reversi-8x8-v1",
+          "identity_version": 1,
+          "purpose": "development",
+          "placements": 12,
+          "generator": {
+            "algorithm_version": 1,
+            "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+            "seed": 202612110701,
+            "max_attempts": 1000000,
+            "code_sha256": "11d14dc64f4ba2f66475d5f664770ef81ebe6501c339f9c6fafe469b5e88f26f",
+            "sampling": "uniform_legal_move_walk_with_symmetric_deduplication",
+            "excluded_population_hashes": []
+          },
+          "population_size": 1,
+          "entries": [
+            {
+              "case_id": "8218a617d1e47c8caa68aa3e00d7ec465dbd59db56c0378e3fa3dee1eccda161",
+              "orbit_id": "ef5d3a991d30db91fc174c3395644b5f8b206997ba54ed6097b7afed92df9275",
+              "moves": [
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    3
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    2
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    6
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    6,
+                    4
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    3
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    4
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    1,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    3,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    7,
+                    3
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    6,
+                    2
+                  ]
+                }
+              ],
+              "board": [
+                "EEEEEEEE",
+                "EEEEEEEE",
+                "EEWEEEWE",
+                "EEWWBWEB",
+                "EBBWWBBE",
+                "EEEWEBEE",
+                "EEEEEBEE",
+                "EEEEEEEE"
+              ],
+              "to_move": "B"
+            }
+          ],
+          "population_hash": "274cbd9c3a16ea13a44024b06a830d0582834b68e50a662d4ade4d58965d77df"
+        },
+        {
+          "format_version": 1,
+          "rules_version": "reversi-8x8-v1",
+          "identity_version": 1,
+          "purpose": "development",
+          "placements": 12,
+          "generator": {
+            "algorithm_version": 1,
+            "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+            "seed": 202612110701,
+            "max_attempts": 1000000,
+            "code_sha256": "11d14dc64f4ba2f66475d5f664770ef81ebe6501c339f9c6fafe469b5e88f26f",
+            "sampling": "uniform_legal_move_walk_with_symmetric_deduplication",
+            "excluded_population_hashes": []
+          },
+          "population_size": 1,
+          "entries": [
+            {
+              "case_id": "4419bcab8729fd4b94c16fecad67a2779df7da1b5d9610a3b1dbf4e4ff36ed06",
+              "orbit_id": "cd8e1e3ad63ddf0595c5da94514f1535119bafd0b2eeb5bec8a2c11b3243ddfc",
+              "moves": [
+                {
+                  "color": "B",
+                  "position": [
+                    3,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    4
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    6
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    4,
+                    2
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    4,
+                    1
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    3
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    1,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    6,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    3,
+                    6
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    0,
+                    4
+                  ]
+                }
+              ],
+              "board": [
+                "EEEEEEEE",
+                "EEEEBEEE",
+                "EEEBBEEE",
+                "EEEWWWEE",
+                "WWWWWWEE",
+                "EEBEEEWE",
+                "EEWBEEEE",
+                "EEEEEEEE"
+              ],
+              "to_move": "B"
+            }
+          ],
+          "population_hash": "1bafc6c1cf4ce9c9ff830f8462b0dae47191c56d77b21b98e32f080162408889"
+        },
+        {
+          "format_version": 1,
+          "rules_version": "reversi-8x8-v1",
+          "identity_version": 1,
+          "purpose": "development",
+          "placements": 12,
+          "generator": {
+            "algorithm_version": 1,
+            "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+            "seed": 202612110701,
+            "max_attempts": 1000000,
+            "code_sha256": "11d14dc64f4ba2f66475d5f664770ef81ebe6501c339f9c6fafe469b5e88f26f",
+            "sampling": "uniform_legal_move_walk_with_symmetric_deduplication",
+            "excluded_population_hashes": []
+          },
+          "population_size": 1,
+          "entries": [
+            {
+              "case_id": "cb8d0457a8e78aa98fcc5c25bd244c1266807ad6485cd4582585d46e47113f9c",
+              "orbit_id": "f76ae44a7a8d6780103cab6027e27dc6bde5f311305eac27de451113bc5182eb",
+              "moves": [
+                {
+                  "color": "B",
+                  "position": [
+                    4,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    3
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    6,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    6,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    7,
+                    1
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    4,
+                    6
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    3,
+                    7
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    3,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    7,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    1
+                  ]
+                }
+              ],
+              "board": [
+                "EEEEEEEE",
+                "EEEEEWEW",
+                "EEEEEWBB",
+                "EEEWBWEE",
+                "EEEWWEEE",
+                "EEEWWBBE",
+                "EEEEBEEE",
+                "EEEBEEEE"
+              ],
+              "to_move": "B"
+            }
+          ],
+          "population_hash": "5d23b8350a96609b52f523210b44ae9ff8543254fba5e7f1869f816fadd6eae1"
+        }
+      ]
+    },
+    "c2": {
+      "populations": [
+        {
+          "format_version": 1,
+          "rules_version": "reversi-8x8-v1",
+          "identity_version": 1,
+          "purpose": "development",
+          "placements": 12,
+          "generator": {
+            "algorithm_version": 1,
+            "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+            "seed": 202612110701,
+            "max_attempts": 1000000,
+            "code_sha256": "11d14dc64f4ba2f66475d5f664770ef81ebe6501c339f9c6fafe469b5e88f26f",
+            "sampling": "uniform_legal_move_walk_with_symmetric_deduplication",
+            "excluded_population_hashes": []
+          },
+          "population_size": 1,
+          "entries": [
+            {
+              "case_id": "4bea4be835bb547b6c9aab01c794f9e611527a62e9159961459ada504bdc5980",
+              "orbit_id": "be0ec723f67128963ca0a593176194bc7ff6543a8528119c6b7de7e7cef8944b",
+              "moves": [
+                {
+                  "color": "B",
+                  "position": [
+                    4,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    3
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    3,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    6,
+                    6
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    4,
+                    2
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    4
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    3
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    6,
+                    2
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    6
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    1,
+                    3
+                  ]
+                }
+              ],
+              "board": [
+                "EEEEEEEE",
+                "EEEEEEEE",
+                "EEEEWEWE",
+                "EWWWWWEE",
+                "EEWBWBEE",
+                "EEEWBBEE",
+                "EEEEEBBE",
+                "EEEEEEEE"
+              ],
+              "to_move": "B"
+            }
+          ],
+          "population_hash": "f651a0eb66956ef3864ae0f342236ff44331b8491765a77709f5e7d52c70cd63"
+        },
+        {
+          "format_version": 1,
+          "rules_version": "reversi-8x8-v1",
+          "identity_version": 1,
+          "purpose": "development",
+          "placements": 12,
+          "generator": {
+            "algorithm_version": 1,
+            "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+            "seed": 202612110701,
+            "max_attempts": 1000000,
+            "code_sha256": "11d14dc64f4ba2f66475d5f664770ef81ebe6501c339f9c6fafe469b5e88f26f",
+            "sampling": "uniform_legal_move_walk_with_symmetric_deduplication",
+            "excluded_population_hashes": []
+          },
+          "population_size": 1,
+          "entries": [
+            {
+              "case_id": "929439d323844cb639d8d705b4ed0784ccfde59095d7a146f62c12a6db89c86f",
+              "orbit_id": "a687d2fd158b83d28dd57f604e71888db73946bcb1172e9d5407978d7c31f18c",
+              "moves": [
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    3
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    2
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    4,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    3,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    3
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    3,
+                    6
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    7
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    6
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    4
+                  ]
+                }
+              ],
+              "board": [
+                "EEEEEEEE",
+                "EBEEEEEE",
+                "EEBEEEEE",
+                "EEBBBWEE",
+                "EEWWWWEE",
+                "EEEBBWEE",
+                "EEEWEBEE",
+                "EEWEEEEE"
+              ],
+              "to_move": "B"
+            }
+          ],
+          "population_hash": "214798c6895ce8c94d299a90413012a0cf5867cb7170fa319bcf056dc0e85344"
+        },
+        {
+          "format_version": 1,
+          "rules_version": "reversi-8x8-v1",
+          "identity_version": 1,
+          "purpose": "development",
+          "placements": 12,
+          "generator": {
+            "algorithm_version": 1,
+            "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+            "seed": 202612110701,
+            "max_attempts": 1000000,
+            "code_sha256": "11d14dc64f4ba2f66475d5f664770ef81ebe6501c339f9c6fafe469b5e88f26f",
+            "sampling": "uniform_legal_move_walk_with_symmetric_deduplication",
+            "excluded_population_hashes": []
+          },
+          "population_size": 1,
+          "entries": [
+            {
+              "case_id": "7f16eb551adf2dfc664d23b78e957776ba02e362761dd4f219bf9c8b00080c50",
+              "orbit_id": "95ff29d7836eb1ae4e8e5994caa968802de722e08df3c1872e84551919723577",
+              "moves": [
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    3
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    2
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    1
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    4,
+                    2
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    3
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    4
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    0,
+                    0
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    0
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    3,
+                    1
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    6,
+                    4
+                  ]
+                }
+              ],
+              "board": [
+                "BEWEEEEE",
+                "EBBWEEEE",
+                "EEWEWEEE",
+                "EEWBBWEE",
+                "EEWWWWWE",
+                "EEEEEEEE",
+                "EEEEEEEE",
+                "EEEEEEEE"
+              ],
+              "to_move": "B"
+            }
+          ],
+          "population_hash": "a44edd91a3313445e47ec6a944bc0aa3f7117e0ae5632dbb756a9c3b972f07e1"
+        },
+        {
+          "format_version": 1,
+          "rules_version": "reversi-8x8-v1",
+          "identity_version": 1,
+          "purpose": "development",
+          "placements": 12,
+          "generator": {
+            "algorithm_version": 1,
+            "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+            "seed": 202612110701,
+            "max_attempts": 1000000,
+            "code_sha256": "11d14dc64f4ba2f66475d5f664770ef81ebe6501c339f9c6fafe469b5e88f26f",
+            "sampling": "uniform_legal_move_walk_with_symmetric_deduplication",
+            "excluded_population_hashes": []
+          },
+          "population_size": 1,
+          "entries": [
+            {
+              "case_id": "fdb777291f063e38d742a0c3486404905a0765ff11f7a3d9ae652da7840dfb20",
+              "orbit_id": "724364fe45d9f693748a48b1f792282f42002eba95284d694671bb9469313a59",
+              "moves": [
+                {
+                  "color": "B",
+                  "position": [
+                    3,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    2
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    1,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    4
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    4,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    4
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    3
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    4,
+                    2
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    6,
+                    3
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    1,
+                    3
+                  ]
+                }
+              ],
+              "board": [
+                "EEEEEEEE",
+                "EWEEEEEE",
+                "EWWWWEEE",
+                "EWWWWEBE",
+                "EEBBWBEE",
+                "EEBEBEEE",
+                "EEEEEEEE",
+                "EEEEEEEE"
+              ],
+              "to_move": "B"
+            }
+          ],
+          "population_hash": "0987e52799420b0b8da962a9777798fefa0ef78e5089812fa00e383876226ae7"
+        },
+        {
+          "format_version": 1,
+          "rules_version": "reversi-8x8-v1",
+          "identity_version": 1,
+          "purpose": "development",
+          "placements": 12,
+          "generator": {
+            "algorithm_version": 1,
+            "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+            "seed": 202612110701,
+            "max_attempts": 1000000,
+            "code_sha256": "11d14dc64f4ba2f66475d5f664770ef81ebe6501c339f9c6fafe469b5e88f26f",
+            "sampling": "uniform_legal_move_walk_with_symmetric_deduplication",
+            "excluded_population_hashes": []
+          },
+          "population_size": 1,
+          "entries": [
+            {
+              "case_id": "4c7ecd6915bcf9e0e9c8574ed0f2575d377273c1475b59ea326376914b387c9a",
+              "orbit_id": "1aea7b9deba716559ea14b4fd3908c4a8a324f082de0e95421ac25d67c341568",
+              "moves": [
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    3
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    6,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    6,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    4
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    3,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    4,
+                    6
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    4,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    7,
+                    1
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    3,
+                    6
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    4,
+                    1
+                  ]
+                }
+              ],
+              "board": [
+                "EEEEEEEE",
+                "EEEEWEEW",
+                "EEBEWEWE",
+                "EEEBWWEE",
+                "EEWBWWEE",
+                "EEEBEEWE",
+                "EEEBWEEE",
+                "EEEEEEEE"
+              ],
+              "to_move": "B"
+            }
+          ],
+          "population_hash": "7dd281284cd859448500657e9028ed0ded737c013be80ead9329e9b9c6c97c4f"
+        },
+        {
+          "format_version": 1,
+          "rules_version": "reversi-8x8-v1",
+          "identity_version": 1,
+          "purpose": "development",
+          "placements": 12,
+          "generator": {
+            "algorithm_version": 1,
+            "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+            "seed": 202612110701,
+            "max_attempts": 1000000,
+            "code_sha256": "11d14dc64f4ba2f66475d5f664770ef81ebe6501c339f9c6fafe469b5e88f26f",
+            "sampling": "uniform_legal_move_walk_with_symmetric_deduplication",
+            "excluded_population_hashes": []
+          },
+          "population_size": 1,
+          "entries": [
+            {
+              "case_id": "8ad2bd80500b73a3fb34967634b181d3cf64effeeb9bef2c74445065692a47f0",
+              "orbit_id": "c26b33c7af3b251a4565d20b319433249c643f55cb5c89e985b50fcc6e0c1d20",
+              "moves": [
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    3
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    6,
+                    3
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    4
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    4,
+                    2
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    6,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    2
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    3,
+                    1
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    3,
+                    5
+                  ]
+                }
+              ],
+              "board": [
+                "EEEEEEEE",
+                "EEEBEEEE",
+                "EEBEBWEE",
+                "EEEWWBBE",
+                "EEWWBWBE",
+                "EEBWEWEE",
+                "EEEEEEEE",
+                "EEEEEEEE"
+              ],
+              "to_move": "B"
+            }
+          ],
+          "population_hash": "8b5ae1289e8a7e10da939e9a1e14140ef3ebffd59f30badd95962e5746ef3f1b"
+        },
+        {
+          "format_version": 1,
+          "rules_version": "reversi-8x8-v1",
+          "identity_version": 1,
+          "purpose": "development",
+          "placements": 12,
+          "generator": {
+            "algorithm_version": 1,
+            "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+            "seed": 202612110701,
+            "max_attempts": 1000000,
+            "code_sha256": "11d14dc64f4ba2f66475d5f664770ef81ebe6501c339f9c6fafe469b5e88f26f",
+            "sampling": "uniform_legal_move_walk_with_symmetric_deduplication",
+            "excluded_population_hashes": []
+          },
+          "population_size": 1,
+          "entries": [
+            {
+              "case_id": "9382b7e3d652774833de71fa4a31c3d3b47878acf9a0f3aca086fcfa71dbb9d3",
+              "orbit_id": "408eb6702d2fb0907282f5ee27d41b097a77e774ac1387eef089613ca1476aec",
+              "moves": [
+                {
+                  "color": "B",
+                  "position": [
+                    4,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    3,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    3
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    3,
+                    2
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    1
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    6
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    3,
+                    6
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    3,
+                    7
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    1,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    3,
+                    1
+                  ]
+                }
+              ],
+              "board": [
+                "EEEEEEEE",
+                "EEBWEEEE",
+                "EEEWEEEE",
+                "EEBWBEEE",
+                "EEEWBBEE",
+                "EBBWBEEE",
+                "EEEWEWEE",
+                "EEEWEEEE"
+              ],
+              "to_move": "B"
+            }
+          ],
+          "population_hash": "f4244abe536cb50684f5388606ecac779b8497c32322336a30889e24e4317b1e"
+        },
+        {
+          "format_version": 1,
+          "rules_version": "reversi-8x8-v1",
+          "identity_version": 1,
+          "purpose": "development",
+          "placements": 12,
+          "generator": {
+            "algorithm_version": 1,
+            "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+            "seed": 202612110701,
+            "max_attempts": 1000000,
+            "code_sha256": "11d14dc64f4ba2f66475d5f664770ef81ebe6501c339f9c6fafe469b5e88f26f",
+            "sampling": "uniform_legal_move_walk_with_symmetric_deduplication",
+            "excluded_population_hashes": []
+          },
+          "population_size": 1,
+          "entries": [
+            {
+              "case_id": "6f1e571227d5c0f193fd9be78a1b7f87448a93196761c48718eed55549bfbe7f",
+              "orbit_id": "5af996e6ab76acc8ad6ea6bf15d43d2070aa18a06c70046a97ebb5730da734ec",
+              "moves": [
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    6
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    6,
+                    4
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    6,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    3
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    3,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    4,
+                    2
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    7,
+                    3
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    7,
+                    4
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    7,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    1
+                  ]
+                }
+              ],
+              "board": [
+                "EEEEEEEE",
+                "EEWEEEEE",
+                "EEEWWEEE",
+                "EEEBWWEB",
+                "EEEBWWWB",
+                "EEEEEBBB",
+                "EEEEEBEE",
+                "EEEEEEEE"
+              ],
+              "to_move": "B"
+            }
+          ],
+          "population_hash": "b9ff3e0974be8262a706360ab2cb10ebd8da9523edca2d6fb976b573371dd1d2"
+        },
+        {
+          "format_version": 1,
+          "rules_version": "reversi-8x8-v1",
+          "identity_version": 1,
+          "purpose": "development",
+          "placements": 12,
+          "generator": {
+            "algorithm_version": 1,
+            "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+            "seed": 202612110701,
+            "max_attempts": 1000000,
+            "code_sha256": "11d14dc64f4ba2f66475d5f664770ef81ebe6501c339f9c6fafe469b5e88f26f",
+            "sampling": "uniform_legal_move_walk_with_symmetric_deduplication",
+            "excluded_population_hashes": []
+          },
+          "population_size": 1,
+          "entries": [
+            {
+              "case_id": "a31a62f4f2f76208a65d627907750540eeb8127fe8c9bc9160f05de982c2906f",
+              "orbit_id": "b5d9fcdba81487ed99434103ff418df1d7995baa16aae572db218195ad2ce4dc",
+              "moves": [
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    3
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    2
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    6
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    3,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    4
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    1,
+                    3
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    6,
+                    6
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    7,
+                    7
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    1,
+                    6
+                  ]
+                }
+              ],
+              "board": [
+                "EEEEEEEE",
+                "EEEEEEEE",
+                "EEWEEEEE",
+                "EBBBBEEE",
+                "EEWWBBEE",
+                "EEWWEBEE",
+                "EWEEEBBE",
+                "EEEEEEEB"
+              ],
+              "to_move": "B"
+            }
+          ],
+          "population_hash": "8681e466ad433211e64d4dbc5aad84f7dc84ccd2df640e935a5403bfb96843ad"
+        },
+        {
+          "format_version": 1,
+          "rules_version": "reversi-8x8-v1",
+          "identity_version": 1,
+          "purpose": "development",
+          "placements": 12,
+          "generator": {
+            "algorithm_version": 1,
+            "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+            "seed": 202612110701,
+            "max_attempts": 1000000,
+            "code_sha256": "11d14dc64f4ba2f66475d5f664770ef81ebe6501c339f9c6fafe469b5e88f26f",
+            "sampling": "uniform_legal_move_walk_with_symmetric_deduplication",
+            "excluded_population_hashes": []
+          },
+          "population_size": 1,
+          "entries": [
+            {
+              "case_id": "c0cebcda2aef5e867139abc99f639166057c3864576f1cb53f9ea03d5d4a437b",
+              "orbit_id": "d36f653c3ef799f7bc71d2ed34faaefce6aa6f5f890a43998eb7ab6898a92594",
+              "moves": [
+                {
+                  "color": "B",
+                  "position": [
+                    3,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    4,
+                    2
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    4,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    3
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    6,
+                    4
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    4,
+                    6
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    2
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    6,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    3,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    1
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    4,
+                    7
+                  ]
+                }
+              ],
+              "board": [
+                "EEEEEEEE",
+                "EEBEEEEE",
+                "EEWBWEBE",
+                "EEEWWBEE",
+                "EEEWWWWE",
+                "EEEWWEEE",
+                "EEEEWEEE",
+                "EEEEWEEE"
+              ],
+              "to_move": "B"
+            }
+          ],
+          "population_hash": "eb86ffca7814184d3419f869426a55c5f4ef298243324135ac8435aa4c9d9510"
+        },
+        {
+          "format_version": 1,
+          "rules_version": "reversi-8x8-v1",
+          "identity_version": 1,
+          "purpose": "development",
+          "placements": 12,
+          "generator": {
+            "algorithm_version": 1,
+            "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+            "seed": 202612110701,
+            "max_attempts": 1000000,
+            "code_sha256": "11d14dc64f4ba2f66475d5f664770ef81ebe6501c339f9c6fafe469b5e88f26f",
+            "sampling": "uniform_legal_move_walk_with_symmetric_deduplication",
+            "excluded_population_hashes": []
+          },
+          "population_size": 1,
+          "entries": [
+            {
+              "case_id": "2e832dc84a8f71e96e2f9e531431348ba84221929c3310859dd5ce26921ef148",
+              "orbit_id": "950eadf7d7b2566d12589aa2ea5d51c5d8af8524d3d5b841ca53d430105c6c2d",
+              "moves": [
+                {
+                  "color": "B",
+                  "position": [
+                    3,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    4,
+                    2
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    4
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    6
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    3
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    1,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    6,
+                    6
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    4,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    3,
+                    1
+                  ]
+                }
+              ],
+              "board": [
+                "EEEEEEEE",
+                "EEEWEEEE",
+                "EEEWWBEE",
+                "EEEWBWEE",
+                "EBBBBBEE",
+                "EEEEBWEE",
+                "EEEEEBWE",
+                "EEEEEEEE"
+              ],
+              "to_move": "B"
+            }
+          ],
+          "population_hash": "5c20fc02a3bb6fddb1e02bd739fa4c5c7a3fcd61023341be1ec6a69fdcca320d"
+        },
+        {
+          "format_version": 1,
+          "rules_version": "reversi-8x8-v1",
+          "identity_version": 1,
+          "purpose": "development",
+          "placements": 12,
+          "generator": {
+            "algorithm_version": 1,
+            "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+            "seed": 202612110701,
+            "max_attempts": 1000000,
+            "code_sha256": "11d14dc64f4ba2f66475d5f664770ef81ebe6501c339f9c6fafe469b5e88f26f",
+            "sampling": "uniform_legal_move_walk_with_symmetric_deduplication",
+            "excluded_population_hashes": []
+          },
+          "population_size": 1,
+          "entries": [
+            {
+              "case_id": "d62ef27b0693d47ba5bc86edda754c8ac9375ed580217af6bced3b6d38bddc76",
+              "orbit_id": "b3bfa7f57dadc8f878cb1ca26ad4e358974be93db393f589238ec004c8f703b9",
+              "moves": [
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    3,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    3
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    2
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    3
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    3,
+                    2
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    1
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    6,
+                    4
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    6,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    1,
+                    3
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    1,
+                    4
+                  ]
+                }
+              ],
+              "board": [
+                "EEEEEEEE",
+                "EEEEEBEE",
+                "EEEWEBEE",
+                "EWWWBBEE",
+                "EWWWWWWE",
+                "EEEWEEBE",
+                "EEEEEEEE",
+                "EEEEEEEE"
+              ],
+              "to_move": "B"
+            }
+          ],
+          "population_hash": "bfd09ffa2ab4a11cf9bb38c9fd91da043f040fea74cbb96510e66e4743b8ec3b"
+        }
+      ]
+    },
+    "c3": {
+      "populations": [
+        {
+          "format_version": 1,
+          "rules_version": "reversi-8x8-v1",
+          "identity_version": 1,
+          "purpose": "development",
+          "placements": 12,
+          "generator": {
+            "algorithm_version": 1,
+            "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+            "seed": 202612110701,
+            "max_attempts": 1000000,
+            "code_sha256": "11d14dc64f4ba2f66475d5f664770ef81ebe6501c339f9c6fafe469b5e88f26f",
+            "sampling": "uniform_legal_move_walk_with_symmetric_deduplication",
+            "excluded_population_hashes": []
+          },
+          "population_size": 1,
+          "entries": [
+            {
+              "case_id": "7721169b04f9311fe4f5b7e8a50b7663d95a0e0e78c18b3d41c83cec5b15de99",
+              "orbit_id": "0e76ba7a752204e458301cb96b93887b55ec952543ef78c6eb2ce76fd066bbba",
+              "moves": [
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    3
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    3,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    6,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    3
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    1,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    3,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    3,
+                    6
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    1,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    3,
+                    7
+                  ]
+                }
+              ],
+              "board": [
+                "EEEEEEEE",
+                "EEEEEEEE",
+                "EBEBEEEE",
+                "EEBBWWEE",
+                "EBEWWBBE",
+                "EEBWEWEE",
+                "EEEWEEEE",
+                "EEEWEEEE"
+              ],
+              "to_move": "B"
+            }
+          ],
+          "population_hash": "c54af0fc77bdcd9cffb178eeb382e8d26360a1c0d1d14cb2cce95464f19ef2b1"
+        },
+        {
+          "format_version": 1,
+          "rules_version": "reversi-8x8-v1",
+          "identity_version": 1,
+          "purpose": "development",
+          "placements": 12,
+          "generator": {
+            "algorithm_version": 1,
+            "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+            "seed": 202612110701,
+            "max_attempts": 1000000,
+            "code_sha256": "11d14dc64f4ba2f66475d5f664770ef81ebe6501c339f9c6fafe469b5e88f26f",
+            "sampling": "uniform_legal_move_walk_with_symmetric_deduplication",
+            "excluded_population_hashes": []
+          },
+          "population_size": 1,
+          "entries": [
+            {
+              "case_id": "7c4df0cef4d2906405c6d70e68ab4170366baeec91286b2153355b6d76e44918",
+              "orbit_id": "d384b9a974ca27cfb496e841c38a533f198babdc9b2f1bdbf4b63f88b6e95647",
+              "moves": [
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    3,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    1,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    3,
+                    2
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    3
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    6,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    4,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    1,
+                    2
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    3,
+                    6
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    4,
+                    1
+                  ]
+                }
+              ],
+              "board": [
+                "EEEEEEEE",
+                "EEEEWEEE",
+                "EWBWBEEE",
+                "EEWBBEEE",
+                "EEEBBWEE",
+                "EWWBEEWE",
+                "EEEBEEEE",
+                "EEEEEEEE"
+              ],
+              "to_move": "B"
+            }
+          ],
+          "population_hash": "c9fc753b30879ca60d4fd23f1960f72726be8360164c8bbee17554e1efe9dd76"
+        },
+        {
+          "format_version": 1,
+          "rules_version": "reversi-8x8-v1",
+          "identity_version": 1,
+          "purpose": "development",
+          "placements": 12,
+          "generator": {
+            "algorithm_version": 1,
+            "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+            "seed": 202612110701,
+            "max_attempts": 1000000,
+            "code_sha256": "11d14dc64f4ba2f66475d5f664770ef81ebe6501c339f9c6fafe469b5e88f26f",
+            "sampling": "uniform_legal_move_walk_with_symmetric_deduplication",
+            "excluded_population_hashes": []
+          },
+          "population_size": 1,
+          "entries": [
+            {
+              "case_id": "61122c663ac6562356c9b527642cf2ea98cb0af53491b10a37f40d18bc09541f",
+              "orbit_id": "1307fdc05b4640b88542053ba01e87a71cea9a00395992420ac26f8728b8c5ca",
+              "moves": [
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    3,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    4,
+                    2
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    3
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    6,
+                    4
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    6,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    7,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    1
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    1
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    7,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    4,
+                    1
+                  ]
+                }
+              ],
+              "board": [
+                "EEEEEEEE",
+                "EEWEWBEE",
+                "EEEWWEEE",
+                "EEEBWWEE",
+                "EEEBBBBB",
+                "EEEEEWWW",
+                "EEEEEEEE",
+                "EEEEEEEE"
+              ],
+              "to_move": "B"
+            }
+          ],
+          "population_hash": "dfea0e05df0764ada32cd0c778c05a7d8f65dd93ff9788efa1fef65cd536b41d"
+        },
+        {
+          "format_version": 1,
+          "rules_version": "reversi-8x8-v1",
+          "identity_version": 1,
+          "purpose": "development",
+          "placements": 12,
+          "generator": {
+            "algorithm_version": 1,
+            "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+            "seed": 202612110701,
+            "max_attempts": 1000000,
+            "code_sha256": "11d14dc64f4ba2f66475d5f664770ef81ebe6501c339f9c6fafe469b5e88f26f",
+            "sampling": "uniform_legal_move_walk_with_symmetric_deduplication",
+            "excluded_population_hashes": []
+          },
+          "population_size": 1,
+          "entries": [
+            {
+              "case_id": "0897d7a20f40c281ca3cff8e87f1207e1c6a61bcc29e0e21024783afde8f6a25",
+              "orbit_id": "8d4545f7f4d9780753e63842aa3436fcf138ba5715641fe597aba68d659c7eb1",
+              "moves": [
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    4,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    3
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    6,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    4,
+                    6
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    6
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    4
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    3,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    6,
+                    3
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    4,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    6,
+                    4
+                  ]
+                }
+              ],
+              "board": [
+                "EEEEEEEE",
+                "EEEEEEEE",
+                "EEEBBEBE",
+                "EEEWBWWE",
+                "EEWWWWWE",
+                "EEEEBWEE",
+                "EEEEWBEE",
+                "EEEEEEEE"
+              ],
+              "to_move": "B"
+            }
+          ],
+          "population_hash": "ccbddbc64b9fbc8f0feec6b3341c8895a74dabbca85b0eadd37c47e33532cb9f"
+        },
+        {
+          "format_version": 1,
+          "rules_version": "reversi-8x8-v1",
+          "identity_version": 1,
+          "purpose": "development",
+          "placements": 12,
+          "generator": {
+            "algorithm_version": 1,
+            "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+            "seed": 202612110701,
+            "max_attempts": 1000000,
+            "code_sha256": "11d14dc64f4ba2f66475d5f664770ef81ebe6501c339f9c6fafe469b5e88f26f",
+            "sampling": "uniform_legal_move_walk_with_symmetric_deduplication",
+            "excluded_population_hashes": []
+          },
+          "population_size": 1,
+          "entries": [
+            {
+              "case_id": "a7aca703f5a501e8deaf2551d222172a995c7caf3dceb3f7e72581e0a6ea2054",
+              "orbit_id": "4e18e40b6dfdf27abbb23c540a1d91d9b464763eb8e3152d827e1e22662ad04a",
+              "moves": [
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    3
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    3,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    3
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    4,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    3,
+                    6
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    6,
+                    1
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    4,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    6,
+                    4
+                  ]
+                }
+              ],
+              "board": [
+                "EEEEEEEE",
+                "EWEEEEWE",
+                "EEWBBWEE",
+                "EEWWBBEE",
+                "EEEWWWWE",
+                "EEEEBEEE",
+                "EEEBEEEE",
+                "EEEEEEEE"
+              ],
+              "to_move": "B"
+            }
+          ],
+          "population_hash": "24d574e3d8d044de6f215352feb61ad231ad140d431abb9c8f5a707314179006"
+        },
+        {
+          "format_version": 1,
+          "rules_version": "reversi-8x8-v1",
+          "identity_version": 1,
+          "purpose": "development",
+          "placements": 12,
+          "generator": {
+            "algorithm_version": 1,
+            "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+            "seed": 202612110701,
+            "max_attempts": 1000000,
+            "code_sha256": "11d14dc64f4ba2f66475d5f664770ef81ebe6501c339f9c6fafe469b5e88f26f",
+            "sampling": "uniform_legal_move_walk_with_symmetric_deduplication",
+            "excluded_population_hashes": []
+          },
+          "population_size": 1,
+          "entries": [
+            {
+              "case_id": "6760aa39dbc0ca08c9434722028c87055bc98e787309310e290de7cbec7af081",
+              "orbit_id": "7e1a6bd4e661ae6d0611d723e5d1e7805e494df9c09ba0816be3b5d16dcb6f3a",
+              "moves": [
+                {
+                  "color": "B",
+                  "position": [
+                    4,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    3,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    3
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    6
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    7
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    3,
+                    6
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    2
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    6,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    1,
+                    3
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    4,
+                    7
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    3
+                  ]
+                }
+              ],
+              "board": [
+                "EEEEEEEE",
+                "EEEEEEEE",
+                "EEWEEEEE",
+                "EWWWWWEE",
+                "EEEBWEEE",
+                "EEEBBBBE",
+                "EEEBEBEE",
+                "EEEEBWEE"
+              ],
+              "to_move": "B"
+            }
+          ],
+          "population_hash": "56f29dea4b76acb8ce44316153d3f29c81c32176ffaa4e46c125c963c1ac2fa4"
+        },
+        {
+          "format_version": 1,
+          "rules_version": "reversi-8x8-v1",
+          "identity_version": 1,
+          "purpose": "development",
+          "placements": 12,
+          "generator": {
+            "algorithm_version": 1,
+            "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+            "seed": 202612110701,
+            "max_attempts": 1000000,
+            "code_sha256": "11d14dc64f4ba2f66475d5f664770ef81ebe6501c339f9c6fafe469b5e88f26f",
+            "sampling": "uniform_legal_move_walk_with_symmetric_deduplication",
+            "excluded_population_hashes": []
+          },
+          "population_size": 1,
+          "entries": [
+            {
+              "case_id": "74a8806467edf04cb560c3b82d410dd6d3406ce76cda86d975ae160a2449f8b7",
+              "orbit_id": "27a2da7ca33bd42cbecf8b73ec008a57ad5e80473777d57c46e4fd9ca5b0cd49",
+              "moves": [
+                {
+                  "color": "B",
+                  "position": [
+                    3,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    2
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    1,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    3
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    4,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    6,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    4,
+                    6
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    1
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    6,
+                    6
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    3,
+                    5
+                  ]
+                }
+              ],
+              "board": [
+                "EEEEEEEE",
+                "EEEEEWEE",
+                "EBBBEWEE",
+                "EEEBBWEE",
+                "EEEBWEEE",
+                "EEEWWWWE",
+                "EEEEBEBE",
+                "EEEEEEEE"
+              ],
+              "to_move": "B"
+            }
+          ],
+          "population_hash": "9da36bbe0d1dfd3743d83f4cf12ce1aa914e1b0e81f843feffbaadb8f7e7dfed"
+        },
+        {
+          "format_version": 1,
+          "rules_version": "reversi-8x8-v1",
+          "identity_version": 1,
+          "purpose": "development",
+          "placements": 12,
+          "generator": {
+            "algorithm_version": 1,
+            "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+            "seed": 202612110701,
+            "max_attempts": 1000000,
+            "code_sha256": "11d14dc64f4ba2f66475d5f664770ef81ebe6501c339f9c6fafe469b5e88f26f",
+            "sampling": "uniform_legal_move_walk_with_symmetric_deduplication",
+            "excluded_population_hashes": []
+          },
+          "population_size": 1,
+          "entries": [
+            {
+              "case_id": "3c86126d712d5ba3846c02a5761e1ca28c06ac63644fccae2c04a1dd3b93e480",
+              "orbit_id": "5a01cdf642de8468ab850df15c922f29d6f366e1b601a9d385a4ca90c09550ea",
+              "moves": [
+                {
+                  "color": "B",
+                  "position": [
+                    3,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    4
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    1,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    1,
+                    4
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    4
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    3,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    6,
+                    6
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    3
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    0,
+                    6
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    0,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    1
+                  ]
+                }
+              ],
+              "board": [
+                "EEEEEEEE",
+                "EEWEEEEE",
+                "EEEWEEEE",
+                "EEEBWBEE",
+                "BBBBBWEE",
+                "EWEBEWEE",
+                "WEEEEEWE",
+                "EEEEEEEE"
+              ],
+              "to_move": "B"
+            }
+          ],
+          "population_hash": "b72f738a1055c4d25a7c700e4959773955e33d9f7c723eb09d827f570c2f020b"
+        },
+        {
+          "format_version": 1,
+          "rules_version": "reversi-8x8-v1",
+          "identity_version": 1,
+          "purpose": "development",
+          "placements": 12,
+          "generator": {
+            "algorithm_version": 1,
+            "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+            "seed": 202612110701,
+            "max_attempts": 1000000,
+            "code_sha256": "11d14dc64f4ba2f66475d5f664770ef81ebe6501c339f9c6fafe469b5e88f26f",
+            "sampling": "uniform_legal_move_walk_with_symmetric_deduplication",
+            "excluded_population_hashes": []
+          },
+          "population_size": 1,
+          "entries": [
+            {
+              "case_id": "38b62d0252243d8a12e9d6119a1fbd6894be0d210c9ff0707b2caff4ecb93495",
+              "orbit_id": "7886a834a6bce18b1b26fd80cb404f540350dc1a3396c3973f7485078db4e35e",
+              "moves": [
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    3
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    4,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    3
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    1,
+                    3
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    3,
+                    1
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    0,
+                    3
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    3,
+                    2
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    6,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    4,
+                    5
+                  ]
+                }
+              ],
+              "board": [
+                "EEEEEEEE",
+                "EEEWEEEE",
+                "EEEWWBEE",
+                "BBBBWWEE",
+                "EEEBWBBE",
+                "EEEEWWEE",
+                "EEEEEEEE",
+                "EEEEEEEE"
+              ],
+              "to_move": "B"
+            }
+          ],
+          "population_hash": "e06803aa7fa46ad4d4446b98c53e8efca209ec45b977242e509c9f1d91c156b6"
+        },
+        {
+          "format_version": 1,
+          "rules_version": "reversi-8x8-v1",
+          "identity_version": 1,
+          "purpose": "development",
+          "placements": 12,
+          "generator": {
+            "algorithm_version": 1,
+            "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+            "seed": 202612110701,
+            "max_attempts": 1000000,
+            "code_sha256": "11d14dc64f4ba2f66475d5f664770ef81ebe6501c339f9c6fafe469b5e88f26f",
+            "sampling": "uniform_legal_move_walk_with_symmetric_deduplication",
+            "excluded_population_hashes": []
+          },
+          "population_size": 1,
+          "entries": [
+            {
+              "case_id": "78a72752c45f7cf82008c8a6300833fb642e448be57b6dc45d8fc63f73b7dccb",
+              "orbit_id": "bd6487c4809e1c8a290888d54a1009b61333123bb6a0c574b830982e1a203cbb",
+              "moves": [
+                {
+                  "color": "B",
+                  "position": [
+                    3,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    4,
+                    2
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    2
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    1,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    4
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    6
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    1,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    0,
+                    4
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    1,
+                    6
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    1
+                  ]
+                }
+              ],
+              "board": [
+                "EEEEEEEE",
+                "EEEEEWEE",
+                "EBBBWBEE",
+                "EEEWBEEE",
+                "WWWBWEEE",
+                "EEBEEEEE",
+                "EBWEEEEE",
+                "EEEEEEEE"
+              ],
+              "to_move": "B"
+            }
+          ],
+          "population_hash": "8f3e10f916d2577e147f0cd777a606b6fdd910a7247600032910ffe011242337"
+        },
+        {
+          "format_version": 1,
+          "rules_version": "reversi-8x8-v1",
+          "identity_version": 1,
+          "purpose": "development",
+          "placements": 12,
+          "generator": {
+            "algorithm_version": 1,
+            "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+            "seed": 202612110701,
+            "max_attempts": 1000000,
+            "code_sha256": "11d14dc64f4ba2f66475d5f664770ef81ebe6501c339f9c6fafe469b5e88f26f",
+            "sampling": "uniform_legal_move_walk_with_symmetric_deduplication",
+            "excluded_population_hashes": []
+          },
+          "population_size": 1,
+          "entries": [
+            {
+              "case_id": "d437b861dcd6ceae4a07795ae059a749d79448a1dbf303fe082d095d79d609cf",
+              "orbit_id": "bb8244512471c66f3efc744578992053a90e4a7cb6ab2b88bfb38ad404d8e416",
+              "moves": [
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    3,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    3
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    6,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    3
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    6
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    4,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    3,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    7,
+                    5
+                  ]
+                }
+              ],
+              "board": [
+                "EEEEEEEE",
+                "EEEEEEEE",
+                "EEEBEEEE",
+                "EEWBWWEE",
+                "EEBBBBWE",
+                "EEWBBBEW",
+                "EEEEEBEE",
+                "EEEEEEEE"
+              ],
+              "to_move": "B"
+            }
+          ],
+          "population_hash": "26b3e84078682e90e3e6ab82dcbbdcad16e56a2b1e1d5006b1371dbbfe19e11d"
+        },
+        {
+          "format_version": 1,
+          "rules_version": "reversi-8x8-v1",
+          "identity_version": 1,
+          "purpose": "development",
+          "placements": 12,
+          "generator": {
+            "algorithm_version": 1,
+            "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+            "seed": 202612110701,
+            "max_attempts": 1000000,
+            "code_sha256": "11d14dc64f4ba2f66475d5f664770ef81ebe6501c339f9c6fafe469b5e88f26f",
+            "sampling": "uniform_legal_move_walk_with_symmetric_deduplication",
+            "excluded_population_hashes": []
+          },
+          "population_size": 1,
+          "entries": [
+            {
+              "case_id": "08790491266b00ec8c242e3df21053782efb4e0eb62f524e1db1472b7f6e696e",
+              "orbit_id": "65607bdbd496138645b9fa3973cad7e2bbcdbe1d0bd41a91010307fed226cc80",
+              "moves": [
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    3
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    4
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    1,
+                    4
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    3,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    6
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    1,
+                    6
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    0,
+                    6
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    7
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    3,
+                    2
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    1
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    2
+                  ]
+                }
+              ],
+              "board": [
+                "EEEEEEEE",
+                "EEBEEEEE",
+                "EEEBEWEE",
+                "EEWWWEEE",
+                "EWWWWEEE",
+                "EEBWEEEE",
+                "WWBEEEEE",
+                "EEBEEEEE"
+              ],
+              "to_move": "B"
+            }
+          ],
+          "population_hash": "c4db46a2778a3107e7c6b54e25e2b5fa32fcc40bd59ab4ba4e599083200a5b2a"
+        }
+      ]
+    },
+    "c4": {
+      "populations": [
+        {
+          "format_version": 1,
+          "rules_version": "reversi-8x8-v1",
+          "identity_version": 1,
+          "purpose": "development",
+          "placements": 12,
+          "generator": {
+            "algorithm_version": 1,
+            "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+            "seed": 202612110701,
+            "max_attempts": 1000000,
+            "code_sha256": "11d14dc64f4ba2f66475d5f664770ef81ebe6501c339f9c6fafe469b5e88f26f",
+            "sampling": "uniform_legal_move_walk_with_symmetric_deduplication",
+            "excluded_population_hashes": []
+          },
+          "population_size": 1,
+          "entries": [
+            {
+              "case_id": "bd8f9dff54e91229472316116fdf6c7a0a8029bfce9c48cc1fbdea29f3b2a186",
+              "orbit_id": "7ecf6bad4ddd1b2369d515530b1581b63ab70b7d31e421782ea056a07a0d2d02",
+              "moves": [
+                {
+                  "color": "B",
+                  "position": [
+                    4,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    3,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    3
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    3,
+                    2
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    4,
+                    1
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    3,
+                    6
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    4,
+                    6
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    4,
+                    7
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    7
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    3,
+                    1
+                  ]
+                }
+              ],
+              "board": [
+                "EEEEEEEE",
+                "EEEWBEEE",
+                "EEEWEEEE",
+                "EEBWBEEE",
+                "EEEWBEEE",
+                "EEWWBWEE",
+                "EEEBBEEE",
+                "EEBEWEEE"
+              ],
+              "to_move": "B"
+            }
+          ],
+          "population_hash": "f8fd77471e7f8b5f0a640e3d288d96ea9d8b93dcb3825160fe2fe2f4d5e5a972"
+        },
+        {
+          "format_version": 1,
+          "rules_version": "reversi-8x8-v1",
+          "identity_version": 1,
+          "purpose": "development",
+          "placements": 12,
+          "generator": {
+            "algorithm_version": 1,
+            "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+            "seed": 202612110701,
+            "max_attempts": 1000000,
+            "code_sha256": "11d14dc64f4ba2f66475d5f664770ef81ebe6501c339f9c6fafe469b5e88f26f",
+            "sampling": "uniform_legal_move_walk_with_symmetric_deduplication",
+            "excluded_population_hashes": []
+          },
+          "population_size": 1,
+          "entries": [
+            {
+              "case_id": "6e500e1d0bc5b5f459fbf06a62d6c11e5b503e93677f03736b826c27ce374eef",
+              "orbit_id": "0986d7ba841b58786b6c1368159f5038e701a09454242b61c5e5576b02992e4b",
+              "moves": [
+                {
+                  "color": "B",
+                  "position": [
+                    4,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    3,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    3
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    1,
+                    6
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    6,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    6
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    4,
+                    6
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    3
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    4,
+                    7
+                  ]
+                }
+              ],
+              "board": [
+                "EEEEEEEE",
+                "EEEEEEEE",
+                "EEBEEEBE",
+                "EEBWWBEE",
+                "EEBBWEEE",
+                "EEWBWEEE",
+                "EWEEWWEE",
+                "EEEEWEEE"
+              ],
+              "to_move": "B"
+            }
+          ],
+          "population_hash": "882a05ef2549d7bd9decdcfaac9d609df63dad48df6579e7ee942e46fd92d9a5"
+        },
+        {
+          "format_version": 1,
+          "rules_version": "reversi-8x8-v1",
+          "identity_version": 1,
+          "purpose": "development",
+          "placements": 12,
+          "generator": {
+            "algorithm_version": 1,
+            "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+            "seed": 202612110701,
+            "max_attempts": 1000000,
+            "code_sha256": "11d14dc64f4ba2f66475d5f664770ef81ebe6501c339f9c6fafe469b5e88f26f",
+            "sampling": "uniform_legal_move_walk_with_symmetric_deduplication",
+            "excluded_population_hashes": []
+          },
+          "population_size": 1,
+          "entries": [
+            {
+              "case_id": "3653a21c6ff3f145e5658416cbf6c9c7b2f7ba99dba7aea2ba0cbc9ab5722729",
+              "orbit_id": "b93718294df462b1ebebb88fc636e6a2e873a3e4cbfbcf23155679207352eadb",
+              "moves": [
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    3,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    1,
+                    3
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    3,
+                    6
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    0,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    4,
+                    2
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    1
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    1,
+                    4
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    3
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    3,
+                    7
+                  ]
+                }
+              ],
+              "board": [
+                "EEEEEEEE",
+                "EEEEEBEE",
+                "BEEEBEEE",
+                "EBEBBBEE",
+                "EWWWBBEE",
+                "EEEWEWEE",
+                "EEEWEEEE",
+                "EEEWEEEE"
+              ],
+              "to_move": "B"
+            }
+          ],
+          "population_hash": "e0b0b620efcaddd822a36d2d56754ac6bc48af927b3eafbe46d900b447774684"
+        },
+        {
+          "format_version": 1,
+          "rules_version": "reversi-8x8-v1",
+          "identity_version": 1,
+          "purpose": "development",
+          "placements": 12,
+          "generator": {
+            "algorithm_version": 1,
+            "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+            "seed": 202612110701,
+            "max_attempts": 1000000,
+            "code_sha256": "11d14dc64f4ba2f66475d5f664770ef81ebe6501c339f9c6fafe469b5e88f26f",
+            "sampling": "uniform_legal_move_walk_with_symmetric_deduplication",
+            "excluded_population_hashes": []
+          },
+          "population_size": 1,
+          "entries": [
+            {
+              "case_id": "f7ab1789e72ad60022c850bab35bae253b18ce284fcd0453a5c45153feff493e",
+              "orbit_id": "a9ee72f0b71f080832d4c4a63019e6e4ba31a6d6898509b56833581ab1afa1ec",
+              "moves": [
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    3
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    3,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    3,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    6,
+                    3
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    4
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    6,
+                    2
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    6,
+                    1
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    7,
+                    1
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    1,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    1
+                  ]
+                }
+              ],
+              "board": [
+                "EEEEEEEE",
+                "EEEEEWWW",
+                "EEEBEEWE",
+                "EEEBBWBE",
+                "EBBBBBEE",
+                "EEEWEBEE",
+                "EEEEEEEE",
+                "EEEEEEEE"
+              ],
+              "to_move": "B"
+            }
+          ],
+          "population_hash": "dbc995e5a9926bf506fe31f3f409bf31184747502da855564efe903a28736da9"
+        },
+        {
+          "format_version": 1,
+          "rules_version": "reversi-8x8-v1",
+          "identity_version": 1,
+          "purpose": "development",
+          "placements": 12,
+          "generator": {
+            "algorithm_version": 1,
+            "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+            "seed": 202612110701,
+            "max_attempts": 1000000,
+            "code_sha256": "11d14dc64f4ba2f66475d5f664770ef81ebe6501c339f9c6fafe469b5e88f26f",
+            "sampling": "uniform_legal_move_walk_with_symmetric_deduplication",
+            "excluded_population_hashes": []
+          },
+          "population_size": 1,
+          "entries": [
+            {
+              "case_id": "396d21980e6a3e7b9f3e86108ffdea54e36f2e6d24da2ea7fa8f17bdca3c06a3",
+              "orbit_id": "4e7421fdc7e9c0a2aa538121a59efb4207a6a618379ae86c2ff065c5636b1535",
+              "moves": [
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    3,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    6,
+                    4
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    6,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    6,
+                    6
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    7,
+                    7
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    4,
+                    6
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    7,
+                    6
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    7,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    6
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    7
+                  ]
+                }
+              ],
+              "board": [
+                "EEEEEEEE",
+                "EEEEEEEE",
+                "EEEBEEEE",
+                "EEEBBEEE",
+                "EEEBBBWE",
+                "EEEEEBWW",
+                "EEEEWBWB",
+                "EEEEEWEB"
+              ],
+              "to_move": "B"
+            }
+          ],
+          "population_hash": "77d23fded0e88792b0ed694c5aa941b526442db607dd13aa3b220c655b47af6f"
+        },
+        {
+          "format_version": 1,
+          "rules_version": "reversi-8x8-v1",
+          "identity_version": 1,
+          "purpose": "development",
+          "placements": 12,
+          "generator": {
+            "algorithm_version": 1,
+            "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+            "seed": 202612110701,
+            "max_attempts": 1000000,
+            "code_sha256": "11d14dc64f4ba2f66475d5f664770ef81ebe6501c339f9c6fafe469b5e88f26f",
+            "sampling": "uniform_legal_move_walk_with_symmetric_deduplication",
+            "excluded_population_hashes": []
+          },
+          "population_size": 1,
+          "entries": [
+            {
+              "case_id": "f4390d637c07eca1aa7fcdfa0098bc1257bed7c6d9ddddf4b7b1fc7c97a0dd43",
+              "orbit_id": "83d5d794730bab4e7ddd122e61b5c219e94d2c5a23d053d87991081671add7e4",
+              "moves": [
+                {
+                  "color": "B",
+                  "position": [
+                    3,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    4
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    2
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    4,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    1
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    3,
+                    1
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    6,
+                    1
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    1,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    3,
+                    5
+                  ]
+                }
+              ],
+              "board": [
+                "EEEEEEEE",
+                "EWEWEWBE",
+                "EEWWWBEE",
+                "EEEWBEEE",
+                "EBBWBEEE",
+                "EEEWEBEE",
+                "EEEEEEEE",
+                "EEEEEEEE"
+              ],
+              "to_move": "B"
+            }
+          ],
+          "population_hash": "50fcd1373150a024f35a3b373bce414ca3e8e7ce098e6e30518a7a75b41fb68c"
+        },
+        {
+          "format_version": 1,
+          "rules_version": "reversi-8x8-v1",
+          "identity_version": 1,
+          "purpose": "development",
+          "placements": 12,
+          "generator": {
+            "algorithm_version": 1,
+            "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+            "seed": 202612110701,
+            "max_attempts": 1000000,
+            "code_sha256": "11d14dc64f4ba2f66475d5f664770ef81ebe6501c339f9c6fafe469b5e88f26f",
+            "sampling": "uniform_legal_move_walk_with_symmetric_deduplication",
+            "excluded_population_hashes": []
+          },
+          "population_size": 1,
+          "entries": [
+            {
+              "case_id": "c2d9f81d7df18ec5da5984abcaece86a61432a88bff12a41d3bf1eb1ebc04764",
+              "orbit_id": "646780760459783758cf8cde439fd99858fb3f434be9e972bb48f673d15663d7",
+              "moves": [
+                {
+                  "color": "B",
+                  "position": [
+                    3,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    2
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    3
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    4,
+                    2
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    1
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    3,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    4,
+                    1
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    4
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    1,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    6,
+                    0
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    4,
+                    5
+                  ]
+                }
+              ],
+              "board": [
+                "EEEEEEWE",
+                "EEEEBWEE",
+                "EEWBWEEE",
+                "EEBWWEEE",
+                "EBBBWBEE",
+                "EEEWWEEE",
+                "EEEEEEEE",
+                "EEEEEEEE"
+              ],
+              "to_move": "B"
+            }
+          ],
+          "population_hash": "44be0beee6bc6c760b1766e466c1184066d6e19dabcf595038af527adabb9b66"
+        },
+        {
+          "format_version": 1,
+          "rules_version": "reversi-8x8-v1",
+          "identity_version": 1,
+          "purpose": "development",
+          "placements": 12,
+          "generator": {
+            "algorithm_version": 1,
+            "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+            "seed": 202612110701,
+            "max_attempts": 1000000,
+            "code_sha256": "11d14dc64f4ba2f66475d5f664770ef81ebe6501c339f9c6fafe469b5e88f26f",
+            "sampling": "uniform_legal_move_walk_with_symmetric_deduplication",
+            "excluded_population_hashes": []
+          },
+          "population_size": 1,
+          "entries": [
+            {
+              "case_id": "99d889793def4fa27b9bd4bf9c8cc65b31920fc97356d34bc4c3dd9f9b6edee2",
+              "orbit_id": "c934fefe4abc21950548a55219ffc2d97a22ad76a24f79647fda0254d548dbf5",
+              "moves": [
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    3,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    3
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    6,
+                    3
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    6,
+                    2
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    6,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    2
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    3
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    7,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    4,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    4,
+                    2
+                  ]
+                }
+              ],
+              "board": [
+                "EEEEEEEE",
+                "EEEEEEEE",
+                "EEWWWEWE",
+                "EEBBBWBE",
+                "EEEBBBEE",
+                "EEEEBWWW",
+                "EEEEEEEE",
+                "EEEEEEEE"
+              ],
+              "to_move": "B"
+            }
+          ],
+          "population_hash": "9ff7830957485699e8dfec94e36a606a4473d09549ccd1b1481e56dfd32e1f0e"
+        },
+        {
+          "format_version": 1,
+          "rules_version": "reversi-8x8-v1",
+          "identity_version": 1,
+          "purpose": "development",
+          "placements": 12,
+          "generator": {
+            "algorithm_version": 1,
+            "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+            "seed": 202612110701,
+            "max_attempts": 1000000,
+            "code_sha256": "11d14dc64f4ba2f66475d5f664770ef81ebe6501c339f9c6fafe469b5e88f26f",
+            "sampling": "uniform_legal_move_walk_with_symmetric_deduplication",
+            "excluded_population_hashes": []
+          },
+          "population_size": 1,
+          "entries": [
+            {
+              "case_id": "626f16d5105397fd3bcd6460476479f0072b9b44708187f1f63620a3c4d58698",
+              "orbit_id": "43b9d9cf19c382dc695b16e4e100e93fb413af16e975b0ada20a7b527074fcc3",
+              "moves": [
+                {
+                  "color": "B",
+                  "position": [
+                    3,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    2
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    3
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    4
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    4,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    4,
+                    1
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    1,
+                    3
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    4,
+                    2
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    0
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    0,
+                    2
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    1,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    0,
+                    1
+                  ]
+                }
+              ],
+              "board": [
+                "EEEEEBEE",
+                "WEEEBEEE",
+                "WWBBWEEE",
+                "EWWWBEEE",
+                "EEWWBEEE",
+                "EEEEBEEE",
+                "EEEEEEEE",
+                "EEEEEEEE"
+              ],
+              "to_move": "B"
+            }
+          ],
+          "population_hash": "e565a2181f417893c1a5b43559fc0018b30a1ae59908364377fc31d3d35182c7"
+        },
+        {
+          "format_version": 1,
+          "rules_version": "reversi-8x8-v1",
+          "identity_version": 1,
+          "purpose": "development",
+          "placements": 12,
+          "generator": {
+            "algorithm_version": 1,
+            "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+            "seed": 202612110701,
+            "max_attempts": 1000000,
+            "code_sha256": "11d14dc64f4ba2f66475d5f664770ef81ebe6501c339f9c6fafe469b5e88f26f",
+            "sampling": "uniform_legal_move_walk_with_symmetric_deduplication",
+            "excluded_population_hashes": []
+          },
+          "population_size": 1,
+          "entries": [
+            {
+              "case_id": "96c2933633676f73caac5f8d29af757e74090aa0f88c0523d9d4eb7e5a8dbd4f",
+              "orbit_id": "d110fc6390a00271b950edede7922771e0935ab4252d3e19ea106b905d9338e7",
+              "moves": [
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    3
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    4
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    4,
+                    2
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    1,
+                    3
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    6
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    1,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    4,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    6
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    6,
+                    2
+                  ]
+                }
+              ],
+              "board": [
+                "EEEEEEEE",
+                "EEEEEEEE",
+                "EBEEWWWE",
+                "EWBWWEEE",
+                "EEWBWBEE",
+                "EEWEBEEE",
+                "EEWEEBEE",
+                "EEEEEEEE"
+              ],
+              "to_move": "B"
+            }
+          ],
+          "population_hash": "10ad2d284dbbd3ecb7a9d489e02cc92fdd120c702719e318cfdb5d369822181f"
+        },
+        {
+          "format_version": 1,
+          "rules_version": "reversi-8x8-v1",
+          "identity_version": 1,
+          "purpose": "development",
+          "placements": 12,
+          "generator": {
+            "algorithm_version": 1,
+            "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+            "seed": 202612110701,
+            "max_attempts": 1000000,
+            "code_sha256": "11d14dc64f4ba2f66475d5f664770ef81ebe6501c339f9c6fafe469b5e88f26f",
+            "sampling": "uniform_legal_move_walk_with_symmetric_deduplication",
+            "excluded_population_hashes": []
+          },
+          "population_size": 1,
+          "entries": [
+            {
+              "case_id": "b3d3504d8bf91271306c6c2ca97985583e254a9b25df1e102a005783aaafe5a3",
+              "orbit_id": "e52a0c31a7fc5f73824dc13bc5e3cc96fc4b1d8bf7902b1d336bd2d7a995c68c",
+              "moves": [
+                {
+                  "color": "B",
+                  "position": [
+                    3,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    2
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    3,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    6
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    3,
+                    1
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    3
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    4,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    5,
+                    1
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    6,
+                    2
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    6,
+                    5
+                  ]
+                }
+              ],
+              "board": [
+                "EEEEEEEE",
+                "EEEWEWEE",
+                "EEWWWEBE",
+                "EEEWWBEE",
+                "EEEBBWEE",
+                "EEBBEEWE",
+                "EEBEEEEE",
+                "EEEEEEEE"
+              ],
+              "to_move": "B"
+            }
+          ],
+          "population_hash": "f06f7e9b6d7bf7597dffaba5232a454d9b3bc757760154125283c351fe002889"
+        },
+        {
+          "format_version": 1,
+          "rules_version": "reversi-8x8-v1",
+          "identity_version": 1,
+          "purpose": "development",
+          "placements": 12,
+          "generator": {
+            "algorithm_version": 1,
+            "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+            "seed": 202612110701,
+            "max_attempts": 1000000,
+            "code_sha256": "11d14dc64f4ba2f66475d5f664770ef81ebe6501c339f9c6fafe469b5e88f26f",
+            "sampling": "uniform_legal_move_walk_with_symmetric_deduplication",
+            "excluded_population_hashes": []
+          },
+          "population_size": 1,
+          "entries": [
+            {
+              "case_id": "ff6d0fe26ec8ea30373e3eb02eaf0dcd7cbbc7f5749dd75a7312be18f3e0f43a",
+              "orbit_id": "1af405eafba83ed31048b813a8cd7c22fcabecce65946d0d4dfd6ba9f7d221dd",
+              "moves": [
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    3
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    4,
+                    2
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    5
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    2,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    2,
+                    4
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    4,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    1,
+                    6
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    6,
+                    6
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    5,
+                    3
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    1,
+                    5
+                  ]
+                },
+                {
+                  "color": "B",
+                  "position": [
+                    3,
+                    1
+                  ]
+                },
+                {
+                  "color": "W",
+                  "position": [
+                    1,
+                    2
+                  ]
+                }
+              ],
+              "board": [
+                "EEEEEEEE",
+                "EEEBEEEE",
+                "EWEEBEEE",
+                "EEWWBBEE",
+                "EEWWWEEE",
+                "EWBEWWEE",
+                "EBEEEEWE",
+                "EEEEEEEE"
+              ],
+              "to_move": "B"
+            }
+          ],
+          "population_hash": "034990682a78f47ae5ca6a401bd3f6a782007f1d05ffef36bff33a5856a292b7"
+        }
+      ]
+    }
+  },
+  "opening_audit_sha256": "d66dac87e6072bb7e8c4daf090c0f3c1b7c4b14de2cb1217f8cb18514557c3ad",
+  "opening_audit": {
+    "seed": 202612110701,
+    "prior_orbits": 59133,
+    "generated": 512,
+    "eligible": 499,
+    "teacher_keys_only": true,
+    "selection_seeds": {
+      "smoke": 202612110711,
+      "c1": 202612110712,
+      "c2": 202612110713,
+      "c3": 202612110714,
+      "c4": 202612110715
+    }
+  },
+  "runtime": {
+    "ai_engine.py": "7183233c3f79557f0d83db9cadb1b19d340ca63308f9197a2d781f65b171b35f",
+    "bitboard.py": "5aa2fefe8d633146a45f0109f2ef47deeb661932df2250263f5328171c239925",
+    "manual_evaluation.py": "2d39ec7ea91fb03ea8f2a58d3d027ffe61d7d267c86e208b418896202a08494b",
+    "nn_evaluation.py": "a6c1b97262ff31291a4a02aaf964cb7dfd1d7ff4b2b5941081f98c89b4c93caa",
+    "ntuple.py": "3c7b3b65389fe4ec39c2eb559c0747d04b877a5f446b21e31947dfb8ebcf9ab6",
+    "ntuple_bitboard.py": "a3958572d3fd14a75a492e9f5b76e2678181f8811e5891656ae1d73307176c54",
+    "ntuple_io.py": "04fa92abf71959441336026859d7a285889926404c1aa2c46c915127cf66b3d6",
+    "phase6_player.py": "6e707c6bf1c95ee93f157f0835d4a3c7f8578e7c2157325a9e51b7d77a0c1e46",
+    "response_config.json": "092b2c88fdc3c341c3bbb72e88eb8df853135c882a0f8e0f7bd4535ee28526ef",
+    "reversi.py": "904c57ce7f484bbff2625356fa6570ddd6448678cc8a27723b36b039308f5164",
+    "search_trace.py": "6741d3f7d4e4af3c9c5313a911c26c00207ef0e0cb612a07f0ff0e2d2f8296c1",
+    "timed_search.py": "f1bbe248e427c3dcd5b93b84ba8c153a2248efad65aef4d9e05bbbd4c0673bbe",
+    "web.py": "5ee966cee3af192a588cb5c0393abe2d4e840e6c2b31b37458032a45ccdfc6c9"
+  },
+  "helpers": {
+    "manual-a/20261205-01/manual_base.py": "27894413edbc9e8d653628cbb71ab4ffb4f2fa87643a159d4e4311ed85206118",
+    "manual-a/20261205-01/manual_pairs.py": "8d92e46c04c60577766ec81c43bb82391778038a33b7dfe62b06e1373df7f9bd",
+    "depth/20261204-01/depth_base.py": "033b0b9c3296de6471f0409ab6ac67b8272913bea79f599fbfa11bbaf40a2238",
+    "depth/20261204-01/depth_precheck.py": "13550df8bc05880891bb8ade3abe49026adf21be3327ef7a7e0f5b2e79cc5e34",
+    "depth/20261204-01/depth_environment.py": "9e627472922776f400ba2c7854eed99331f9aea270a0097651e9d6f8d46a7b2d",
+    "depth/20261204-01/depth_matches.py": "8ab8230e80f789b3ff5f5b00a4d30f94c4cb4fb2abe3b46bf51c672e58885715"
+  },
+  "seeds": {
+    "opening_generation": 202612110701,
+    "match": 202612110732,
+    "select": 202612110733,
+    "bootstrap": 202612110734
+  },
+  "caps": {
+    "c1": 1296,
+    "c2": 72,
+    "c3": 48,
+    "c4": 24
+  },
+  "max_rounds": 3,
+  "max_evaluations": 54,
+  "thresholds": {
+    "local_rate_exclusive": 0.5,
+    "progress_rate_inclusive": 0.55,
+    "margin_exclusive": 0
+  },
+  "parallelism": {
+    "d3": 2,
+    "d5": 1,
+    "mt": 1,
+    "batch_size": 2,
+    "startup_retry_limit": 1,
+    "fallback_workers": 1
+  },
+  "time": {
+    "startup_s": 5,
+    "command_s": 1,
+    "genmove_s": 10,
+    "target_s": 7,
+    "internal_ms": 6500,
+    "cpu_ratio": 1.2,
+    "stable_recovery_samples": 2,
+    "recovery_interval_s": 15
+  },
+  "exploration": "strict paired points then margin, W0 normalized L1 then minus before plus; progression uses coefficient ID",
+  "scale": {
+    "bootstrap_replicates": 20000,
+    "d3_per_hour": 991.7,
+    "d5_multiple": 6.843446337960477,
+    "mt_per_hour": 16.2,
+    "d5_smoke_seconds_per_pair": 49.685200799955055,
+    "smoke_plan_sha256": "aa0243e35b5836b358b1235e275026199eae36aff646e2b1d6a15672449d6a0e",
+    "smoke_receipt_sha256": "d8ca35188e383891f076d5943bbf39dfda00848e2b0b7ec7e170ac7d00cef006"
+  },
+  "engine": {
+    "board": "bitboard",
+    "order": "static",
+    "tt": 0,
+    "safety": "ordinary referee and raw diagnostic; descriptive"
+  },
+  "protected": {
+    "baselines\\positional_v1\\__pycache__\\ai_engine.cpython-313.pyc": "3776feb7d376debfc7711845060ae54f42a6cfd16adc425766d78aaf56b7a88c",
+    "baselines\\positional_v1\\ai_engine.py": "3a6d69c35bf79d2a184cabde023b5274a4a1e34eb318aa4c4be42569e6401c5f",
+    "baselines\\positional_v1\\manifest.json": "316937dc0b4cb76f83f33f4c0fbf4b1e6c95511deed96d3a3c53d0342e0b3fd1",
+    "baselines\\positional_v1\\reversi.py": "a012c2b30c304b4716e5f3df2d0ffac4f689a5b35cb38fefe6c16f7b27428efe",
+    "baselines\\random_v0\\manifest.json": "b1b7b65d93dd5b4178477c88c6fce854bd9f9eeb28b9f7963e7ad4b4522c7220",
+    "baselines\\random_v0\\reversi.py": "a485400c335a8731a0cafd1d77d98fbbcda1289194c4e13147cbaf3135b12b41",
+    "baselines\\search_v1\\__pycache__\\ai_engine.cpython-313.pyc": "aa9eb8c1b66df2dce3793eaa404b1d68693f888a300b268f2cf8dacc537c9de8",
+    "baselines\\search_v1\\__pycache__\\search_trace.cpython-313.pyc": "7dd83a683a29c1aa17f09ace83659e6223acf361832e5e8e253f0556585136ac",
+    "baselines\\search_v1\\__pycache__\\timed_search.cpython-313.pyc": "c843767963871db8cde04728220a0a5a900b949daab4783e4d1ad1fef2111466",
+    "baselines\\search_v1\\ai_engine.py": "9f5a5bffc3878fce9ec014b00ea5c9277844b252ab2f81854f1a4d86b1318f83",
+    "baselines\\search_v1\\eval-depth2.json": "bb492c15eff07ab18b084a90d5252aee7f8666539d0fed9a9634bdbe3bf79722",
+    "baselines\\search_v1\\eval-time100ms.json": "f045d4a83892bc02f69e107eec978648a4796c1b3ee010ed3c884d093f406442",
+    "baselines\\search_v1\\manifest.json": "575b27da6e31df65b2ecb9ae329dc4747918d150340911c807249e2881ee030f",
+    "baselines\\search_v1\\README.md": "f63ecc24ef04f3683af971e906832370f0abd4259f2cae301472822eb71380b6",
+    "baselines\\search_v1\\response_config.json": "092b2c88fdc3c341c3bbb72e88eb8df853135c882a0f8e0f7bd4535ee28526ef",
+    "baselines\\search_v1\\reversi.py": "3d903221de2738c6fd3c7df6a6133370314a9bfff34740e202bc47c99228ea2c",
+    "baselines\\search_v1\\search_trace.py": "3936022226c1c0266dac2de5c5c9e350c5fd7344b7390436c8ccdd5c40151577",
+    "baselines\\search_v1\\timed_search.py": "5fab16bf34869f72e9811cac96fb4777783d9fe29465ae4adf8a991325594843",
+    "submissions\\phase5\\ranger-phase5-7s-20261110.manifest.json": "521880ed911126dd1b549861f7d57207f86030595edea1bfb3b02e1643425cca",
+    "submissions\\phase5\\ranger-phase5-7s-20261110.zip": "120fe6e584ff1a6998403c1a208c8fb2503d21df3e7b3f18e59117dc82b8930f",
+    "submissions\\phase5\\ranger-phase5-7s-py310-20261113.manifest.json": "a6ef1bf2bf389b5b947222034401261d4385ce2e214dafefe5c4188d678a0bc7",
+    "submissions\\phase5\\ranger-phase5-7s-py310-20261113.zip": "7349b9c3b5b779460536815ebd001dfa0f0e026de798e57135b71c630bf0ff74",
+    "submissions\\phase5\\ranger-phase5-7s-py37-20261113.manifest.json": "1a3c3396e890ba1a40a423f05f8c7a94073ba3ac7bac2f1d913b63d5fde00f3d",
+    "submissions\\phase5\\ranger-phase5-7s-py37-20261113.zip": "55d1bb68cd2ecc8bd140314cc7fde96e3a9a4e2b74453cab4202981a96486671",
+    "reversi_player.zip": "59139128133f97d2e51e5c844e57b3391da894df5f575425cc06cfe9df8acc25",
+    "benchmark_sets\\phase0\\development.json": "59dcc82a4365dfbad5403a834558fe66d8522c3e9d8d3a4cfaee7f388db34c13",
+    "benchmark_sets\\phase0\\held_out.json": "79cdd51816643002b7e708d2714f1e987d4885b1d7fda2ff4c0da0c69163b0c4",
+    "benchmark_sets\\phase0\\manifest.json": "914bde4a46c31f84edf93fe452d45ce2e24114b19c45d148d7529a4ae4d71b02",
+    "evaluation_results\\ag\\evaluation_results\\b10\\freeze\\ranger-phase10b-research.zip": "2cd45ac436f2a9a0806f1d2762de45b90da33913fdf259b5e28da3a27a2d9fef",
+    "evaluation_results\\ag\\evaluation_results\\phase11\\nn-a-20261202\\models\\nn\\nn.r11": "c65e923975a642d674125f7e34dc54630c30142228ace6dc65303f094e5d456c",
+    "evaluation_results\\ag\\evaluation_results\\phase11\\nn-a-20261202\\models\\ridge\\ridge.r11": "d8601392dfcbd385784bef2d949c5ca218eb8ef48fa77f7d7d1c6bae9bd27feb",
+    "evaluation_results/p9b/evaluation_results/phase9b-selection-20261126/research-candidate/model.json": "8d66fc82e95c4e52781391e0b05e5c36dab9d8fad26a690a4e4dfefc257c1e72",
+    "evaluation_results/p9b/evaluation_results/phase9b-20261125/positions.json": "13137e514267d688932bf29224f4c7a6212add0d8d863abdb5a3c4df860dfdcc",
+    "evaluation_results\\sb\\submissions\\phase10b\\ranger-phase10b-fixed-bb-d6-20261201-bf84ab2.zip": "5f7ab8381d5782149bb2a38e94c10043cc8f7336f00f134c46813b8ca4146196",
+    "evaluation_results/ag/evaluation_results/phase11/nn-a-20261202/data/manifest.json": "4b494d706cec0fd0477746c638e1da81576f203a98aaf459c8bc6e8eda59b8b4",
+    "evaluation_results/ag/evaluation_results/phase11/nn-a-20261202/teacher.zip": "2c2da46c343b167d2a1dfa004881ce2b792425355aeb9378b93d03fa41dcbbd5",
+    "evaluation_results/ag/evaluation_results/phase11/nn-a-20261202/data/train.bin": "2597c5021eee1289c02f788170542db8d477c9d9b9bd9cce211f159dbdc8cfd0",
+    "evaluation_results/ag/evaluation_results/phase11/nn-a-20261202/data/validation.bin": "478b41fee5e0358f56a19a4c27e278e64596e05587cdaf83a4eb9aaea256d855",
+    "evaluation_results/ag/evaluation_results/phase11/nn-a-20261202/data/test.bin": "ff86f406bc3697128da4ff116cdd1c8f53c170b145f77a55dd1d16ed1ce9e4b2",
+    "evaluation_results/ag/evaluation_results/phase11/nn-a-20261202/models/nn/best.pt": "6eb088fc87e04362309708f0ed26e4c3e5c5a37f0d95c7582b39cbc9fd9e2379",
+    "evaluation_results/ag/evaluation_results/phase11/nn-a-20261202/models/nn/epoch-003-best.pt": "673a0c3639bcc8b462dfc454be209783a49a51e1cd322abb857b8971341d1435",
+    "evaluation_results/ag/evaluation_results/phase11/nn-a-20261202/models/nn/epoch-003-latest.pt": "2d686e117fb7021287c7b7a1250f41df2b0887694c9e6c12d6428c134877161c",
+    "evaluation_results/ag/evaluation_results/phase11/nn-a-20261202/models/nn/latest.pt": "6eb088fc87e04362309708f0ed26e4c3e5c5a37f0d95c7582b39cbc9fd9e2379",
+    "evaluation_results/ag/evaluation_results/phase11/nn-a-20261202/models/nn/previous.pt": "a5e95a949a9144360cbec131232ebdf9c1447ba5f24af63509d85fc18a569bb7",
+    "evaluation_results\\common-research-base\\20261204-01\\integration.json": "e92e910e417ae3ab888adb7b5162d085216ccfcec26b6a5e5f313f74254ecf16",
+    "evaluation_results\\common-research-base\\20261204-01\\publication.json": "7a2c339684e3c4d8d359acdc468a49051734cae7c939657384fb561f0ba3396a",
+    "evaluation_results\\bitboard-kernel\\20261204-01\\preregister.json": "c4e504867394f1e2c388774f443a91ed126fd6fe133995ea214130320b2ac433",
+    "evaluation_results\\bitboard-kernel\\20261204-01\\oracle.json": "727b88aa4e1647575b1a543f987f2fe447166df702f5d0ba8bd41428dfb43c26",
+    "evaluation_results\\bitboard-kernel\\20261204-01\\publication.json": "234bea44be14b48015ad48c2b97893e11a62d901b78f76205e97e4ac92f9c19b",
+    "evaluation_results\\bitboard-kernel\\20261204-01\\opening-usage.json": "e457c8f36b63924ce64c310145e9a6b29c5ad7b1dc9de39cd145126a824e6577",
+    "evaluation_results\\bitboard-kernel\\20261204-01\\quality-artifact-retention.json": "c878c9b4aa628c1fd86f70f0ca3d179b4f3c8d4402eaa3b31ee34e951f4e7532",
+    "evaluation_results\\bitboard-kernel\\20261204-01\\release-verification.json": "b6668046597359c290e945c42a47be44ac34288c6cbab3efed847d635cdf600e",
+    "evaluation_results\\bitboard-kernel\\20261204-01\\implementation.patch": "85e6aa93da4adff80265bbff77248a00ad50c970781bded237e9f3f3fdb2d335",
+    "evaluation_results\\harness-throughput\\20261203-01\\preregister.json": "0cb32012b3677179730b526705e0f1b6acaf5f82cd84db541c30ad12b2128af2",
+    "evaluation_results\\harness-throughput\\20261203-01\\publication.json": "64046fa6316c55e27cc380bf9f68fdb14b6574fbfffa7d5f529513ee3e173bca",
+    "evaluation_results\\harness-throughput\\20261203-01\\final-validation.json": "5be01dc94ffb748199935fa7f9bac5e1b5887dbbb5b7492b6fb9814a5f15d967",
+    "evaluation_results\\harness-throughput\\20261203-01\\bitboard\\inputs.json": "e02ff8febfa56ed161bc9b27b264ce759dceb1287622ffcc575227725937b2c6",
+    "evaluation_results\\ag\\evaluation_results\\phase11\\nn-a-20261202\\data\\manifest.json": "4b494d706cec0fd0477746c638e1da81576f203a98aaf459c8bc6e8eda59b8b4",
+    "evaluation_results\\ag\\evaluation_results\\phase11\\nn-a-20261202\\prior-training-openings-audit.json": "5add34830a8aed57cca5b05cb1ea18f9d520840c02a5bc56758671a31ae87ea9",
+    "evaluation_results\\quality-b9e59a7679bb4e87a48949027fd48305\\quality.json": "6e4f6388d2ef24345b01b26a0dfb395a13782587873d3101721848ea7a589dc0",
+    "evaluation_results\\quality-b9e59a7679bb4e87a48949027fd48305\\evidence.json": "a37f48bfd3962e111744031b9d58109efb73c2da6688c136158d6dc3cf2a3331",
+    "evaluation_results\\bitboard-kernel\\20261204-01\\quality-artifacts\\pytest\\00-run-state.json": "2a2c12943e2792191de2f5d1c4ba71bfe391d9c4a01f76f1d7a74fc2363ece6c",
+    "evaluation_results\\bitboard-kernel\\20261204-01\\quality-artifacts\\pytest\\01-opening-population.json": "0b531b6bd3c796acd6249141682e2428ad88554600f74c3f216440c12664708d",
+    "evaluation_results\\bitboard-kernel\\20261204-01\\quality-artifacts\\pytest\\02-A.jsonl": "28a720d38c437394a2e578f742a854ca8de3b58c3496309db4fb08ea6799d713",
+    "evaluation_results\\bitboard-kernel\\20261204-01\\quality-artifacts\\pytest\\03-B.jsonl": "be7220a4b57e4bb2296a01617c4dcddd34824de6ef19ebeb0481f29e7d872b74",
+    "evaluation_results\\bitboard-kernel\\20261204-01\\quality-artifacts\\pytest\\04-A.jsonl": "bb174c0979baf1d0fd540a1a8da12d33474091e37e2964a75f8dccb8e76ecf76",
+    "evaluation_results\\bitboard-kernel\\20261204-01\\quality-artifacts\\pytest\\05-B.jsonl": "26f9b05f92a4387a173cfb1f9aff1ebd0c02c69ce99db9c87b328fb55b46221b",
+    "evaluation_results\\bitboard-kernel\\20261204-01\\quality-artifacts\\pytest\\06-0.jsonl": "48dd453c7dc2c21b61f34c4b69b596c0366c937145cf2d823835dc165e430ea6",
+    "evaluation_results\\bitboard-kernel\\20261204-01\\quality-artifacts\\pytest\\07-1.jsonl": "fd84d8f2345010376a4b9f4a336a4c6bad9cb289d7640cf30dd55fb92ad3434c",
+    "evaluation_results\\bitboard-kernel\\20261204-01\\quality-artifacts\\pytest\\08-0.jsonl": "0d5c0dfb4ebea3a68e2ed60de001be13e4756b893440736f040b4da782c9474c",
+    "evaluation_results\\bitboard-kernel\\20261204-01\\quality-artifacts\\pytest\\09-1.jsonl": "cfa21320213e41defeafcb65580bf196f6b4237bf4d12e492c09f2233ad22488",
+    "evaluation_results\\bitboard-kernel\\20261204-01\\quality-artifacts\\pytest\\10-run-state.json": "887c0f06c48c3bbe116f096b095da5fa0f026bc3c1394eb7748d5b6c3841da74",
+    "evaluation_results\\bitboard-kernel\\20261204-01\\quality-artifacts\\pytest\\11-run-state.json": "c38492e02bf116d0f6cf476d50052cfb185fb733662452f06c3c4cb3f3c63c8d",
+    "evaluation_results\\bitboard-kernel\\20261204-01\\quality-artifacts\\smoke\\00-run-state.json": "adfc477d5182f19b9f17e58c046e5ccf1063f980580d3e1c270e360c94d66e5d",
+    "evaluation_results\\bitboard-kernel\\20261204-01\\quality-artifacts\\smoke\\01-run-state.json": "aaf38f339befab49d54560e0f80d103babb7b7a518eba7011f1171e82733cf05",
+    "evaluation_results\\phase11\\ridge-a-20261204-01\\analysis.json": "ff145314d5bd2a6de82d8c4fc50fc02443062464d4a14c181125c102dbc1e625",
+    "evaluation_results\\phase11\\ridge-a-20261204-01\\reanalysis.json": "ff145314d5bd2a6de82d8c4fc50fc02443062464d4a14c181125c102dbc1e625",
+    "evaluation_results\\phase11\\ridge-a-20261204-01\\publication.json": "524011d8cc053fff24d0bb988ce1afe356dc5fd6d252a7814fd6c08c8fd006a0",
+    "evaluation_results\\phase11\\ridge-a-20261204-01\\preregister.json": "bd4abf97a11d5a9a72c9fdc78177f489ea1d9870535a48fe3b9dbf719a3d095c",
+    "evaluation_results\\phase11\\ridge-a-20261204-01\\opening-usage.json": "15ea90463f7fdd58f38c250a34d649009a0d8b5877eb4b1bf462e8f57fd46c71",
+    "evaluation_results\\phase11\\ridge-a-20261204-01\\opening-audit.json": "b9ae1887bce493bb3f3c4293e11e65d2bcca805102e8711c20507cc91bfbc753",
+    "evaluation_results\\phase11\\ridge-a-20261204-01\\power-overlap.json": "0c68bd086e499a29f32f64535e1d89244fc6086f9607190f42e4b35a7057603e",
+    "evaluation_results\\phase11\\ridge-a-20261204-01\\main-step.json": "06ce6239c8de758806d7458313034964b208698a386cfbb900943facdd51b915",
+    "evaluation_results\\phase11\\ridge-a-20261204-01\\smoke-forecast.json": "f10fa71d8676883ef6b9632df3375313caebca43db8f8453c4d4c853badfd1d4",
+    "evaluation_results\\phase11\\ridge-a-20261204-01\\base.json": "49a0a28010c62a72043fe8eadb742d6cc5275be826485e14d81e41167a28a784",
+    "evaluation_results/depth/20261204-01/analysis.json": "c4726a26ff528ce4011249cbf6fa8319b78325f587c116b3dd67463865bd2593",
+    "evaluation_results/depth/20261204-01/reanalysis.json": "c4726a26ff528ce4011249cbf6fa8319b78325f587c116b3dd67463865bd2593",
+    "evaluation_results/depth/20261204-01/publication.json": "61d2a898532c893857e0738b34c95bb1da062ff64318b29d88e5a12c55e73657",
+    "evaluation_results/depth/20261204-01/preregister.json": "e4342ffdd3b9cb7b9cbf6b3084ee385a9c98a069cc7d2368a245fee9017b5264",
+    "evaluation_results/depth/20261204-01/opening-audit.json": "7bc562d88f6189022033f449d4e143472f0fac8122bcb76e144026969df7dc90",
+    "evaluation_results/depth/20261204-01/runtime.json": "e98e0671a71e044c46d4228027497d95170eca6bbbad1b89616a3e80fd139832",
+    "evaluation_results/depth/20261204-01/quality-receipt.json": "03c32c1ec2b6579b8e1887b859cd80baccf432d5f52eb73106bbff7486e28a21",
+    "evaluation_results/phase11/ridge-a-20261204-01/publication.json": "524011d8cc053fff24d0bb988ce1afe356dc5fd6d252a7814fd6c08c8fd006a0",
+    "evaluation_results/main-integration/20261205-01/publication.json": "ddd857594aa82285b2bba9fa7c65dd5abd8505752614a49f01609f14ead365b2",
+    "evaluation_results/manual-a/20261205-01/publication.json": "1235f74f69febd2b6e22f097c2b7ad0d1f88a31af1554280cbf473339488728c",
+    "evaluation_results/manual-a/20261205-01/preregister.json": "a484c99f11508149952165346aa2307b372a313a574473165be3c0c0e4964b94",
+    "evaluation_results/manual-a/20261205-01/analysis.json": "5482f8de3e680e0acdac48fc2ca360d196a0db57c41389ff2f95bd938ffe6548",
+    "evaluation_results/manual-a/20261205-01/reanalysis.json": "5482f8de3e680e0acdac48fc2ca360d196a0db57c41389ff2f95bd938ffe6548",
+    "evaluation_results/manual-a/20261205-01/opening-audit.json": "0eff633c9fc3fbfb67966b054704dbcb03396d670893bc904030a6ffc65b492f",
+    "evaluation_results/manual-a/20261205-01/completion-audit.json": "ad036321dc25019789fc51529f5874792e2446b86deefb5780ec55aef178a9fa",
+    "evaluation_results/manual-a/20261205-01/published-verification.json": "3e19f65862441d30de378dad3ecbedbb7b5cf2cb22dd65009dbe6c03885a62e1",
+    "docs/reports/20261205_manual_a_evaluation.md": "6594f774ec58bdf8c2b6a73bea1ba1457b8253a26c515add41ee7361a22e8842",
+    "docs/reports/20261205_manual_a_manifest.json": "0a02bbc162282457106352020d15c193fd2793b157d31677c06bde4f35b0cc29",
+    "benchmark_sets/manual_b/20261206-01.json": "5e7e4956b712de59c188588670f2ef6be4c418bd7a1b27a1886f2be30a67dedc",
+    "evaluation_results/manual-c/20261211-01/opening-audit.json": "d66dac87e6072bb7e8c4daf090c0f3c1b7c4b14de2cb1217f8cb18514557c3ad",
+    "evaluation_results/manual-c/20261211-01/opening-audit-replay.py": "3e96dea6257efb0861e8a1b0f19372dc7df63b2ba7fc5a32946bddd94a3a9d5c",
+    "evaluation_results/manual-b/20261206-01/production/registration.json": "07a88cb462f5a5f36f7c921a7956ed0f15e28fdc605b722349267794404a9a4a",
+    "evaluation_results/manual-b/20261206-01/production/summary.json": "20b0a1c5c9be57985b82a7723926ed6381a592af74e916707f77464c1e38b1aa",
+    "evaluation_results/manual-b/20261206-01/production/manual-c-handoff.json": "d2f9b1ee7be5a9aa852114d521bc4e9636216cfb4ba3cadaa5999f469207e66f",
+    "evaluation_results/manual-b/opening-audit-20261206-01.json": "4f3614470aa6784b7d946f03a3911ab568fb5780f36ed011218d6c134f1f0a6d"
+  },
+  "prior_quality": {
+    "manual_a_publication_sha256": "1235f74f69febd2b6e22f097c2b7ad0d1f88a31af1554280cbf473339488728c",
+    "manual_b_summary_sha256": "20b0a1c5c9be57985b82a7723926ed6381a592af74e916707f77464c1e38b1aa"
+  },
+  "source_encoding": "UTF-8 text, normalized LF for working copies; legacy evidence and frozen AI exact bytes",
+  "source_files": {
+    "harness/__init__.py": "fc1c6fe693d322e53503f124dc30270ab86735ea4c4f327a89dc993ea0e4598d",
+    "harness/analysis.py": "7653721629a8d6e31729254dd2e0ed7d84d202c64e7c252a7ba788298487b9c4",
+    "harness/contracts.py": "556b05f2c62364554da5eb6925fbc150612e6e0b100cc6369847369bb69fe3d3",
+    "harness/evaluate.py": "9122cb67c1150f2c5b4e061387f2837b395fbbbdee095108abf7b3cf3fa13b12",
+    "harness/openings.py": "11d14dc64f4ba2f66475d5f664770ef81ebe6501c339f9c6fafe469b5e88f26f",
+    "harness/protocol.py": "92d44e40e10d647ca6f907ffb2273334559f84e27db92fee207b26c62d8a5685",
+    "harness/referee.py": "e691c07dcf0a0d081a07fea8afbe405728fb35dcdcc7f7e0ac939be6393928cf",
+    "harness/search_budget.py": "5378748a7ccf197ddde165a59b99bed2039a94bb51dcf8566b5617554a26cb3e",
+    "harness/seeded_player.py": "28aff247d165b703e1fbdc2a025121160c141edc1918f6ac85e1ab330e656084",
+    "harness/statistics.py": "faf98ec9d7740518997ac37a35f7f1e09a306607aefc97d7a5ef0ef855d2cf65",
+    "tools/development_pairs.py": "a8202022de1a24082c4741e895823a876db50add10e19b0a37b145a51bbcecf7",
+    "tools/evidence.py": "62cc63ebeecdf9b9c8aa164e29ad11171233e65ac1acecdbc77ce874a1c92a91",
+    "tools/manual_b.py": "3baa692a38c5dd6c8f5f4b0c46e3b49dca06d5e5bf008f1462757693a4be673c",
+    "tools/manual_b_backend.py": "becb8bf51b390e5b9202c7a11c6f36ca3fb2d1af91007ed6faaabd0402e3eb07",
+    "tools/manual_b_report.py": "8b89e96396077ea37b886a7804954073729f384106664e72ddf34cfa9f3c1ce8",
+    "tools/manual_b_state.py": "62046deff0bded083ddcf7ce1ee2987d7d557ce57aa943871da7e1c6e5ac8337",
+    "tools/phase7_longrun_os.py": "300167ee6224485563595402c90544142e7f0a99d2c91c9121d0a026d733f451",
+    "tools/phase9b_compare.py": "ba673cc5f3037dad0ec2e195d1d7360d8d39b93921f2ee296d38e0cc4671960f"
+  },
+  "staged": {
+    "boundaries": [
+      24,
+      49
+    ],
+    "stage_of": "leaf_occupied",
+    "opponent_evaluation": {
+      "c1": "staged",
+      "c2": "staged",
+      "c3": "staged",
+      "c4": "fixed"
+    },
+    "step_shrink": "max(1, step // 2)"
+  },
+  "qualification": "descriptive; C1–C4 use development pools; no formal adoption"
+}

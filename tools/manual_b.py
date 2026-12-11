@@ -31,20 +31,16 @@ from tools.manual_b_backend import (
 )
 from tools.manual_b_state import (
     BASELINE,
-    BOUNDS,
-    FEATURES,
-    LIMITS,
-    MAX_EVALUATIONS,
+    FIXED_DESIGN,
     MAX_ROUNDS,
     MODES,
-    ORDER,
-    SPEC,
-    STAGES,
-    STEPS,
+    STAGED_BOUNDARIES,
+    STAGED_DESIGN,
     Event,
     Progress,
     Request,
     Result,
+    SearchDesign,
     digest,
     reconstruct,
 )
@@ -53,6 +49,8 @@ from tools.phase7_longrun_os import replace_json
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CONFIG = ROOT / 'benchmark_sets/manual_b/20261206-01.json'
 STUDY_BASE = '6f19347000f6aef9d12902f62ca7b10984b139d0'
+C_STUDY_BASE = '20898caa488ac849268d34cf2e4bad1994d684d0'
+C_VARIANT = 'manual-c-staged-s05'
 SHA256 = re.compile('[0-9a-f]{64}')
 
 
@@ -73,20 +71,27 @@ def common_assets() -> Path:
     return Path(common).resolve().parent / 'evaluation_results'
 
 
+def _design(config: Raw) -> SearchDesign:
+    """設定に対応する係数探索を返す。未対応variantは登録検査で拒否する。"""
+    return STAGED_DESIGN if config.get('variant') == C_VARIANT else FIXED_DESIGN
+
+
 def registered(path: Path) -> Raw:
     """本番規模、選定条件、序盤集合の整合性を確認する。"""
     config = read(path)
+    design = _design(config)
+    staged = design is STAGED_DESIGN
     expected = {
-        'base': STUDY_BASE,
-        'variant': 'manual-mobility',
-        'baseline': list(BASELINE),
-        'names': list(FEATURES),
-        'steps': list(STEPS),
-        'order': list(ORDER),
-        'bounds': [list(item) for item in BOUNDS],
-        'caps': LIMITS,
+        'base': C_STUDY_BASE if staged else STUDY_BASE,
+        'variant': C_VARIANT if staged else 'manual-mobility',
+        'baseline': list(design.baseline),
+        'names': list(design.names),
+        'steps': list(design.steps),
+        'order': list(design.order),
+        'bounds': [list(item) for item in design.bounds],
+        'caps': design.limits,
         'max_rounds': MAX_ROUNDS,
-        'max_evaluations': MAX_EVALUATIONS,
+        'max_evaluations': design.max_evaluations,
         'thresholds': {
             'local_rate_exclusive': 0.50,
             'progress_rate_inclusive': 0.55,
@@ -117,6 +122,13 @@ def registered(path: Path) -> Raw:
             'safety': 'ordinary referee and raw diagnostic; descriptive',
         },
     }
+    if staged:
+        expected['staged'] = {
+            'boundaries': list(STAGED_BOUNDARIES),
+            'stage_of': 'leaf_occupied',
+            'opponent_evaluation': dict.fromkeys(design.stages[:3], 'staged') | {'c4': 'fixed'},
+            'step_shrink': 'max(1, step // 2)',
+        }
     for key, value in expected.items():
         if config.get(key) != value:
             raise ValueError(f'preregistered setting differs: {key}')
@@ -124,7 +136,7 @@ def registered(path: Path) -> Raw:
         raise ValueError('invalid experiment ID')
     if config['scale']['bootstrap_replicates'] != 20_000:
         raise ValueError('invalid bootstrap count')
-    if set(config['pools']) != {*STAGES, 'smoke'}:
+    if set(config['pools']) != {*design.stages, 'smoke'}:
         raise ValueError('missing or unknown opening pools')
     orbits = set()
     for name, pool in config['pools'].items():
@@ -140,7 +152,7 @@ def registered(path: Path) -> Raw:
             ):
                 raise ValueError('duplicate orbit or improper opening length')
             orbits.add(orbit)
-    if len(orbits) != 50 or sum(config['caps'].values()) != 1152:
+    if len(orbits) != 50 or sum(config['caps'].values()) != sum(design.limits.values()):
         raise ValueError('unexpected scale')
     return config
 
@@ -183,6 +195,8 @@ class Study:
 
     def __init__(self, path: Path, assets: Path, *, smoke: bool = False, trial: str = '') -> None:
         self.config = registered(path)
+        self.design = _design(self.config)
+        self.study_name = 'manual-c' if self.design is STAGED_DESIGN else 'manual-b'
         self.config_path = path
         self.config_sha = sha(path)
         self.assets = assets.resolve()
@@ -192,7 +206,7 @@ class Study:
         purpose = 'smoke' if smoke else 'production'
         if trial:
             purpose += f'-{trial}'
-        self.output = self.assets / 'manual-b' / self.config['experiment'] / purpose
+        self.output = self.assets / self.study_name / self.config['experiment'] / purpose
         self.runner_path = self.output / 'registration.json'
         self.history_path = self.output / 'journal.json'
         self.status_path = self.output / 'status.json'
@@ -276,6 +290,11 @@ class Study:
         """係数、比較相手、全条件、先後・seed・ランタイムをキャッシュキーに含める。"""
         populations = self.config['pools'][pool]['populations']
         mode = MODES[request.stage]
+        if request.stage not in self.design.stages:
+            raise ValueError('unexpected research stage')
+        if request.stage == 'c4' and request.opponent != self.design.baseline:
+            raise ValueError('C4 requires the fixed W0 opponent')
+        opponent = BASELINE if request.stage == 'c4' else request.opponent
         if pool == 'smoke':
             populations = [populations[0 if mode == 'D3' else 1]]
         directory = self.output / 'o'
@@ -297,9 +316,9 @@ class Study:
                 }
             )
         identity = {
-            'spec': SPEC,
+            'spec': self.design.spec,
             'candidate': list(request.candidate),
-            'opponent': list(request.opponent),
+            'opponent': list(opponent),
             'mode': mode,
             'engine': self.config['engine'],
             'protocol_time': self.config['time'],
@@ -318,7 +337,7 @@ class Study:
                 'output': str(self.output),
                 'mode': mode,
                 'candidate': list(request.candidate),
-                'opponent': list(request.opponent),
+                'opponent': list(opponent),
                 'opening': entry,
                 'key': pair,
                 'registration': identity['adapter'],
@@ -503,11 +522,15 @@ class Study:
         replace_json(final, {'key': key, 'result': result, 'seconds': elapsed})
         return key, result, False, elapsed, 0.0
 
+    def _progress(self, events: list[Event]) -> Progress:
+        """登録した係数設計で履歴を先頭から再現する。"""
+        return reconstruct(events, design=self.design)
+
     def validate_events(self, events: list[Event]) -> None:
         """中断前の係数選定を再導出し、受領証を全件照合する。"""
         checked: dict[str, Result] = {}
         for index, event in enumerate(events):
-            state = reconstruct(events[:index])
+            state = self._progress(events[:index])
             request = state.next
             if request is None or request.data() != event['request']:
                 raise ValueError('event is inconsistent with coordinate search')
@@ -531,9 +554,10 @@ class Study:
         self, events: list[Event], state: Progress, *, reason: str = '', run_s: float = 0.0
     ) -> Raw:
         """対局を追加せずに確認できる派生状態を作る。"""
-        played = {phase: 0 for phase in STAGES}
-        resolved = {phase: 0 for phase in STAGES}
-        seconds = {phase: 0.0 for phase in STAGES}
+        phases = self.design.stages
+        played = dict.fromkeys(phases, 0)
+        resolved = dict.fromkeys(phases, 0)
+        seconds = dict.fromkeys(phases, 0.0)
         for event in events:
             stage = event['request']['stage']
             seconds[stage] += event['seconds']
@@ -542,21 +566,21 @@ class Study:
                 played[stage] += event['result']['games']
         scale = self.config['scale']
         baseline = {
-            'b1': scale['d3_per_hour'],
-            'b2': scale['d3_per_hour'],
-            'b3': scale['d3_per_hour'] / scale['d5_multiple'],
-            'b4': scale['mt_per_hour'],
+            phases[0]: scale['d3_per_hour'],
+            phases[1]: scale['d3_per_hour'],
+            phases[2]: scale['d3_per_hour'] / scale['d5_multiple'],
+            phases[3]: scale['mt_per_hour'],
         }
         rates = {
             phase: played[phase] * 3600 / seconds[phase]
             if played[phase] and seconds[phase]
             else baseline[phase]
-            for phase in STAGES
+            for phase in phases
         }
         future = sum(
-            max(0, LIMITS[stage] - resolved[stage]) / rates[stage] * 3600
-            for stage in STAGES
-            if state.phase in STAGES and STAGES.index(stage) >= STAGES.index(state.phase)
+            max(0, self.design.limits[stage] - resolved[stage]) / rates[stage] * 3600
+            for stage in phases
+            if state.phase in phases and phases.index(stage) >= phases.index(state.phase)
         )
         batches = [read(path) for path in (self.output / 'batch-time').glob('*.json')]
         return {
@@ -576,11 +600,11 @@ class Study:
             'decisions': state.route,
             'stage_rankings': state.rankings,
             'evaluations': len(events),
-            'b1_evaluation_budget_remaining': MAX_EVALUATIONS
-            - sum(event['request']['stage'] == 'b1' for event in events),
+            f'{phases[0]}_evaluation_budget_remaining': self.design.max_evaluations
+            - sum(event['request']['stage'] == phases[0] for event in events),
             'completed_games': played,
             'evaluated_games_including_cache': resolved,
-            'maximum_scheduled_games': sum(LIMITS.values()),
+            'maximum_scheduled_games': sum(self.design.limits.values()),
             'elapsed_session_s': run_s,
             'recorded_evaluation_s': sum(seconds.values()),
             'environment_wait_and_check_session_s': self.wait_seconds,
@@ -609,9 +633,9 @@ class Study:
                 self.stop_path.rename(self.output / f'previous-stop-{uuid4().hex[:8]}.json')
             started = perf_counter()
             wall_started = time()
-            env = Environment(self.assets, self.output)
+            env = Environment(self.assets, self.output, self.study_name)
             self.environment = env
-            state = reconstruct(events)
+            state = self._progress(events)
             try:
                 if state.next is not None:
                     with env.hold():
@@ -654,7 +678,7 @@ class Study:
                                     'saved_seconds': saved if counted else 0.0,
                                 }
                             )
-                            state = reconstruct(events)
+                            state = self._progress(events)
                             self.save(events)
                             if self.stop_path.exists() and state.next is not None:
                                 raise SafeStop(
@@ -671,7 +695,7 @@ class Study:
             from tools.manual_b_report import write_report
 
             completed = self.status(events, state, run_s=perf_counter() - started)
-            write_report(self.output, completed, events, state)
+            write_report(self.output, completed, events, state, design=self.design)
             replace_json(self.status_path, completed)
 
     def smoke_check(self) -> None:
@@ -679,12 +703,13 @@ class Study:
         self.output.mkdir(parents=True, exist_ok=True)
         with development_pairs._lease(self.output / 'campaign.lock'):
             self.prepare()
-            self.environment = Environment(self.assets, self.output)
-            candidate = tuple(24 if i == 1 else value for i, value in enumerate(BASELINE))
+            self.environment = Environment(self.assets, self.output, self.study_name)
+            baseline = self.design.baseline
+            candidate = (*baseline[:1], 24, *baseline[2:])
             stats = {}
             with self.environment.hold():
-                for stage in ('b1', 'b3'):
-                    request = Request(stage, candidate, BASELINE)
+                for stage in (self.design.stages[0], self.design.stages[2]):
+                    request = Request(stage, candidate, baseline)
                     key, result, _, elapsed, _ = self.evaluate(request, 'smoke')
                     restored = self.evaluate(request, 'smoke', execute=False)
                     if (
@@ -729,6 +754,10 @@ def main() -> int:
             trial=getattr(args, 'trial', ''),
         )
         if args.command == 'plan':
+            if study.design is STAGED_DESIGN:
+                study.verify_assets(protection=True)
+                if study.config.get('source_files') != _current_sources():
+                    raise ValueError('current source differs from the published plan')
             result = {
                 k: v
                 for k, v in study.config.items()
@@ -746,7 +775,7 @@ def main() -> int:
             payload = (
                 read(study.status_path)
                 if study.status_path.exists()
-                else study.status([], Progress())
+                else study.status([], study._progress([]))
             )
             env = sorted(
                 (study.output / 'environment').glob('*-????.json'),
@@ -772,17 +801,32 @@ def main() -> int:
                 study.prepare()
                 journal = study.journal()
                 study.validate_events(journal)
-                state = reconstruct(journal)
+                state = study._progress(journal)
                 if state.phase != 'complete':
                     raise ValueError('campaign has not completed')
                 from tools.manual_b_report import write_report
 
-                write_report(study.output, study.status(journal, state), journal, state)
+                saved = read(study.status_path) if study.status_path.is_file() else {}
+                if saved and (
+                    saved['source_registration'] != study.config_sha
+                    or saved['evaluations'] != len(journal)
+                ):
+                    raise ValueError('saved status differs from the evaluation journal')
+                # 対局と決定は履歴から復元し、終了時のセッション計時だけを引き継ぐ。
+                study.wait_seconds = saved.get('environment_wait_and_check_session_s', 0.0)
+                elapsed = saved.get('elapsed_session_s', 0.0)
+                write_report(
+                    study.output,
+                    study.status(journal, state, run_s=elapsed),
+                    journal,
+                    state,
+                    design=study.design,
+                )
         else:
             study.smoke_check()
         return 0
     except (OSError, RuntimeError, ValueError, AssertionError) as error:
-        print(f'Manual-B 停止 {error}', file=sys.stderr)
+        print(f'Manual研究停止 {error}', file=sys.stderr)
         return 75 if isinstance(error, SafeStop) else 1
 
 
