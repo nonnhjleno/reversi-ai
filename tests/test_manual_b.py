@@ -245,20 +245,24 @@ def test_runner_resume_applies_completed_evidence_once(
     from tools.manual_b_backend import read
 
     assets = tmp_path / 'assets'
-    study = Study(DEFAULT_CONFIG, assets)
+    plan = registered(DEFAULT_CONFIG)
+    plan['source_files'] = manual_b._current_sources()
+    config = tmp_path / 'runner-config.json'
+    replace_json(config, plan)
+    study = Study(config, assets)
     reference = _campaign(advance=True)
     indexed = {digest(event['request']): event['result'] for event in reference}
     launches: list[str] = []
     interrupted = False
 
     class Quiet:
-        def __init__(self, *args: object) -> None:
+        def __init__(self, *args: object, **kwargs: object) -> None:
             pass
 
         def hold(self):
             return nullcontext()
 
-        def boundary(self, label: str) -> float:
+        def boundary(self, label: str, **kwargs: object) -> float:
             return 0.0
 
     def fake_evaluate(self: Study, req: Request, pool: str, *, execute: bool = True):
@@ -293,7 +297,7 @@ def test_runner_resume_applies_completed_evidence_once(
     monkeypatch.setattr(Study, 'save', fake_save)
     with pytest.raises(manual_b.SafeStop):
         study.run(resume=False)
-    Study(DEFAULT_CONFIG, assets).run(resume=True)
+    Study(config, assets).run(resume=True)
     actual = study.journal()
     assert len(actual) == len(reference) == len(set(launches))
     assert len(launches) == len(reference)

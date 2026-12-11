@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import Counter
 import importlib
 import json
 import os
@@ -10,11 +11,11 @@ from contextlib import contextmanager
 from functools import lru_cache
 from hashlib import file_digest
 from pathlib import Path
-from time import perf_counter
 from types import ModuleType
 from typing import TYPE_CHECKING, Any, TypedDict, cast
 from unittest.mock import patch
 
+from tools.experiment_environment import CPU_RATIO
 from tools.manual_b_state import Mode, Result
 from tools.phase7_longrun_os import shared_bytes
 
@@ -245,6 +246,43 @@ def startup_recovery(
     return True
 
 
+def _performance_metrics(depth: ModuleType, rows: Sequence[Raw]) -> Raw:
+    """同一電源・節約条件で比較できるペアを層別集計する。"""
+    groups: dict[str, list[Raw]] = {}
+    excluded: Counter[str] = Counter()
+    for row in rows:
+        evidence = row['environment']
+        if evidence['blockers']:
+            excluded.update(evidence['blockers'])
+        else:
+            groups.setdefault(evidence['stratum'], []).append(row)
+
+    strata = {}
+    for stratum, group in groups.items():
+        medians = [
+            row['environment'][point]['cpu_median_ns']
+            for row in group
+            for point in ('before', 'after')
+        ]
+        loads = [row['environment']['cpu_load'] for row in group]
+        ratio = max(medians) / min(medians)
+        strata[stratum] = {
+            'status': 'comparable' if ratio <= CPU_RATIO else 'cpu_drift',
+            'cpu_ratio': ratio,
+            'cpu_load_range': [min(loads), max(loads)],
+            'summary': depth.group_stats(group),
+        }
+    comparable = (
+        not excluded and len(strata) == 1 and next(iter(strata.values()))['status'] == 'comparable'
+    )
+    return {
+        'status': 'comparable' if comparable else 'diagnostic_only',
+        'pooled_timing_use': 'observational_only',
+        'strata': strata,
+        'excluded_by_reason': dict(excluded),
+    }
+
+
 def combine(assets: Path, rows: Sequence[Raw], seed: int, repetitions: int) -> Result:
     """保存済みのペアbootstrapと探索集計を呼び、選定用の整数値を取り出す。"""
     from tools.manual_b_state import digest
@@ -261,6 +299,7 @@ def combine(assets: Path, rows: Sequence[Raw], seed: int, repetitions: int) -> R
         ),
     ):
         raw = cast(Raw, depth.group_stats(rows))
+        raw['performance_environment'] = _performance_metrics(depth, rows)
     legs = [leg for row in rows for leg in row['legs']]
     points = sum(int(leg['point'] * 2) for leg in legs)
     margin = sum(int(leg['margin']) for leg in legs)
@@ -288,28 +327,3 @@ def combine(assets: Path, rows: Sequence[Raw], seed: int, repetitions: int) -> R
         'metrics': metrics,
         'evidence_sha256': digest([row['report_sha256'] for row in rows]),
     }
-
-
-class Environment:
-    """Depthと同じCPU・AC・スタンバイ監視をペア境界で再利用する。"""
-
-    def __init__(self, assets: Path, output: Path) -> None:
-        base = legacy(assets)
-        self.module = importlib.import_module('depth_environment', base.__name__)
-        self.output = output
-        self.guard = None
-
-    @contextmanager
-    def hold(self) -> Iterator[None]:
-        """試験中の一時的なスリープ抑止。OSの永続設定は触れない。"""
-        with patch.object(self.module, 'OUT', self.output), self.module.sleep_hold():
-            self.guard = self.module.Guard('manual-b')
-            yield
-
-    def boundary(self, label: str) -> float:
-        """次の対局群に進む前の観測と待機の実時間を返す。"""
-        if self.guard is None:
-            raise ValueError('environment hold was not entered')
-        started = perf_counter()
-        self.guard.boundary(label)
-        return perf_counter() - started

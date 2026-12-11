@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 from concurrent.futures import ProcessPoolExecutor
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
+from dataclasses import asdict
 from functools import partial
 from hashlib import file_digest
 import json
@@ -14,10 +15,13 @@ import re
 from typing import TYPE_CHECKING
 from uuid import uuid4
 
+from tools.experiment_environment import EnvironmentStop, observe_pair
 from tools.phase7_longrun_os import lease, replace_json
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator, Mapping
+    from collections.abc import Callable, Iterable, Iterator, Mapping
+
+    from tools.experiment_environment import PowerPolicy
 
 if sys.platform != 'win32':
     import fcntl
@@ -53,6 +57,8 @@ def _pair[T, R](
     root: Path,
     collect: Callable[[Path, T], R],
     verify: Callable[[Path, T], R],
+    environment: PowerPolicy | None,
+    workers: int,
 ) -> R:
     """未完や破損した試行を保全し、再利用できる試行の有無を確認する。"""
     key, task = item
@@ -78,7 +84,13 @@ def _pair[T, R](
         if rejected:
             replace_json(attempt / 'rejected_attempts.json', rejected)
         try:
-            result = collect(attempt, task)
+            monitor = (
+                nullcontext()
+                if environment is None
+                else observe_pair(attempt, environment, workers=workers)
+            )
+            with monitor as observation:
+                result = collect(attempt, task)
             evidence = _inventory(attempt)
             if not evidence:
                 raise ValueError('pair_artifacts_required')
@@ -89,7 +101,22 @@ def _pair[T, R](
             except OSError as write_error:
                 error.add_note(f'pair_error_write_failed:{write_error}')
             raise
+        if observation is not None and observation.stop:
+            raise EnvironmentStop(observation.stop)
         return result
+
+
+def schedule_record(
+    workers: int,
+    pairs: Iterable[str],
+    inputs: Mapping[str, object],
+    environment: PowerPolicy | None,
+) -> dict[str, object]:
+    """再開時に照合する対局順と監視条件を同じ形で保存する。"""
+    plan = {'version': 1, 'workers': workers, 'pairs': list(pairs), 'inputs': dict(inputs)}
+    if environment is not None:
+        plan['environment'] = asdict(environment)
+    return plan
 
 
 def run_pairs[T, R](
@@ -102,6 +129,7 @@ def run_pairs[T, R](
     workers: int,
     resume: bool = False,
     publish: Callable[[list[R]], None] | None = None,
+    environment: PowerPolicy | None = None,
 ) -> list[R]:
     """明示した順序で結果を返す。collectとverifyは子プロセスから呼べる関数を渡す。"""
     jobs = tuple(tasks.items())
@@ -114,20 +142,32 @@ def run_pairs[T, R](
     root.mkdir(parents=True, exist_ok=resume)
     with _lease(root / 'run.lock'):
         schedule = root / 'schedule.json'
-        plan = {'version': 1, 'workers': workers, 'pairs': list(tasks), 'inputs': dict(inputs)}
+        plan = schedule_record(workers, tasks, inputs, environment)
         if resume:
             if json.loads(schedule.read_bytes()) != plan:
                 raise ValueError('pair_schedule_changed')
         else:
             replace_json(schedule, plan)
-        acquire = partial(_pair, root=root, collect=collect, verify=verify)
         count = min(workers, len(jobs))
+        acquire = partial(
+            _pair,
+            root=root,
+            collect=collect,
+            verify=verify,
+            environment=environment,
+            workers=count,
+        )
         if count == 1:
             results = [acquire(job) for job in jobs]
         else:
             executor = ProcessPoolExecutor(max_workers=count, mp_context=get_context('spawn'))
             try:
-                results = list(executor.map(acquire, jobs, chunksize=1))
+                batch_size = count if environment is not None else len(jobs)
+                results = []
+                for offset in range(0, len(jobs), batch_size):
+                    results.extend(
+                        executor.map(acquire, jobs[offset : offset + batch_size], chunksize=1)
+                    )
             finally:
                 executor.shutdown(cancel_futures=True)
         if publish is not None:

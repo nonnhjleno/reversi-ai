@@ -11,6 +11,8 @@ import platform
 import sys
 import tempfile
 import uuid
+from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
@@ -20,7 +22,7 @@ from harness.protocol import HarnessError, Player, MEASUREMENT_CONTRACT, clock_d
 
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Mapping, Sequence
+    from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
     from os import PathLike
     from typing import Never, TypedDict
     from harness.contracts import (_Artifact, _Conditions, _FileInfo, _Game, _Probe,
@@ -51,6 +53,25 @@ if TYPE_CHECKING:
         phase: str
         operation_id: str | None
         path: _Path | None
+
+
+class ResearchInterrupted(RuntimeError):
+    """取得済みの原証拠を残して対局を中断する研究ランナーの停止通知。"""
+
+
+_game_checkpoint: ContextVar[Callable[[int, str], None] | None] = ContextVar(
+    'research_game_checkpoint', default=None
+)
+
+
+@contextmanager
+def observe_game_boundaries(checkpoint: Callable[[int, str], None]) -> Iterator[None]:
+    """この取得処理の開局・着手・終局境界に観測を追加する。"""
+    token = _game_checkpoint.set(checkpoint)
+    try:
+        yield
+    finally:
+        _game_checkpoint.reset(token)
 
 
 def _update_record(target: Mapping[str, object], fields: Mapping[str, object]) -> None:
@@ -346,7 +367,10 @@ def play_game(script_a: _Path, script_b: _Path, index: int, seed: int, startup_t
                                              'events': 0, 'measurements': []}}
                     for label in ('A', 'B')},
     }
+    checkpoint = _game_checkpoint.get()
     try:
+        if checkpoint is not None:
+            checkpoint(leg, 'start')
         for label, script in [('A', script_a), ('B', script_b)]:
             def launch(script: _Path = script, label: str = label) -> Player:
                 """同じ既定値捕捉で起動し、_callへ元の起動例外を渡す。"""
@@ -368,6 +392,8 @@ def play_game(script_a: _Path, script_b: _Path, index: int, seed: int, startup_t
             players[label] = _call(label, launch)
         _check_state(players, rows)
         for opening_move in case['moves']:
+            if checkpoint is not None:
+                checkpoint(leg, 'turn')
             color = opening_move['color']
             position = opening_move['position']
             if position is None:
@@ -389,6 +415,8 @@ def play_game(script_a: _Path, script_b: _Path, index: int, seed: int, startup_t
         for _ in range(128):
             if referee.result(rows) != 'NG':
                 break
+            if checkpoint is not None:
+                checkpoint(leg, 'turn')
             label = colors[color]
             other = 'B' if label == 'A' else 'A'
             possible = referee.legal_moves(rows, color)
@@ -434,6 +462,8 @@ def play_game(script_a: _Path, script_b: _Path, index: int, seed: int, startup_t
         for label, player in players.items():
             _call(label, player.finish)
         game['protocol_status'] = 'verified'
+    except ResearchInterrupted:
+        raise
     except HarnessError as error:
         if error.player in game['players'] and error.player not in players:
             game['players'][error.player]['launch_status'] = 'failed'
@@ -486,6 +516,8 @@ def play_game(script_a: _Path, script_b: _Path, index: int, seed: int, startup_t
         {label: item['status'] for label, item in budget_results.items()},
         {'budget_policy': budget_policy},
     )
+    if checkpoint is not None:
+        checkpoint(leg, 'end')
     return game
 
 

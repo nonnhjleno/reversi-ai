@@ -10,6 +10,7 @@ import platform
 import re
 import subprocess
 import sys
+from dataclasses import asdict
 from pathlib import Path
 from time import perf_counter, time
 from typing import cast
@@ -17,8 +18,8 @@ from uuid import uuid4
 
 from harness import openings
 from tools import development_pairs
+from tools.experiment_environment import Environment, EnvironmentStop, PowerPolicy
 from tools.manual_b_backend import (
-    Environment,
     PairTask,
     Raw,
     collect_pair,
@@ -166,6 +167,7 @@ def _current_sources() -> dict[str, str]:
         *ROOT.glob('tools/manual_b*.py'),
         *ROOT.glob('harness/*.py'),
         ROOT / 'tools/development_pairs.py',
+        ROOT / 'tools/experiment_environment.py',
         ROOT / 'tools/phase7_longrun_os.py',
         ROOT / 'tools/evidence.py',
         ROOT / 'tools/phase9b_compare.py',
@@ -181,7 +183,15 @@ def _current_sources() -> dict[str, str]:
 class Study:
     """事前登録、排他実行、一致条件キャッシュとペアの受領証を管理する。"""
 
-    def __init__(self, path: Path, assets: Path, *, smoke: bool = False, trial: str = '') -> None:
+    def __init__(
+        self,
+        path: Path,
+        assets: Path,
+        *,
+        smoke: bool = False,
+        trial: str = '',
+        power_policy: PowerPolicy = PowerPolicy(),
+    ) -> None:
         self.config = registered(path)
         self.config_path = path
         self.config_sha = sha(path)
@@ -197,6 +207,7 @@ class Study:
         self.history_path = self.output / 'journal.json'
         self.status_path = self.output / 'status.json'
         self.stop_path = self.output / 'stop-request.json'
+        self.power_policy = power_policy
         self.environment: Environment | None = None
         self.wait_seconds = 0.0
 
@@ -232,6 +243,7 @@ class Study:
             'platform': platform.platform(),
             'computer': platform.node(),
             'purpose': 'smoke' if self.smoke else 'production',
+            'environment': asdict(self.power_policy),
         }
         self.output.mkdir(parents=True, exist_ok=True)
         if self.runner_path.exists():
@@ -330,7 +342,9 @@ class Study:
         if self.stop_path.exists():
             raise SafeStop('user requested a stop at the pair boundary')
         if self.environment is not None:
-            self.wait_seconds += self.environment.boundary(label)
+            self.wait_seconds += self.environment.boundary(
+                label, stop_requested=self.stop_path.exists
+            )
         if self.stop_path.exists():
             raise SafeStop('user requested a stop during environmental recovery')
 
@@ -346,7 +360,9 @@ class Study:
         attempt = marker.parent
         if read(marker) != development_pairs._inventory(attempt):
             raise ValueError(f'completed pair evidence damaged: {attempt}')
-        return attempt, verify_pair(attempt, task)
+        row = verify_pair(attempt, task)
+        row['environment'] = read(attempt / 'environment.json')
+        return attempt, row
 
     def _batch(
         self,
@@ -361,12 +377,9 @@ class Study:
         observed = [self._pair(path, item) for item in tasks.values()]
         if all(result is not None for result in observed):
             schedule = read(path / 'schedule.json')
-            if schedule != {
-                'version': 1,
-                'workers': workers,
-                'pairs': list(tasks),
-                'inputs': {'key': key},
-            }:
+            if schedule != development_pairs.schedule_record(
+                workers, tasks, {'key': key}, self.power_policy
+            ):
                 raise ValueError('saved pair schedule differs')
             return cast(list[tuple[Path, Raw]], observed)
         if not execute:
@@ -389,6 +402,7 @@ class Study:
                 verify_pair,
                 workers=workers,
                 resume=resumed,
+                environment=self.power_policy,
             )
             complete = True
         finally:
@@ -609,7 +623,7 @@ class Study:
                 self.stop_path.rename(self.output / f'previous-stop-{uuid4().hex[:8]}.json')
             started = perf_counter()
             wall_started = time()
-            env = Environment(self.assets, self.output)
+            env = Environment(self.output, self.power_policy, stage='manual-b')
             self.environment = env
             state = reconstruct(events)
             try:
@@ -662,6 +676,8 @@ class Study:
                                 )
                         self.boundary('campaign-complete')
             except (OSError, RuntimeError, ValueError, AssertionError, KeyboardInterrupt) as error:
+                if isinstance(error, EnvironmentStop) and not self.history_path.exists():
+                    self.save(events)
                 replace_json(
                     self.status_path,
                     self.status(events, state, reason=str(error), run_s=perf_counter() - started),
@@ -679,7 +695,7 @@ class Study:
         self.output.mkdir(parents=True, exist_ok=True)
         with development_pairs._lease(self.output / 'campaign.lock'):
             self.prepare()
-            self.environment = Environment(self.assets, self.output)
+            self.environment = Environment(self.output, self.power_policy, stage='manual-b')
             candidate = tuple(24 if i == 1 else value for i, value in enumerate(BASELINE))
             stats = {}
             with self.environment.hold():
@@ -713,6 +729,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--config', type=Path, default=DEFAULT_CONFIG)
     parser.add_argument('--assets', type=Path)
+    parser.add_argument(
+        '--battery-stop-percent', type=int, default=PowerPolicy().battery_stop_percent
+    )
     sub = parser.add_subparsers(dest='command', required=True)
     for command in ('plan', 'status', 'pause', 'analyze'):
         sub.add_parser(command)
@@ -727,6 +746,7 @@ def main() -> int:
             args.assets or common_assets(),
             smoke=args.command == 'smoke',
             trial=getattr(args, 'trial', ''),
+            power_policy=PowerPolicy(args.battery_stop_percent),
         )
         if args.command == 'plan':
             result = {
@@ -737,6 +757,7 @@ def main() -> int:
             result['opening_counts'] = {
                 k: len(v['populations']) for k, v in study.config['pools'].items()
             }
+            result['environment'] = asdict(study.power_policy)
             result['file_sha256'] = study.config_sha
             result['output'] = str(study.output)
             print(json.dumps(result, ensure_ascii=False, indent=2))
@@ -783,7 +804,7 @@ def main() -> int:
         return 0
     except (OSError, RuntimeError, ValueError, AssertionError) as error:
         print(f'Manual-B 停止 {error}', file=sys.stderr)
-        return 75 if isinstance(error, SafeStop) else 1
+        return 75 if isinstance(error, (SafeStop, EnvironmentStop)) else 1
 
 
 if __name__ == '__main__':

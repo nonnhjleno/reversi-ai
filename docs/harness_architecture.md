@@ -101,6 +101,21 @@ flowchart TD
 - 新規評価のformal gateも保存後再解析と同じinspection/Assessmentへ合流する。ただし原reportがメモリ辞書か保存JSONか、source/解析IDの作り方は区別する。
 
 
+### 研究ランナーの環境監視
+
+研究ランナーは `tools.experiment_environment` の電源・CPU・スタンバイ観測を使う。ランナーが明示して渡した場合、`tools.development_pairs` はワーカーごとに新規試行を監視し、`evaluate` は開局と着手の境界で監視側へ制御を返す。安全停止は既存の対局中断経路で子プロセスを回収し、取得済みの記録を保存する。再開は従来の完了マーカーを確認し、欠けたペアから行う。[研究ランナーの環境条件](harness_contracts.md#研究ランナーの環境条件)
+
+~~~mermaid
+flowchart LR
+    Campaign["研究ランナー"] --> Pair["development_pairs"]
+    Campaign --> Guard["experiment_environment"]
+    Pair --> Guard
+    Guard -->|開局・着手前の確認| Game["evaluate.play_game"]
+    Game -->|安全停止・回収| Partial["既存の部分checkpoint"]
+    Guard -->|電源・CPU・スタンバイ| Log["environmentの観測と試行内の証拠"]
+    Pair -->|完了ペアのみ| Receipt["完了マーカー"]
+~~~
+
 ### 固定深度の開発用ペア取得
 
 `tools.phase11_compare` の `--workers` はD1・D3の先後ペアを `tools.development_pairs` に渡す。各ワーカーはペア内の2局を直列に取得し、既存の `evaluate.evaluate` が局ごとにAIを起動して通信と盤面を検証する。

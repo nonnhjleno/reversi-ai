@@ -279,7 +279,11 @@ def reconstruct(events: list[Event], *, pairs_per_evaluation: int = 12) -> Progr
         result = consume(request)
         if result is None:
             return state
-        if _qualifies(result, progress=True):
+        environment = result['metrics'].get('performance_environment')
+        timing_comparable = environment is None or (
+            isinstance(environment, dict) and environment.get('status') == 'comparable'
+        )
+        if timing_comparable and _qualifies(result, progress=True):
             state.recommendation = finalist
     if cursor != len(events):
         raise ValueError('unexpected evaluations beyond the registered progression')
