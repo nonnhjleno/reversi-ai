@@ -1,0 +1,150 @@
+{
+  "experiment": "20261213-01",
+  "source": "evaluation_results/submission-a/20261213-01/s",
+  "archive": "submission_candidate_a2_smoke.tar.gz",
+  "archive_sha256": "0880956d064323667bae35e40fb27c6d40babc58f4520b78d5f5b7cbc3e671c8",
+  "file_count": 28,
+  "total_bytes": 2548550,
+  "files": [
+    {
+      "path": "analysis.json",
+      "size_bytes": 42159,
+      "sha256": "d2cc038f1c8d1b6493aa1c33ec882c2ee3e7189e2ab67d4414acfe8880be7e75"
+    },
+    {
+      "path": "campaign.lock",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "environment/boundary-eec6c4c895a8.json",
+      "size_bytes": 74,
+      "sha256": "c7359f6daf5b08f071d5e5a1164b3ea0643a513c33f1fa1d99684b05fb5c8ab5"
+    },
+    {
+      "path": "environment/smoke-771d86be0b-0001.json",
+      "size_bytes": 2548,
+      "sha256": "4c864f3c383110640ec4af764450861e3cb87aa0cf968985276da26101fbc392"
+    },
+    {
+      "path": "environment/smoke-771d86be0b-0002.json",
+      "size_bytes": 2557,
+      "sha256": "164c83c00b32cd8e961f2e35d78768317ba48ae652a2ffac9385f238166c53e7"
+    },
+    {
+      "path": "environment/smoke-771d86be0b-machine.json",
+      "size_bytes": 548,
+      "sha256": "9275c86e4b5fa5021ad0dbb324e355763935fba28b76b0e68583c754168d3dba"
+    },
+    {
+      "path": "f/ai_engine.py",
+      "size_bytes": 23020,
+      "sha256": "7183233c3f79557f0d83db9cadb1b19d340ca63308f9197a2d781f65b171b35f"
+    },
+    {
+      "path": "f/bitboard.py",
+      "size_bytes": 5716,
+      "sha256": "e5505dc6790a62dc39e1fb3fa4d4a62449566997589a10182e809289fb25377c"
+    },
+    {
+      "path": "f/manual_evaluation.py",
+      "size_bytes": 4674,
+      "sha256": "6f32b75ef034ba85fdce82d8a1586c5c5ef8e7c3031d9390677792fafaa67f69"
+    },
+    {
+      "path": "f/response_config.json",
+      "size_bytes": 122,
+      "sha256": "092b2c88fdc3c341c3bbb72e88eb8df853135c882a0f8e0f7bd4535ee28526ef"
+    },
+    {
+      "path": "f/reversi.py",
+      "size_bytes": 18733,
+      "sha256": "63a8355f0b9f779d62d6544eeca094324e4e33d545c113498cedb81cab76eb45"
+    },
+    {
+      "path": "f/search_trace.py",
+      "size_bytes": 21123,
+      "sha256": "6741d3f7d4e4af3c9c5313a911c26c00207ef0e0cb612a07f0ff0e2d2f8296c1"
+    },
+    {
+      "path": "f/submission_config.json",
+      "size_bytes": 38,
+      "sha256": "850f5e8cf3f86c9bd555a9c45c5cfd0c66bb626f8b3191a70eb4290f487b8e7e"
+    },
+    {
+      "path": "f/timed_search.py",
+      "size_bytes": 21940,
+      "sha256": "20db0ac120c7b2d8c20f67cecd5ab95ccf45d3de38d17c99ec451974a460ccae"
+    },
+    {
+      "path": "g/01-s1/e6635fc07189/A.py",
+      "size_bytes": 1421,
+      "sha256": "596ce0b1a90acd77b017627376872be55309a3fc6007c405e301b25c424e3eea"
+    },
+    {
+      "path": "g/01-s1/e6635fc07189/complete.json",
+      "size_bytes": 1099,
+      "sha256": "66c29962fac80607201b62acaaf7fe2f81af585487a1147c7ed8467e323f1bb9"
+    },
+    {
+      "path": "g/01-s1/e6635fc07189/elapsed.json",
+      "size_bytes": 34,
+      "sha256": "390f58570bccb9fa858600ac5f1d5b2ae964e9b41796050d363e99d8895ba927"
+    },
+    {
+      "path": "g/01-s1/e6635fc07189/environment.json",
+      "size_bytes": 6510,
+      "sha256": "40a97dcf41645e1f85fa8aec583a687a375b1e4f7507dad3f13c97eabeeea7ab"
+    },
+    {
+      "path": "g/01-s1/e6635fc07189/input.json",
+      "size_bytes": 1283,
+      "sha256": "aa16df1b41929f6c6b11981beb9a6cdd3136595b189dcb2713ba91c92c6ea25d"
+    },
+    {
+      "path": "g/01-s1/e6635fc07189/o.json",
+      "size_bytes": 2410,
+      "sha256": "6f41c220530e16109280843d33fd22c62037822ab72da9dc572e319aa962689b"
+    },
+    {
+      "path": "g/01-s1/e6635fc07189/r/ff342fae5e6546448074d1d4e3f5d826/opening-population.json",
+      "size_bytes": 2410,
+      "sha256": "6f41c220530e16109280843d33fd22c62037822ab72da9dc572e319aa962689b"
+    },
+    {
+      "path": "g/01-s1/e6635fc07189/r/ff342fae5e6546448074d1d4e3f5d826/run-state.json",
+      "size_bytes": 888877,
+      "sha256": "947d6d4bae85695f2251578ab7c606fcc103b8d407cf6684079ef62832fb4d19"
+    },
+    {
+      "path": "g/01-s1/e6635fc07189/report.json",
+      "size_bytes": 1431930,
+      "sha256": "7abcb194ee0fc4b11dda7a6d245e5da8486822b379144b5e7a3ad32566589fa1"
+    },
+    {
+      "path": "g/01-s1/e6635fc07189/rss.json",
+      "size_bytes": 315,
+      "sha256": "f113d6062e73940e1650c6e23dcb08f85d7f6ce8e75bbea076da672b657b4d64"
+    },
+    {
+      "path": "g/01-s1/e6635fc07189/search-game-0-A-385af9fb911946d38703fcce35ca459e.jsonl",
+      "size_bytes": 33020,
+      "sha256": "e01b3b34af9fd5c8ccf0257b21d4f57b15b63f3e8e9d5bbf8b19af21314f42cf"
+    },
+    {
+      "path": "g/01-s1/e6635fc07189/search-game-1-A-08237b9681834731802006653b2e9632.jsonl",
+      "size_bytes": 32826,
+      "sha256": "7fd13902ac55774c888495b9669589cb910712d6360ed238ea2a7c02d9503fcb"
+    },
+    {
+      "path": "g/01-s1/pair.lock",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "registration.json",
+      "size_bytes": 3163,
+      "sha256": "f955a84c0022f1addee7818d66e4ee93a2eddef8ba19082f7b23a226e397f918"
+    }
+  ]
+}
