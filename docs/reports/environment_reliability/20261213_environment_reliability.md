@@ -55,8 +55,10 @@ ACの現行プランとBalancedのCPU probeは測定順が現行→Balancedで�
 - 環境snapshotにプロセス名、PID、累積CPU秒、優先度を追加した。コマンドラインは取得しない。権限等で読めないプロセスは取得不能として記録する。
 - 既存のWindowsプロセス単位スリープ抑止と `finally` 解除経路は維持した。恒久電源設定、セキュリティ機能、サービス、利用者アプリを変更・停止していない。明示的スリープを禁止していない。
 - 修正対象の `tests/test_submission_candidate_a.py` は16件PASS（直接CPython 3.13.5）。先行Full品質ゲート（11工程、pytest 2,233件、独立smoke 1件）はcommit `973e34c`時点の結果で、追補修正commit `6bd1a41`を含まない。
-- 追補後の実runner Smokeは登録済みMT対Fの先後2局で開始したが、バッテリー22%から20%・節電ONになったため199.28秒後に `battery_at_or_below_threshold` で安全停止した。leg 0は終了観測まで進み、leg 1が途中中断。pairに `complete.json` はなく、勝敗集計・採点に使わない。事前登録上限内の再開は1回残るが、再開前に残量を回復させる。
-- 追補修正後のFull品質ゲートは未実行である。停止閾値到達後に長時間検証を続けないため保留中。中断attempt・stop記録・全起動ログは [部分Smoke原証拠](20261213_runner_smoke_evidence.tar.gz) と [inventory](20261213_runner_smoke_evidence_inventory.json) に保存した。
+- 追補後の実runner Smokeは登録済みMT対Fの先後2局で開始し、バッテリー22%から20%・節電ONになった時点で199.28秒後に `battery_at_or_below_threshold` 安全停止した。leg 0は終了観測まで進み、leg 1が途中中断した。
+- 電源回復後、同じpairを登録済み上限内で1回だけ再開し、終了値0で完了した。合計2 attempt・再試行1回、初回停止reasonを保持し、再attempt `bb8bbc515bec` だけが `eligible_final` に選択された。protocol fault 0、7秒超過0、環境blockerなし。pair resolutionと完了markerを再検証した。Smokeは候補進出資格を持たず、棋力判定にも使っていない。
+- 中断attempt・stop記録は[部分Smoke原証拠](20261213_runner_smoke_evidence.tar.gz)と[inventory](20261213_runner_smoke_evidence_inventory.json)に、再開後の2 attempt・pair resolution・分析JSON・登録入力資産は[完了Smoke原証拠](20261213_runner_smoke_resumed_evidence.tar.gz)と[inventory](20261213_runner_smoke_resumed_evidence_inventory.json)に保存した。
+- 追補修正後のFull品質ゲートはまだ未実行である。現在AC接続に変わったため、これから一度だけ実行して全工程を確認する。
 
 ## Candidate-Bと次段階
 
@@ -79,4 +81,4 @@ Candidate-A2は24局の記述比較であり、CPU比超過が3/12ペアあっ�
 
 ## 未確認事項
 
-実CPUクロック・package温度・throttling、CPU電力、AC/Batteryの熱定常差、再試行機能の正常完了Smoke、追補後のFull品質ゲートは未確認である。commit `973e34c`はレビュー用ブランチへpush済み。追補修正`6bd1a41`はローカルcommit済みだが、Full品質ゲート未完了のため未push。mainへの統合も未実施。測定時スクリプトの完全なsource hashは保存されていない。短時間の数値から環境安定性の改善を断定しない。
+実CPUクロック・package温度・throttling、CPU電力、AC/Batteryの熱定常差、正常終局後の環境不適格attemptを使う実機再試行は未確認である。今回の実機Smokeでは、安全停止した不完全attemptからの再開を確認した。commit `973e34c`はレビュー用ブランチへpush済み。追補修正`6bd1a41`とその証拠・報告commitはローカルにあり、追補後のFull品質ゲート確認後にpushする。mainへの統合も未実施。測定時スクリプトの完全なsource hashは保存されていない。短時間の数値から環境安定性の改善を断定しない。
