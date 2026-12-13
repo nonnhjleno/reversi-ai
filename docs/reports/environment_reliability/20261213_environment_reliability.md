@@ -58,7 +58,7 @@ ACの現行プランとBalancedのCPU probeは測定順が現行→Balancedで�
 - 追補後の実runner Smokeは登録済みMT対Fの先後2局で開始し、バッテリー22%から20%・節電ONになった時点で199.28秒後に `battery_at_or_below_threshold` 安全停止した。leg 0は終了観測まで進み、leg 1が途中中断した。
 - 電源回復後、同じpairを登録済み上限内で1回だけ再開し、終了値0で完了した。合計2 attempt・再試行1回、初回停止reasonを保持し、再attempt `bb8bbc515bec` だけが `eligible_final` に選択された。protocol fault 0、7秒超過0、環境blockerなし。pair resolutionと完了markerを再検証した。Smokeは候補進出資格を持たず、棋力判定にも使っていない。
 - 中断attempt・stop記録は[部分Smoke原証拠](20261213_runner_smoke_evidence.tar.gz)と[inventory](20261213_runner_smoke_evidence_inventory.json)に、再開後の2 attempt・pair resolution・分析JSON・登録入力資産は[完了Smoke原証拠](20261213_runner_smoke_resumed_evidence.tar.gz)と[inventory](20261213_runner_smoke_resumed_evidence_inventory.json)に保存した。
-- 追補修正後のFull品質ゲートはまだ未実行である。現在AC接続に変わったため、これから一度だけ実行して全工程を確認する。
+- 追補後のFull品質ゲート `quality-3efbd0a3b469413da8b4ca41545e5486` は11工程すべてPASS。pytestは2,235成功・0失敗・0 error・0 skip（576.99秒）、独立smokeは1成功。実行前後のsource hashは一致した。quality.jsonは `evaluation_results/quality-3efbd0a3b469413da8b4ca41545e5486/quality.json`、SHA-256 `27c738c973fc774009338d4099fba5c90af74ca34ee5aa491c6a9144f3efdbfa`。
 
 ## Candidate-Bと次段階
 
@@ -81,4 +81,4 @@ Candidate-A2は24局の記述比較であり、CPU比超過が3/12ペアあっ�
 
 ## 未確認事項
 
-実CPUクロック・package温度・throttling、CPU電力、AC/Batteryの熱定常差、正常終局後の環境不適格attemptを使う実機再試行は未確認である。今回の実機Smokeでは、安全停止した不完全attemptからの再開を確認した。commit `973e34c`はレビュー用ブランチへpush済み。追補修正`6bd1a41`とその証拠・報告commitはローカルにあり、追補後のFull品質ゲート確認後にpushする。mainへの統合も未実施。測定時スクリプトの完全なsource hashは保存されていない。短時間の数値から環境安定性の改善を断定しない。
+実CPUクロック・package温度・throttling、CPU電力、AC/Batteryの熱定常差、正常終局後の環境不適格attemptを使う実機再試行は未確認である。今回の実機Smokeでは、安全停止した不完全attemptからの再開を確認した。commit `973e34c`は初回レビュー用実装。追補実装`6bd1a41`、部分証拠保全`6ad812a`、Smoke再開証拠`5af146d`をレビュー用ブランチに記録した。mainへの統合は未実施。測定時スクリプトの完全なsource hashは保存されていない。短時間の数値から環境安定性の改善を断定しない。
