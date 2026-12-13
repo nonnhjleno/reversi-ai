@@ -13,22 +13,24 @@
 - 実験ID: `20261213-01`。測定前の不成立P3 SmokeとWindows API前段停止を記録し、各修正時に旧登録を保持して改訂した。最終登録はv4、SHA-256 `5764ee379720a32424bcdaf47943b3eb143f0b540e26004f405d1cefb86e0852`。P0-P3本番標本を採る前にv4とソースhashの一致を実行時検証した。
 - CPython `3.13.5`。初回AC起動は`GetPriorityClass`のctypes引数型不足でP0前に失敗した。変更後の関連テストを通し、未測定失敗を保持して再開した。
 - 位置集合は開発用4局面（12/20/28/36手）と別Smoke用2局面（8/32手）。Candidate-A/A2と過去の登録済み・保存済み履歴とのD4対称重複は0。元のA2監査は59,183履歴orbit、全履歴・benchmarkの除外集合は60,194 orbit。既存source 126件はhash一致、291件は作業領域に現存しないが保存済みA2 orbit台帳で照合した。hash不一致0。
-- F凍結ZIP SHA-256 `5f7ab8381d5782149bb2a38e94c10043cc8f7336f00f134c46813b8ca4146196`。MTプロファイルはA2登録どおり、Manual Mobility W0 `[100,32,5,-6,25,-35,-12,0]`、時間優先反復深化、bitboard、static ordering、TT=0。両者の実ソース・設定・成果物hashは登録とrawに記録した。
-- ACとBatteryは各1回、合計96標本（P0 20、P1 20、P2 24、P3 32）。ACは4分02秒、Batteryは2分40秒。Batteryは残量79%から76%、節電OFF。両条件とも`Reversi Measurement`プラン、Windows自動スケジューリング、Normal優先度、全18論理プロセッサのaffinityで実行した。電源状態変化、20%以下停止、スリープはなかった。P3 Smokeは最初の失敗・修正後成功を両方保存した。
+- F凍結ZIP SHA-256 `5f7ab8381d5782149bb2a38e94c10043cc8f7336f00f134c46813b8ca4146196`。MTプロファイルはA2登録どおり、Manual Mobility W0 `[100,32,5,-6,25,-35,-12,0]`、時間優先反復深化、bitboard、static ordering、TT=0。Candidate-A2設定JSON SHA-256 `26f567cc2958e3fc8aae4d5fe9ef799f98b081f526ba3287aeac59522a4296e7`。MT入力source SHA-256は`reversi.py` `57d15b5d6cd341a6ae8fd5a5d3b9a02950278288592e1e7d277b42e068f6bb3a`、`ai_engine.py` `7183233c3f79557f0d83db9cadb1b19d340ca63308f9197a2d781f65b171b35f`、`bitboard.py` `5aa2fefe8d633146a45f0109f2ef47deeb661932df2250263f5328171c239925`、`manual_evaluation.py` `2d39ec7ea91fb03ea8f2a58d3d027ffe61d7d267c86e208b418896202a08494b`、`timed_search.py` `50d33949dc902418b6010d0d2c2995efc75bb0d2b4e8fc879422149dd7c6cfb1`、`search_trace.py` `6741d3f7d4e4af3c9c5313a911c26c00207ef0e0cb612a07f0ff0e2d2f8296c1`、`response_config.json` `092b2c88fdc3c341c3bbb72e88eb8df853135c882a0f8e0f7bd4535ee28526ef`。F/MTの実行設定・残り資産hashも登録JSONとraw inventoryに記録した。R6は再評価していない。
+- ACとBatteryは各1回、合計96標本（P0 20、P1 20、P2 24、P3 32）。実測本体はAC 4分02秒、Battery 2分40秒、制御負荷感度試験90秒（これらの合計8分12秒。起動・Smoke等の前段時間は含まない）。Batteryは残量79%から76%、節電OFF。両条件とも`Reversi Measurement`プラン、Windows自動スケジューリング、Normal優先度、全18論理プロセッサのaffinityで実行した。プロセス単位のWindows標準sleep holdを使用し、解除を含む終了経路を備えた。電源状態変化、20%以下停止、standbyはなかった。P3 Smokeは最初の失敗・修正後成功を両方保存した。標本順は登録seed `2026121319` による層内混合、P0/P1各5 warmup後に採取した。
 - raw・checkpoint・Smoke・プロセス/電源snapshot・MT診断trace、実行時source/config・凍結F・登録を含む64ファイル（tar内manifestを除く）は[原証拠tar.gz](evidence/20261214_environment_calibration_raw.tar.gz)に保存し、各ファイルとarchiveのhashは[inventory](evidence/20261214_environment_calibration_raw_inventory.json)に記録した。archive SHA-256: `263014f3140e448a5d87828b860105e545b8d60775034258f742f11bcde803b8`。計測時コードSHA-256は`6446f26d72190060702579f2351190172060091356c0eeeed68671e119c37846`、計測後のstrict型検査対応コードは`d48aa0db1f265f187d27eee1c72f8f07dfc34b9c75a54f038f1a5526ae1db034`。後者は実験後にimportと型絞り込みを明示した変更で、計測時の正確なsource bytesはarchiveの`executed_source/`に保全した。実行時テストSHA-256は`820205261c0c95995dec7a3047cfe1a51a1cae10f944d9f18c9f820934793ca1`。Full証拠は[Full quality tar.gz](evidence/20261214_full_quality_evidence.tar.gz)、[inventory](evidence/20261214_full_quality_evidence_inventory.json)に保存した。archive SHA-256: `ce6d19ae773cd61a2af5aae357c8df01419cc1fc5ab3f58abf692450b93eded7`、inventory SHA-256: `f16ccfc1c23a93756bb61678eef5b15f7e40b7be6323226a66fa6a110eb85fc5`。
 
 ## P0/P1 CPU Probe
 
 既存P0は、90,000整数演算を5回行い各回を`perf_counter_ns`で測る。1回のprobe値は5標本の中央値。A2ではこのprobeをペア前後に1回ずつ実行し、両中央値の対称比 `max/min` をCPU比とする。1.20超過は同じAC/Battery・節電層内でのCPU Probe所要時間差が20%を超えたことを示す。これはAIの探索速度が20%変わったことや、原因がCPUクロック低下だったことを直接証明しない。
 
-| 条件・計測 | 中央値 | p95 | 最小–最大 | CV | 同条件中央値比>1.20 |
-|---|---:|---:|---:|---:|---:|
-| AC P0 | 8.097 ms | 9.186 ms | 7.587–9.186 ms | 5.0% | 0/20 (0%) |
-| Battery P0 | 9.353 ms | 11.378 ms | 7.431–11.378 ms | 11.1% | 2/20 (10%) |
-| AC P1・200万演算 | 188.745 ms | 215.705 ms | 173.728–215.705 ms | 6.3% | 0/20 (0%) |
-| Battery P1・200万演算 | 223.188 ms | 276.587 ms | 202.576–276.587 ms | 7.6% | 1/20 (5%) |
+| 条件・計測 | 中央値 | p95 | 最小–最大 | 標準偏差 | CV | 同条件中央値比>1.20 |
+|---|---:|---:|---:|---:|---:|---:|
+| AC P0 | 8.097 ms | 9.186 ms | 7.587–9.186 ms | 0.412 ms | 5.0% | 0/20 (0%) |
+| Battery P0 | 9.353 ms | 11.378 ms | 7.431–11.378 ms | 1.040 ms | 11.1% | 2/20 (10%) |
+| AC P1・200万演算 | 188.745 ms | 215.705 ms | 173.728–215.705 ms | 11.949 ms | 6.3% | 0/20 (0%) |
+| Battery P1・200万演算 | 223.188 ms | 276.587 ms | 202.576–276.587 ms | 17.069 ms | 7.6% | 1/20 (5%) |
 
 同じ節電OFF・プランでのBattery/AC中央値比は、P0 1.155、P1 1.183。測定時刻が連続せず、試行数も各1回なので、電池駆動そのものの因果効果や長期性能差の分布までは推定しない。P1のプロセスCPU時間/壁時間比中央値はAC 0.975、Battery 0.861。Batteryで壁時間に対する待ち・割込みが増えた可能性はあるが、原因は分離できない。
+
+Environment Reliabilityで報告したCV 0.20–0.64は、短いprobeを20回反復した設定別分布の大きさを示すが、時間順の自己相関や区間別の持続的な性能低下を示す指標ではない。今回の通常負荷下では、各回5サブサンプルの中央値を使ったP0のCVはAC 5.0%、Battery 11.1%、P1は6.3%、7.6%だった。一方、AC制御負荷中はP0 CV 25.1%、P1 9.3%で、20回中7回ずつがアイドル群中央値比1.20を超えたものの、負荷中の中央値比はP0 1.096、P1 1.176に留まった。したがって旧CVはprobeの短期分散・バックグラウンド干渉に敏感だったこととは整合するが、純粋な計測noiseとも持続的な性能低下とも断定できない。今回も長時間の時系列・複数日反復はなく、持続性を識別する設計ではない。
 
 ## P2固定深度とP3実探索
 
@@ -56,6 +58,8 @@ Candidate-A2の登録は、各ペアの前後P0対称比≤1.20を当該実験�
 
 Formal contract自体のschema、AND資格、confirmatory要件は変更不要。Candidate-A2個別のP0 1.20条件は維持された過去の条件であり、新規Bに共通適用される契約本文の閾値ではない。新規登録で異なる環境測定条件を採る場合は、その差を登録案に明記し、必要な承認・品質検査を通してから開始する。
 
+1.20は、本校正の定義では同じ条件群の代表値に対するprobe時間の20%超過頻度を数えた記述量であり、AI探索速度の20%低下や環境原因を意味しない。Candidate-A2ではペア前後probe中央値の対称比として事前登録された実験固有の除外条件であり、その資格判定には引き続き適用する。新規評価では、①固定深度の棋力・探索再現性を同一局面の着手/値/nodes/depthと探索時間で、②時間制約下の実用性を候補自身のend-to-end genmove時間・完了深度/nodes・timeout/protocol安全性で、③環境適格性を電源/standby/残量/監視欠落等の客観記録と事前に固定した同条件probeの前後観測で、それぞれ別々に扱うべきである。今回の標本は基準値を再設計するには短く、B向けの数値閾値はここから採択しない。新登録で閾値を定めるなら、先にprobeとgenmoveの関係・誤警報率を十分な独立区間で検証し、勝敗に触れる前に登録する。AI faultや7秒超過を環境除外へ移さない。
+
 ## 再試行機構と検証
 
 制御環境異常を注入した既存runner回帰16件が成功した。確定済み環境不適格pairは上限1回だけ再試行され、初回原証拠を保持し、環境不適格attemptを採点対象に選ばず、最終適格attemptだけを解決結果へ選ぶ。AI fault/7秒超過は環境理由で再試行されず、invalid pairはadvance eligibilityを失う。前段でEnvironment Reliabilityの不完全attempt checkpoint中断・再開Smokeも完了済みである。今回、自然発生した長時間環境異常からの実機再試行は行っていない。
@@ -70,4 +74,6 @@ Formal contract自体のschema、AND資格、confirmatory要件は変更不要�
 
 正式契約本文には、A/A2の開発ゲート合格をすべての新規confirmatory登録の共通前提とする条項を確認できなかった。このためMTを新規Candidate-Bとして独立登録する案は契約上提案可能だが、自動進出・合格・本番開始許可ではない。具体案は[Candidate-B独立登録提案](20261214_candidate_b_independent_registration_proposal.md)に記録した。A2個別の不通過判定は維持し、A2結果や今回の校正結果を新規正式対局結果へ合算しない。
 
-Candidate-Bの100局は開始していない。本報告と原証拠は本変更のcommit対象とし、Git統合状況は最終作業報告に記録する。
+Candidate-Bの100局は開始していない。校正成果と原証拠はmainへ統合済みであり、この完了監査で追加した統計・解釈もmainへ反映する。
+
+独立した環境校正をさらに長引かせる根拠は得られなかった。次はMTを自動昇格させず、新規source/hash・未使用50ペア・環境適格条件・再試行上限を先に固定するCandidate-B confirmatory登録案の審査へ進めるのが妥当である。別途、候補採否を先取りせずにSearch Quality/Ordering研究を進めることも可能で、今回の結論はそれらの実装・評価を代行しない。
