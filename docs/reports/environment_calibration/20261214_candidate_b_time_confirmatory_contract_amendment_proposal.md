@@ -1,0 +1,89 @@
+# Candidate-B時間制限付きconfirmatory契約改定案
+
+## 状態
+
+本書は契約改定の提案であり、承認・実装・登録ではない。`docs/harness_contracts.md`、schema、判定コード、品質契約、Candidate-Bの正式登録、比較資産は変更していない。本番100局も開始していない。
+
+本提案は、同じ時間優先型Manual MTを維持し、新しい独立confirmatory評価を可能にするためのものとする。Candidate-A/A2の登録・結果・不通過判定は変更しない。Candidate-A3は実施しない。
+
+## 現行契約との不整合
+
+Environment Calibrationの登録提案は、現行契約のまま新規confirmatory登録が可能と結論づけていた。しかし、Candidate-Bで固定するManual MTの時間予算と、現在の正式資格条件の不整合を考慮していないため、この点を訂正する。
+
+現行 `docs/harness_contracts.md` §8 は、正式な固定得点資格に対し、confirmatory/source schema 5、全必須証拠のverifiedに加え、候補側のnodes/depth固定workと決定性を要求する。`harness/evaluate.py` はconfirmatoryで `equal-work` または `baseline-asymmetric`、両AIの `deterministic=true`、候補Aのnodes/depth予算を要求する。`harness/analysis.py::_formal_eligibility` もconfirmatory、schema 5、決定性、同budget policy、候補Aのnodes/depthおよび両AIの決定性を再検証する。
+
+一方、Candidate-A2で使用したMTはManual W0、Bitboard、Alpha-Beta、時間優先型反復深化、Static Move Ordering、TT無効で、内部上限6.5秒の `depth=time` profileである。MTのこのprofileを保つには、現行confirmatoryのnodes/depth条件を満たさない。configだけをnodes/depthと記載して実行方式を偽ることも、`deployment` profileをconfirmatory資格と読み替えることもできない。
+
+したがって、現行契約と現行コードのままでは、今回のMTを正式confirmatory適格として登録できない。A/A2の不通過は維持したうえで、MT用の独立した契約方式を追加する必要がある。
+
+## 改定の推奨案
+
+既存の固定work `confirmatory` はそのまま維持し、時間制限下の実用棋力を対象にする別モードを追加する。仮称を `confirmatory-time` とする。既存固定work評価の要件を緩和して共有せず、新しい推定対象と証拠の意味を明示する。
+
+### 比較 estimand と予算
+
+推定対象は、事前に固定したheld-out有限母集団の50序盤ペアで、同一の外部応答期限および登録済みの実機運用条件の下で観測されるMT対Fの平均勝点率・平均石差とする。これは同一nodes、同一CPU時間、同一探索量の比較ではなく、凍結Fと時間優先MTを実運用の時間制約で比較する試験である。
+
+- 起動5秒、通常応答1秒、外部genmove 10秒、MT目標7秒を維持する。
+- MT内部設定はA2と同じ6.5秒上限とし、Fは凍結ZIP内の固定設定をそのまま用いる。
+- Fが先に応答する場合、残り時間を探索へ追加割当しない。
+- budget policyには、候補の時間上限と凍結baselineの予算免除をhash結合して検証する専用policyを追加する。Fの免除はF ZIP/manifest hashに限定し、他のbaselineへ一般化しない。
+- 外部期限、内部予算trace、実応答間隔、budget clock、全source/hashの照合を引き続き必須verifiedとする。Fの取得不能な内部nodes/depthは取得不能と記録し、推定・補完しない。
+
+### 決定性と統計推論
+
+時間優先探索では、同一局面でもOSスケジューリング等により期限までに完了する深度や着手が変わり得る。従って固定work版の「両候補 deterministic=true」をそのまま要求したり、決定性を確認したことにしたりしない。時間モードでは、反復probeを実施し、その一致・不一致・取得不能を状態付きで保存する。非決定性を理由に取得をinvalidにせず、実行の乱数seed、時計、電源・負荷、順序を記録する。
+
+ただし、現行 §8 のHoeffding–Serfling有限母集団boundは、各caseの得点が固定値である推定対象を想定する。時間探索の実行揺らぎを含む運用期待値へ、この区間をそのまま流用できる根拠は現行契約にない。現行契約自身もbootstrapと非決定AIの反復分布推定を未設計事項としている。よって改定では次を必須にする。
+
+1. 新モードの確率的推定対象（序盤母集団の標本化と実行揺らぎの両方）を定義する。
+2. 推定量・信頼区間のcoverage根拠と前提を定める。50ペア各1回の二局先後交換だけで実行揺らぎを推定可能かを検証し、不十分なら必要反復または環境randomizationを規定する。
+3. 20,000回ペア単位bootstrapを利用する場合は、正式区間として妥当かを独立検証し、現行Hoeffding–Serfling区間との適用範囲を区別する。事前登録の勝点率55%以上、平均石差正、区間下限条件は維持できるが、統計手続きの契約承認前に正式基準として使わない。
+4. CPU Probe P0の1.20超過は補助診断のみとし、単独で資格失格・停止・再試行にしない。電源状態変化、standby等は既存の客観的証拠・停止・再試行契約で判定する。
+
+この統計設計が承認・実装されるまでは、提案された95% pair-bootstrap下限を正式資格証明と扱わない。CIを確定できない実験結果は記述的または推定未確定として扱う。
+
+### Source schema と資格判定
+
+raw evidenceのsource schema 5を再利用できるかは、上記の実行揺らぎ・新budget policy・baseline exemptionを完全かつ検証可能に表せるかを調査して決める。schema 5の意味を暗黙に変えない。必要な場合はschemaを新設し、旧schemaの読取・旧資格結果を保持する。confirmatory-timeの正式資格は、少なくとも以下の独立verifiedをANDで要求する。
+
+- 固定母集団、D4重複監査、seed、抽出、全50ペアcoverage
+- gameplay、棋譜再生、独立referee、プロトコル、安全性
+- MT内部時間上限、F凍結baseline hash、共有外部期限、時計・時間計測
+- source/schema整合、各game/pairの生証拠と再構築可能性
+- 事前に承認された統計方式とその前提
+- 電源・standby・停止・retryの登録条件、最初の適格attemptの採用
+
+資格判定、数値基準、区間、研究上の採用判断を別々に報告する。A/A2、校正、Smoke、開発局面の成績は100局へ合算しない。
+
+## 実装・検証対象
+
+契約改定を承認する場合の変更候補は次のとおり。実装時には依存先・モデル・schema・quality gateへの影響を追い、固定workの既存挙動と過去sourceの資格を回帰確認する。
+
+- `docs/harness_contracts.md`：既存fixed-work modeを保ち、新mode、estimand、evidence、statistics、qualificationを追記。
+- `harness/evaluate.py` / `harness/search_budget.py`：新profile/policyの事前条件と時間証拠を追加。固定work条件は維持。
+- `harness/contracts.py`：schema/budget/timing/seed/source consistencyのfresh verificationを追加。自己申告の資格を信用しない。
+- `harness/analysis.py` / `harness/statistics.py`：新推定対象の資格と区間を追加。新modeの不確定性を旧資格へ昇格させない。
+- `tools/submission_candidate_a.py`または新しいCandidate-B orchestration：現行runnerはdescriptive設定とP0>1.20失格/retryを持つため、そのまま正式runnerとして再利用できない。共有取得/evaluate/referee/evidence機構を再利用し、50ペアのattempt管理、最大1回の客観的retry、checkpoint/resume、最初の適格attempt採用を整合させる。
+- 型定義、契約fixture、AST/model checks、Quick/Standard分類、source verifier回帰、品質のFull。
+
+必要な制御異常試験は、P0のみ超過、電源変化、low battery、standby、正常終局後の客観的環境異常、retry上限、AI fault、pause/resume、rawからの再構築を含む。正式50ペアとは別の2局smokeを最後に行う。
+
+## 候補資産・過去判定の固定点
+
+- FはPhase 10-B frozen ZIP SHA-256 `5f7ab8381d5782149bb2a38e94c10043cc8f7336f00f134c46813b8ca4146196`。
+- MTはCandidate-A2の `20261213-01` 登録資産。W0=`(100, 32, 5, -6, 25, -35, -12, 0)`。A2登録profileの内部時間上限は6.5秒、目標7秒、外部genmove 10秒。
+- Candidate-AおよびA2の不通過判定・原証拠は変更しない。独立Candidate-BはA2からの昇格でなく、新規研究とする。
+- 序盤母集団とseedは本提案の承認、contract implementation、全重複監査後に、正式登録の直前に新規固定する。現時点で50ペアを確定・登録したとは扱わない。
+- Candidate-A2の24局純対局3,153.26秒の線形換算は100局で約3.65時間。停止・retry・準備を含む計画値は約4〜5時間、全50ペアでretryした場合は対局分だけ約7時間18分。これは所要時間の見積りであり上限保証ではない。
+
+## 承認後の段階
+
+1. 本契約改定案と統計設計をレビューする。
+2. 承認範囲を固定し、契約・schema・コード・テスト・設計資料を更新する。
+3. 品質契約を実行し、旧fixed-work契約と過去資格を維持することを検証する。
+4. Candidate-B専用runner、異常注入、別序盤2局Smoke、pause/resume/analyze/qualification CLIを検証する。
+5. その後に限り、新規母集団・全seed・source/config hash・採用条件・retryを登録し、再現可能なPowerShell手順を提示する。
+6. 本番100局は今回開始しない。利用者が別途ローカルから実行する。
+
+現時点で未解決なのは、confirmatory-timeの正式な統計推定対象と区間、schema 5の再利用可能性、固定work評価との厳密な境界、および上記変更を適用する承認である。
