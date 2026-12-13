@@ -7,6 +7,8 @@ from datetime import UTC, datetime, timedelta
 import json
 from pathlib import Path
 
+import pytest
+
 from tools import submission_candidate_a as candidate
 from tools.manual_b_backend import read
 from tools.submission_candidate_a_report import _conditions, select_candidate
@@ -156,9 +158,61 @@ def test_pair_resolution_keeps_invalid_attempts_unselected_until_final(tmp_path:
     assert study._sealed({'key': '01-s1'}, verify=False) is None
     state = candidate.read(pair / 'pair_resolution.json')
     state['status'] = 'eligible_final'
+    state['attempts'][0]['status'] = 'eligible'
     state['selected_attempt'] = 'attempt-a'
     candidate.replace_json(pair / 'pair_resolution.json', state)
     assert study._sealed({'key': '01-s1'}, verify=False) == {'attempt': 'attempt-a'}
+
+
+def test_pair_resolution_rejects_selection_of_environment_ineligible_attempt(tmp_path: Path):
+    study = object.__new__(candidate.Study)
+    study.pairs = tmp_path
+    study.max_environment_retries = 1
+    pair = tmp_path / '01-s1'
+    attempt = pair / 'attempt-a'
+    attempt.mkdir(parents=True)
+    (attempt / 'complete.json').write_text('{}', encoding='utf-8')
+    candidate._write_pair_resolution(
+        pair,
+        pair_key='01-s1',
+        status='eligible_final',
+        retry_limit=1,
+        retry_count=0,
+        attempts=[{'attempt': 'attempt-a', 'status': 'environment_ineligible'}],
+        selected_attempt='attempt-a',
+        reason='cpu_ratio_exceeded_registered_limit',
+    )
+
+    with pytest.raises(ValueError, match='invalid selected attempt'):
+        study._sealed({'key': '01-s1'}, verify=False)
+
+
+def test_selected_attempt_is_rechecked_against_sealed_environment_facts(tmp_path: Path):
+    study = object.__new__(candidate.Study)
+    study.pairs = tmp_path
+    study.max_environment_retries = 1
+    pair = tmp_path / '01-s1'
+    attempt = pair / 'attempt-a'
+    attempt.mkdir(parents=True)
+    row = {'environment': {'blockers': ['cpu_unstable']}}
+    (attempt / 'result.json').write_text(json.dumps(row), encoding='utf-8')
+    candidate.replace_json(
+        attempt / 'complete.json', candidate.development_pairs._inventory(attempt)
+    )
+    candidate._write_pair_resolution(
+        pair,
+        pair_key='01-s1',
+        status='eligible_final',
+        retry_limit=1,
+        retry_count=0,
+        attempts=[{'attempt': 'attempt-a', 'status': 'eligible'}],
+        selected_attempt='attempt-a',
+        reason=None,
+    )
+    study._read_pair = lambda _attempt, _job: row
+
+    with pytest.raises(ValueError, match='environment-ineligible attempt was selected'):
+        study._sealed({'key': '01-s1'}, verify=True)
 
 
 def test_start_retries_a_completed_environment_invalid_pair_once(tmp_path: Path, monkeypatch):

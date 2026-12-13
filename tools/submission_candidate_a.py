@@ -397,6 +397,14 @@ class Study:
                 ):
                     raise ValueError(f'changed resolved attempt: {marker.parent}')
             selected = resolution.get('selected_attempt')
+            selected_entry = next(
+                (item for item in history if item.get('attempt') == selected), None
+            )
+            if resolution.get('status') == 'eligible_final':
+                if selected_entry is None or selected_entry.get('status') != 'eligible':
+                    raise ValueError(f'invalid selected attempt: {resolution_path}')
+            elif selected is not None:
+                raise ValueError(f'ineligible pair has a selected attempt: {resolution_path}')
             if selected is None:
                 return None
             if selected not in {item['attempt'] for item in history}:
@@ -412,7 +420,10 @@ class Study:
             return {'attempt': attempt.name}
         if read(marker) != development_pairs._inventory(attempt):
             raise ValueError(f'changed complete pair: {attempt}')
-        return self._read_pair(attempt, job)
+        row = self._read_pair(attempt, job)
+        if row.get('environment', {}).get('blockers'):
+            raise ValueError(f'environment-ineligible attempt was selected: {attempt}')
+        return row
 
     def _entry(self, attempt: Path, arm: str, role: str) -> tuple[Path, list[Path]]:
         """Fは直接起動し、研究構成はDepthの既存起動設定をそのまま使う。"""
@@ -618,7 +629,7 @@ class Study:
                                         'blockers': sealed['environment']['blockers'],
                                     }
                                 ],
-                                selected_attempt=sealed['attempt'],
+                                selected_attempt=None,
                                 reason=reason,
                             )
                             continue
@@ -794,7 +805,7 @@ class Study:
                             retry_limit=self.max_environment_retries,
                             retry_count=retry_count,
                             attempts=attempts_history,
-                            selected_attempt=(attempt.name if reason is None else None),
+                            selected_attempt=None,
                             reason=reason or 'environment_ineligible_without_confirmed_cause',
                         )
                         break
