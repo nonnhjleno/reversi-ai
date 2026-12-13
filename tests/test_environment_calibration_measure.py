@@ -79,3 +79,11 @@ def test_symmetric_ratio_is_order_independent() -> None:
     """CPU比は候補の順序に依存せず、1.20境界を含まない。"""
     assert calibration._sym_ratio(10.0, 12.0) == 1.2
     assert calibration._sym_ratio(12.0, 10.0) == 1.2
+
+
+def test_current_process_policy_is_readable_and_unmodified() -> None:
+    """Windowsの現在プロセス優先度とaffinityを変更せず読み取れる。"""
+    policy = calibration._process_policy()
+    assert policy['priority_class'] == 0x20
+    assert isinstance(policy['process_affinity_mask'], int)
+    assert policy['process_affinity_mask'] > 0

@@ -36,7 +36,7 @@ PowerLabel = Literal['AC', 'battery']
 FROZEN_CONFIG = ROOT / 'benchmark_sets/submission_candidate_a2/20261213-01.json'
 POSITIONS = ROOT / 'benchmark_sets/environment_calibration/20261213-01_calibration_positions.json'
 SMOKE_POSITIONS = ROOT / 'benchmark_sets/environment_calibration/20261213-01_smoke_positions.json'
-REGISTRATION = ROOT / 'benchmark_sets/environment_calibration/20261213-01_preregistration_v3.json'
+REGISTRATION = ROOT / 'benchmark_sets/environment_calibration/20261213-01_preregistration_v4.json'
 OUTPUT_ROOT = ROOT / 'evaluation_results/environment-calibration/20261213-01'
 PLAN_GUID = '7c5f52b1-78ba-4765-a0ce-6a9503e6e674'
 P0_REPEATS = 20
@@ -146,7 +146,10 @@ def _process_policy() -> dict[str, int | None]:
     kernel = ctypes.WinDLL('kernel32', use_last_error=True)
     kernel.GetCurrentProcess.restype = ctypes.c_void_p
     handle = kernel.GetCurrentProcess()
-    priority = kernel.GetPriorityClass(handle)
+    get_priority = kernel.GetPriorityClass
+    get_priority.argtypes = [ctypes.c_void_p]
+    get_priority.restype = ctypes.c_uint32
+    priority = get_priority(handle)
     process_mask, system_mask = ctypes.c_size_t(), ctypes.c_size_t()
     get_affinity = kernel.GetProcessAffinityMask
     get_affinity.argtypes = [

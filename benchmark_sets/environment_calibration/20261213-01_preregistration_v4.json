@@ -1,0 +1,1395 @@
+{
+  "format_version": 1,
+  "experiment_id": "20261213-01",
+  "status": "preregistered_before_measurement",
+  "registered_utc": "2026-12-13T14:52:54.590553+00:00",
+  "purpose": "P0-P3 CPU measurement validity and calibration; no game outcomes; no candidate selection or promotion",
+  "base_commit": "f6656df50d957f4c2ba3862dfda40d114c7ff66c",
+  "branch": "exp/environment-calibration",
+  "python": {
+    "version": "3.13.5",
+    "executable": "C:\\Users\\taaai\\AppData\\Local\\Programs\\Python\\Python313\\python.exe"
+  },
+  "machine_observation": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "cpu": "Intel Core Ultra 5 125H (prior verified report)",
+    "power": {
+      "read_ok": true,
+      "ac_line_status": 1,
+      "battery_flag": 9,
+      "battery_percent": 71,
+      "power_saver_flag": 0
+    },
+    "baseline_power_plan_guid": "7c5f52b1-78ba-4765-a0ce-6a9503e6e674",
+    "baseline_power_plan": "Reversi Measurement"
+  },
+  "environment_baseline": {
+    "scheduler": "Windows automatic",
+    "priority_class": "Normal (0x20)",
+    "cpu_affinity": "default/unmodified",
+    "power_plan_changes": "none",
+    "saver": "observe and stratify; do not change",
+    "battery_stop_percent": 20,
+    "sleep_hold": "reuse Environment.hold; process-scoped SetThreadExecutionState, released on context exit"
+  },
+  "source_hashes": {
+    "calibration_script": "6446f26d72190060702579f2351190172060091356c0eeeed68671e119c37846",
+    "p0_probe": "3c5fa666f16505ae361b0337e3286e347fcc6686d2c29ada72320691d2918979",
+    "p2_reference": "69c5b1a8d377b9bb6f1d50a184962115ca214d76d920fc97bb8877386e245f73",
+    "opening_generator": "762b57f90983ae7cb8a6a3a05f525f14119f696ae2bc86e9bab4f8f4b100eab6",
+    "candidate_registration": "26f567cc2958e3fc8aae4d5fe9ef799f98b081f526ba3287aeac59522a4296e7",
+    "calibration_positions": "415f9959f27d5a2449fdfa604ebfec58344be0c77d04ffcbbb33690e8d768e21",
+    "smoke_positions": "a8e11b0320347234384d201fd51a9dbe714566f404e098d9f3a05238584ef7e4",
+    "mt_entrypoint": "57d15b5d6cd341a6ae8fd5a5d3b9a02950278288592e1e7d277b42e068f6bb3a",
+    "mt_engine": "7183233c3f79557f0d83db9cadb1b19d340ca63308f9197a2d781f65b171b35f",
+    "mt_bitboard": "5aa2fefe8d633146a45f0109f2ef47deeb661932df2250263f5328171c239925",
+    "mt_manual_evaluation": "2d39ec7ea91fb03ea8f2a58d3d027ffe61d7d267c86e208b418896202a08494b",
+    "mt_timed_search": "50d33949dc902418b6010d0d0c2995efc75bb0d2b4e8fc879422149dd7c6cfb1",
+    "mt_search_trace": "6741d3f7d4e4af3c9c5313a911c26c00207ef0e0cb612a07f0ff0e2d2f8296c1",
+    "mt_response_config": "092b2c88fdc3c341c3bbb72e88eb8df853135c882a0f8e0f7bd4535ee28526ef",
+    "frozen_F_zip": "5f7ab8381d5782149bb2a38e94c10043cc8f7336f00f134c46813b8ca4146196",
+    "frozen_F/ai_engine.py": "7183233c3f79557f0d83db9cadb1b19d340ca63308f9197a2d781f65b171b35f",
+    "frozen_F/bitboard.py": "e5505dc6790a62dc39e1fb3fa4d4a62449566997589a10182e809289fb25377c",
+    "frozen_F/manual_evaluation.py": "6f32b75ef034ba85fdce82d8a1586c5c5ef8e7c3031d9390677792fafaa67f69",
+    "frozen_F/response_config.json": "092b2c88fdc3c341c3bbb72e88eb8df853135c882a0f8e0f7bd4535ee28526ef",
+    "frozen_F/reversi.py": "63a8355f0b9f779d62d6544eeca094324e4e33d545c113498cedb81cab76eb45",
+    "frozen_F/search_trace.py": "6741d3f7d4e4af3c9c5313a911c26c00207ef0e0cb612a07f0ff0e2d2f8296c1",
+    "frozen_F/submission_config.json": "850f5e8cf3f86c9bd555a9c45c5cfd0c66bb626f8b3191a70eb4290f487b8e7e",
+    "frozen_F/timed_search.py": "20db0ac120c7b2d8c20f67cecd5ab95ccf45d3de38d17c99ec451974a460ccae",
+    "calibration_tests": "820205261c0c95995dec7a3047cfe1a51a1cae10f944d9f18c9f820934793ca1"
+  },
+  "candidate_assets": {
+    "F_zip_sha256": "5f7ab8381d5782149bb2a38e94c10043cc8f7336f00f134c46813b8ca4146196",
+    "F_configuration": "frozen Phase 10-B candidate; unmodified",
+    "MT_profile": "manual-mobility; W0=[100,32,5,-6,25,-35,-12,0]; bitboard; time-priority iterative deepening; static ordering; TT=0; unmodified",
+    "R6": "not re-evaluated"
+  },
+  "opening_audit": {
+    "A1_A2_historical_cases": 2354,
+    "A1_A2_historical_orbits": 59183,
+    "A2_generated_population_size": 512,
+    "A2_audit_history_source_count": 417,
+    "history_sources_present_and_hash_matching": 126,
+    "history_sources_missing_from_current_workspace": 291,
+    "history_source_hash_mismatches": 0,
+    "benchmark_json_sources": [
+      {
+        "path": "benchmark_sets/manual_b/20261206-01.json",
+        "sha256": "5e7e4956b712de59c188588670f2ef6be4c418bd7a1b27a1886f2be30a67dedc"
+      },
+      {
+        "path": "benchmark_sets/phase0/development.json",
+        "sha256": "59dcc82a4365dfbad5403a834558fe66d8522c3e9d8d3a4cfaee7f388db34c13"
+      },
+      {
+        "path": "benchmark_sets/phase0/held_out.json",
+        "sha256": "79cdd51816643002b7e708d2714f1e987d4885b1d7fda2ff4c0da0c69163b0c4"
+      },
+      {
+        "path": "benchmark_sets/phase0/manifest.json",
+        "sha256": "914bde4a46c31f84edf93fe452d45ce2e24114b19c45d148d7529a4ae4d71b02"
+      },
+      {
+        "path": "benchmark_sets/submission_candidate_a/20261212-01.json",
+        "sha256": "a88d3c67c116102c04c6da3cc0dd68a9c8da840780a8245a01a91defe09f6968"
+      },
+      {
+        "path": "benchmark_sets/submission_candidate_a2/20261213-01.json",
+        "sha256": "26f567cc2958e3fc8aae4d5fe9ef799f98b081f526ba3287aeac59522a4296e7"
+      }
+    ],
+    "tracked_report_archives": [
+      {
+        "path": "docs/reports/20261211_manual_c/evidence/raw-01.tar.gz",
+        "sha256": "b038fc6beb2ac5e807d840193f4c1af47bc19b272fbffa428f253d93c057fade"
+      },
+      {
+        "path": "docs/reports/20261211_manual_c/evidence/raw-02.tar.gz",
+        "sha256": "070c07ca680d8123893172fcf17bab96ddc601970c326eaef51619d7d252d044"
+      },
+      {
+        "path": "docs/reports/20261211_manual_c/evidence/raw-03.tar.gz",
+        "sha256": "4761914830209afc99c645147c56aa0b77b3e45c9d469b8e3a71e2dbf0288961"
+      },
+      {
+        "path": "docs/reports/20261211_manual_c/evidence/raw-04.tar.gz",
+        "sha256": "361c3ba0f0abf1859f9bd0a9d232397bde4fd43b4a54887dedc709a247d03b29"
+      },
+      {
+        "path": "docs/reports/20261211_manual_c/evidence/raw-05.tar.gz",
+        "sha256": "bd48519398c422b911f063996846d0c9a8bf80ac86504e8ae8db95d9ca43e6f4"
+      },
+      {
+        "path": "docs/reports/20261211_manual_c/evidence/raw-06.tar.gz",
+        "sha256": "239e61bf6d81ddf01d0e025852bb2d0428d25e29cc50b84620db8e79dc64d1ff"
+      },
+      {
+        "path": "docs/reports/20261211_manual_c/evidence/raw-07.tar.gz",
+        "sha256": "28078bbd6a14293a2810dfa4fc7edcb0e69a2e5da139c743f34663d47197ad1a"
+      },
+      {
+        "path": "docs/reports/20261211_manual_c/evidence/raw-08.tar.gz",
+        "sha256": "7a73b6cf8b5d842db7c0c3f00b064493702451e1f8969af1bbe91e0d9835ac01"
+      },
+      {
+        "path": "docs/reports/20261211_manual_c/evidence/raw-09.tar.gz",
+        "sha256": "17d7f9a3502ad884b987b9b9cb917153e2ca53a37668dba224ed78cc2613898b"
+      },
+      {
+        "path": "docs/reports/20261211_manual_c/evidence/raw-10.tar.gz",
+        "sha256": "5646c1c0942f81723603f1c73f9f492e5d6c6e188162a657e13cdc9e6d175c0c"
+      },
+      {
+        "path": "docs/reports/20261211_manual_c/evidence/raw-11.tar.gz",
+        "sha256": "6f0dc7a9908361f008afbdaffb2fb36da7f90a6febc0035d6a309bad769d3c04"
+      },
+      {
+        "path": "docs/reports/20261213_submission_candidate_a2/submission_candidate_a2_preregistration_assets.tar.gz",
+        "sha256": "3f6bdf956abe17dfed710191d1f719aa8fe248982d732209457588a7d9a617ce"
+      },
+      {
+        "path": "docs/reports/20261213_submission_candidate_a2/submission_candidate_a2_production.tar.gz",
+        "sha256": "23a54623dd7e95512bd326e49b46e870a86def5951af966aab76408633696792"
+      },
+      {
+        "path": "docs/reports/20261213_submission_candidate_a2/submission_candidate_a2_smoke.tar.gz",
+        "sha256": "0880956d064323667bae35e40fb27c6d40babc58f4520b78d5f5b7cbc3e671c8"
+      },
+      {
+        "path": "docs/reports/20261213_submission_candidate_a2/submission_candidate_a2_smoke_preflight.tar.gz",
+        "sha256": "428455433ee1d6632664ae76da56d0913648946f631c454b175e967c17fb587d"
+      },
+      {
+        "path": "docs/reports/20261213_submission_candidate_a2/submission_candidate_a_original_evidence.tar.gz",
+        "sha256": "e135ba3226972312b16ca58c3e81387b413fbfe460c9b6715dff7bde6f17d3c5"
+      },
+      {
+        "path": "docs/reports/environment_reliability/20261213_runner_smoke_evidence.tar.gz",
+        "sha256": "c1d39970342a81a31365e834ced3ba76b30c0ab63112ae84416a088d425a0085"
+      },
+      {
+        "path": "docs/reports/environment_reliability/20261213_runner_smoke_resumed_evidence.tar.gz",
+        "sha256": "758437ec3854d3ca3d47302c30792f29f31537135d169367e68cfe11d5846052"
+      },
+      {
+        "path": "docs/reports/environment_reliability/environment_reliability_evidence.tar.gz",
+        "sha256": "3632044adbb835c10aef5fa4c73ff5b18c14e52d13d2bb9021dd1041faf530d4"
+      }
+    ],
+    "report_archive_json_members_scanned": 11980,
+    "unique_excluded_orbits_across_registered_and_archived_sources": 60194,
+    "new_position_d4_overlap_count": 0,
+    "calibration_positions_path": "benchmark_sets/environment_calibration/20261213-01_calibration_positions.json",
+    "calibration_positions_sha256": "415f9959f27d5a2449fdfa604ebfec58344be0c77d04ffcbbb33690e8d768e21",
+    "smoke_positions_path": "benchmark_sets/environment_calibration/20261213-01_smoke_positions.json",
+    "smoke_positions_sha256": "a8e11b0320347234384d201fd51a9dbe714566f404e098d9f3a05238584ef7e4",
+    "calibration_positions": [
+      {
+        "placements": 12,
+        "case_id": "23a5e1ae4f2f69672a0aaf53687ecc46510574c4bc84c3e4ec69b56c3c0e67ce",
+        "orbit_id": "fbbac7741d565c6294bb7d08d915d0596ec69ee8cb967c3ff00da4d4e39c6497",
+        "board": [
+          "EEEEEEEE",
+          "EEEEWEEE",
+          "EEEEWEEE",
+          "EWEBWWEE",
+          "EWBBWBEE",
+          "EBEWWBEE",
+          "BEEEEEEE",
+          "EEEEEEEE"
+        ],
+        "to_move": "B",
+        "moves": [
+          {
+            "color": "B",
+            "position": [
+              5,
+              4
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              3,
+              5
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              2,
+              4
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              1,
+              3
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              1,
+              4
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              5,
+              3
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              4,
+              2
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              1,
+              5
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              5,
+              5
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              4,
+              1
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              0,
+              6
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              4,
+              5
+            ]
+          }
+        ]
+      },
+      {
+        "placements": 20,
+        "case_id": "3855b35f9267ba397ce2a1d2c4419ac269a3c53f2f62836b44cd07d20449fa3e",
+        "orbit_id": "0324151fb4e95e6fbf9b47a3b3eea1ebebf9a164c19c6ee6a14443e558898d19",
+        "board": [
+          "EEEEEWEE",
+          "EEEEEWWE",
+          "EWWWWWEE",
+          "EWWBWBEE",
+          "EWWWBBBE",
+          "EEWEWBBB",
+          "EEEEEEEE",
+          "EEEEEEEE"
+        ],
+        "to_move": "B",
+        "moves": [
+          {
+            "color": "B",
+            "position": [
+              2,
+              3
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              4,
+              2
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              5,
+              1
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              2,
+              2
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              5,
+              4
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              4,
+              5
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              3,
+              2
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              6,
+              4
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              6,
+              5
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              5,
+              2
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              5,
+              3
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              1,
+              2
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              7,
+              5
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              6,
+              1
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              5,
+              5
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              5,
+              0
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              1,
+              3
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              1,
+              4
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              2,
+              4
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              2,
+              5
+            ]
+          }
+        ]
+      },
+      {
+        "placements": 28,
+        "case_id": "f3dd262cd19074b7d6f49ddd5108e9ee84e5cf9b42e24cd8c7619046c5d19a4a",
+        "orbit_id": "8a88c6775543e59d673fcbb6f7b1a0c48335f7249170b1f5ee4f9a140cb4402c",
+        "board": [
+          "EEEEWBEE",
+          "BWWWWBWW",
+          "EBEWWBEE",
+          "EBBBBBEE",
+          "WWWWWWBB",
+          "EEWEEEBE",
+          "EWEEEEBW",
+          "EEEEEEEE"
+        ],
+        "to_move": "B",
+        "moves": [
+          {
+            "color": "B",
+            "position": [
+              3,
+              2
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              4,
+              2
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              5,
+              4
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              2,
+              4
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              2,
+              3
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              6,
+              4
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              4,
+              1
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              5,
+              1
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              6,
+              5
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              5,
+              2
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              7,
+              4
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              3,
+              1
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              2,
+              5
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              1,
+              3
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              6,
+              1
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              7,
+              1
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              1,
+              2
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              1,
+              1
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              0,
+              1
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              7,
+              6
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              5,
+              0
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              1,
+              6
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              1,
+              4
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              2,
+              1
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              6,
+              6
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              0,
+              4
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              5,
+              3
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              4,
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "placements": 36,
+        "case_id": "5bb874bec0deaeedc18665a384156ddbb41390ff458a07e1407bdc1ce22426e7",
+        "orbit_id": "91c05f40548a0e07a124f6ce0b8d8b2d20844823f60ee5ec158de49d13636397",
+        "board": [
+          "EEEEEEEW",
+          "EEEWEWWE",
+          "EWWWWWEB",
+          "BBWBBWEB",
+          "EEEWBBWB",
+          "EEWEBWBB",
+          "BBBBBBWB",
+          "EEBEWWWW"
+        ],
+        "to_move": "B",
+        "moves": [
+          {
+            "color": "B",
+            "position": [
+              4,
+              5
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              5,
+              5
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              6,
+              5
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              6,
+              6
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              5,
+              4
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              5,
+              3
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              6,
+              4
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              4,
+              6
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              6,
+              7
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              2,
+              3
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              3,
+              6
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              2,
+              6
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              5,
+              2
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              7,
+              5
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              4,
+              2
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              5,
+              7
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              2,
+              5
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              5,
+              1
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              6,
+              1
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              5,
+              6
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              7,
+              6
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              7,
+              0
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              7,
+              4
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              1,
+              6
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              2,
+              7
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              7,
+              3
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              3,
+              2
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              3,
+              1
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              2,
+              2
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              1,
+              3
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              0,
+              3
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              1,
+              2
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              7,
+              2
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              4,
+              7
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              0,
+              6
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              7,
+              7
+            ]
+          }
+        ]
+      }
+    ],
+    "smoke_positions": [
+      {
+        "placements": 8,
+        "case_id": "248199bb5c664a98a223126807bf06f5d3cb689636884dfbd70cf1774aea0984",
+        "orbit_id": "0481cbd00bd1f10318d37dd364093dca19ac187f240ae7407df7a6e3a5d8711b",
+        "board": [
+          "EEEEEEEE",
+          "EEEEEEEE",
+          "EEEEEEEE",
+          "EEEWWWEE",
+          "EEBWWWEE",
+          "EEEWWWEE",
+          "EEEWBEEE",
+          "EEEEEEEE"
+        ],
+        "to_move": "B",
+        "moves": [
+          {
+            "color": "B",
+            "position": [
+              4,
+              5
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              3,
+              5
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              2,
+              4
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              5,
+              3
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              5,
+              4
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              5,
+              5
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              4,
+              6
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              3,
+              6
+            ]
+          }
+        ]
+      },
+      {
+        "placements": 32,
+        "case_id": "70a10f0c520a48b6acf890bf8c0ede154164421d3456753ff245f5891dba2c26",
+        "orbit_id": "5175e71562f80d6799e41a9168c01d7cf4aa57fecb370732588cc3688efc9c99",
+        "board": [
+          "BBBBBEEE",
+          "EEBBBEEE",
+          "WWBWBEBE",
+          "WEWBBBBB",
+          "WWWBBEEE",
+          "WWBWEEEE",
+          "EWWWWEEE",
+          "BEWEEEEE"
+        ],
+        "to_move": "B",
+        "moves": [
+          {
+            "color": "B",
+            "position": [
+              2,
+              3
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              2,
+              4
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              3,
+              5
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              2,
+              2
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              1,
+              2
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              5,
+              3
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              2,
+              5
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              1,
+              6
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              3,
+              2
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              2,
+              1
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              3,
+              0
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              4,
+              2
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              2,
+              6
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              1,
+              4
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              0,
+              7
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              1,
+              0
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              6,
+              2
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              0,
+              2
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              0,
+              4
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              6,
+              3
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              3,
+              1
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              2,
+              7
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              3,
+              6
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              0,
+              5
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              2,
+              0
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              1,
+              5
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              7,
+              3
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              4,
+              1
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              4,
+              0
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              0,
+              3
+            ]
+          },
+          {
+            "color": "B",
+            "position": [
+              0,
+              0
+            ]
+          },
+          {
+            "color": "W",
+            "position": [
+              4,
+              6
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "protocol": {
+    "duration_target_minutes": [
+      15,
+      30
+    ],
+    "no_long_games": true,
+    "power_conditions": [
+      "AC",
+      "battery only if measured charge >20%"
+    ],
+    "order_seed": 2026121319,
+    "randomized_schedule": "seeded order per power stratum; P0/P1/P2/P3 mixed; new process per P2 and P3 sample",
+    "P0": {
+      "source": "tools.experiment_environment._cpu_probe",
+      "operations_per_subsample": 90000,
+      "subsamples_per_run": 5,
+      "repeats": 20,
+      "clock": "perf_counter_ns wall time",
+      "summary_value": "median of 5 wall samples",
+      "warmups": 5
+    },
+    "P1": {
+      "operations": 2000000,
+      "operation": "same deterministic integer recurrence as P0",
+      "repeats": 20,
+      "clocks": [
+        "perf_counter_ns wall",
+        "process_time_ns CPU"
+      ],
+      "warmups": 5
+    },
+    "P2": {
+      "placements": [
+        12,
+        20,
+        28,
+        36
+      ],
+      "repeats_per_candidate_position": 3,
+      "candidates": [
+        "F",
+        "MT"
+      ],
+      "separate_process_per_sample": true,
+      "depth": 4,
+      "side": "registered position side-to-move",
+      "evaluation": "Manual Mobility W0",
+      "backend": "bitboard",
+      "ordering": "static",
+      "TT_capacity": 0,
+      "node_definition": "minimax-call-v1; each recursive search call including root and pass calls; TT disabled",
+      "record": [
+        "move",
+        "value",
+        "nodes",
+        "leaves",
+        "completed_depth",
+        "wall_ns",
+        "process_cpu_ns",
+        "NPS"
+      ]
+    },
+    "P3": {
+      "placements": [
+        12,
+        20,
+        28,
+        36
+      ],
+      "repeats_per_candidate_position": 4,
+      "candidates": [
+        "F",
+        "MT"
+      ],
+      "separate_protocol_process_per_sample": true,
+      "entrypoint": "direct CPython 3.13.5; python -B reversi.py",
+      "startup_timeout_s": 5,
+      "command_timeout_s": 1,
+      "external_genmove_timeout_s": 10,
+      "target_s": 7,
+      "internal_limit_s": 6.5,
+      "MT_environment": "REVERSI_RESEARCH_DEPTH=time; REVERSI_BOARD_BACKEND=bitboard; REVERSI_MANUAL_EVALUATION=manual-mobility; REVERSI_MOVE_ORDERING=static; all match the registered MT profile; REVERSI_DEPTH_METRICS adds diagnostics only",
+      "F_environment": "frozen configuration; no source/config change",
+      "record": [
+        "external_genmove_ns",
+        "child_process_CPU_time",
+        "move",
+        "startup_s",
+        "OS CPU load",
+        "MT depth/nodes/leaves if existing metrics work; F internals unavailable in frozen ZIP"
+      ]
+    },
+    "stress": {
+      "power_condition": "AC only",
+      "duration_s": 90,
+      "owned_cpu_worker_processes": 2,
+      "priority": "Normal",
+      "purpose": "short controlled contention sensitivity, not thermal equilibrium",
+      "cleanup": "terminate/wait only child PIDs launched by this run in finally"
+    },
+    "observations": [
+      "CPU Set classes",
+      "process affinity mask",
+      "process priority",
+      "power source",
+      "battery percent",
+      "power saver",
+      "active plan",
+      "system CPU load",
+      "per-process CPU deltas",
+      "standby events",
+      "CPU clocks/temperature/throttling only if a reliable source exists; otherwise unavailable"
+    ],
+    "checkpoint": "after each completed sample; preserve partial result on interruption"
+  },
+  "analysis": {
+    "statistics": [
+      "median",
+      "p95",
+      "min",
+      "max",
+      "population standard deviation",
+      "CV",
+      "symmetrical max/min CPU ratio >1.20 frequency"
+    ],
+    "CPU_ratio_definition": "within-stage, same metric/stratum, sample vs its group median; symmetric max/min; descriptive only, not A/A2 pair eligibility ratio",
+    "A_A2_results": "never used to choose probe or threshold",
+    "effectiveness_rule": "prefer the lowest-cost probe whose per-position latency ordering agrees with P3 (Spearman rho >=0.70 over at least 8 paired position-candidate points) and whose controlled-contention sensitivity is >=1.20 while idle false-alarm fraction is <=5%; otherwise use direct timed genmove observations and do not certify eligibility from a micro-probe",
+    "P2_consistency": "all candidate outputs must match move/value/nodes/depth for identical fixed-depth inputs; mismatch is reported and makes P2 unsuitable",
+    "AC_battery": "compare directly only if power-saver stratum and plan are compatible; otherwise report separately",
+    "threshold_decision": "do not alter the registered A2 1.20 rule; any contract change remains a proposal"
+  },
+  "criteria_locked_before_results": true,
+  "supersedes_registration_sha256": "fdad5e618ec05ac65dd95050805b7f42bede8c1c593675a17e4e2f36396aad4c",
+  "registration_revision": 4,
+  "registration_revision_note": {
+    "reason": "Preserves revisions 1 through 3, failed/corrected P3 smoke records, and the AC preflight failure record. The first AC launch stopped before P0 because GetPriorityClass lacked an explicit pointer argument type. Added the exact Windows API argument and return types plus a process-policy read regression test. No P0-P3 measurement has started and no measurement criteria changed.",
+    "failed_smoke_preserved": true,
+    "corrected_smoke_preserved": true,
+    "failed_preflight_preserved": true,
+    "candidate_source_or_configuration_changed": false,
+    "production_measurements_started_before_registration": false
+  },
+  "registration_sha256": "5764ee379720a32424bcdaf47943b3eb143f0b540e26004f405d1cefb86e0852"
+}
