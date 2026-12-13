@@ -76,3 +76,47 @@ def test_live_pair_lease_prevents_second_acquisition(tmp_path: Path):
         with pytest.raises((OSError, RuntimeError)):
             development_pairs.run_pairs(root, tasks, {}, _collect, _verify, workers=1, resume=True)
     assert len(list(root.glob('*/*/complete.json'))) == 1
+
+
+def test_completed_environment_ineligible_attempt_is_preserved_and_not_reused(tmp_path: Path):
+    calls = []
+
+    def collect(attempt: Path, case: str) -> str:
+        calls.append(attempt.name)
+        _collect(attempt, f'{case}-{len(calls)}')
+        return f'{case}-{len(calls)}'
+
+    def verify(attempt: Path, _case: str) -> str:
+        return (attempt / 'raw.txt').read_text(encoding='utf-8')
+
+    root = tmp_path / 'pairs'
+    root.mkdir()
+    assert (
+        development_pairs._pair(
+            ('01-ridge', 'case'),
+            root=root,
+            collect=collect,
+            verify=verify,
+            environment=None,
+            workers=1,
+        )
+        == 'case-1'
+    )
+    first = next(root.glob('01-ridge/*/complete.json')).parent
+    original = first.joinpath('raw.txt').read_bytes()
+
+    assert (
+        development_pairs._pair(
+            ('01-ridge', 'case'),
+            root=root,
+            collect=collect,
+            verify=verify,
+            environment=None,
+            workers=1,
+            reuse_completed=lambda _attempt, result: result == 'case-2',
+        )
+        == 'case-2'
+    )
+
+    assert first.joinpath('raw.txt').read_bytes() == original
+    assert len(list(root.glob('01-ridge/*/complete.json'))) == 2

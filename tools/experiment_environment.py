@@ -162,6 +162,116 @@ def _memory() -> dict[str, int] | None:
     return {'total_bytes': data[1], 'available_bytes': data[2]}
 
 
+def _process_cpu_snapshot() -> dict[str, object]:
+    """PID・名前・累積CPU時間だけを読み、コマンドラインは取得しない。"""
+    if _KERNEL is None:
+        return {'status': 'unsupported', 'processes': []}
+    try:
+        psapi = ctypes.WinDLL('psapi', use_last_error=True)
+        enum_processes = psapi.EnumProcesses
+        enum_processes.argtypes = [
+            ctypes.POINTER(wintypes.DWORD),
+            wintypes.DWORD,
+            ctypes.POINTER(wintypes.DWORD),
+        ]
+        enum_processes.restype = wintypes.BOOL
+        capacity = 1024
+        while True:
+            pids = (wintypes.DWORD * capacity)()
+            needed = wintypes.DWORD()
+            if not enum_processes(pids, ctypes.sizeof(pids), ctypes.byref(needed)):
+                raise ctypes.WinError(ctypes.get_last_error())
+            if needed.value < ctypes.sizeof(pids):
+                break
+            capacity *= 2
+            if capacity > 32768:
+                raise ValueError('process_list_exceeds_limit')
+
+        class _FileTimes(ctypes.Structure):
+            _fields_ = [
+                ('creation', wintypes.FILETIME),
+                ('exit', wintypes.FILETIME),
+                ('kernel', wintypes.FILETIME),
+                ('user', wintypes.FILETIME),
+            ]
+
+        _KERNEL.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+        _KERNEL.OpenProcess.restype = ctypes.c_void_p
+        _KERNEL.GetProcessTimes.argtypes = [
+            ctypes.c_void_p,
+            ctypes.POINTER(wintypes.FILETIME),
+            ctypes.POINTER(wintypes.FILETIME),
+            ctypes.POINTER(wintypes.FILETIME),
+            ctypes.POINTER(wintypes.FILETIME),
+        ]
+        _KERNEL.GetProcessTimes.restype = wintypes.BOOL
+        _KERNEL.QueryFullProcessImageNameW.argtypes = [
+            ctypes.c_void_p,
+            wintypes.DWORD,
+            wintypes.LPWSTR,
+            ctypes.POINTER(wintypes.DWORD),
+        ]
+        _KERNEL.QueryFullProcessImageNameW.restype = wintypes.BOOL
+        _KERNEL.GetPriorityClass.argtypes = [ctypes.c_void_p]
+        _KERNEL.GetPriorityClass.restype = wintypes.DWORD
+        _KERNEL.CloseHandle.argtypes = [ctypes.c_void_p]
+        _KERNEL.CloseHandle.restype = wintypes.BOOL
+
+        def _ticks(value: wintypes.FILETIME) -> int:
+            return (value.dwHighDateTime << 32) | value.dwLowDateTime
+
+        processes: list[dict[str, object]] = []
+        inaccessible = 0
+        for pid in pids[: needed.value // ctypes.sizeof(wintypes.DWORD)]:
+            handle = _KERNEL.OpenProcess(0x1000, False, pid)
+            if not handle:
+                inaccessible += 1
+                continue
+            try:
+                created = wintypes.FILETIME()
+                exited = wintypes.FILETIME()
+                kernel_time = wintypes.FILETIME()
+                user_time = wintypes.FILETIME()
+                if not _KERNEL.GetProcessTimes(
+                    handle,
+                    ctypes.byref(created),
+                    ctypes.byref(exited),
+                    ctypes.byref(kernel_time),
+                    ctypes.byref(user_time),
+                ):
+                    inaccessible += 1
+                    continue
+                path = ctypes.create_unicode_buffer(1024)
+                length = wintypes.DWORD(len(path))
+                name = None
+                if _KERNEL.QueryFullProcessImageNameW(handle, 0, path, ctypes.byref(length)):
+                    name = path.value.rsplit('\\', 1)[-1]
+                processes.append(
+                    {
+                        'pid': int(pid),
+                        'name': name,
+                        'cpu_time_s': (_ticks(kernel_time) + _ticks(user_time)) / 10_000_000,
+                        'priority_class': int(_KERNEL.GetPriorityClass(handle)) or None,
+                    }
+                )
+            finally:
+                _KERNEL.CloseHandle(handle)
+
+        def _cpu_time_seconds(item: dict[str, object]) -> float:
+            value = item.get('cpu_time_s')
+            return float(value) if isinstance(value, (int, float)) else 0.0
+
+        processes.sort(key=_cpu_time_seconds, reverse=True)
+        return {
+            'status': 'ok',
+            'process_count': len(processes),
+            'inaccessible_process_count': inaccessible,
+            'processes': processes,
+        }
+    except (OSError, ValueError) as error:
+        return {'status': 'failed', 'processes': [], 'error': str(error)}
+
+
 def _system(argv: tuple[str, ...]) -> dict[str, object]:
     """環境観測コマンドと応答を保存する。失敗時も待ち続けない。"""
     try:
@@ -232,6 +342,7 @@ class _Sample(TypedDict):
     cpu_median_ns: float
     idle_ticks: tuple[int, int] | None
     memory: dict[str, int] | None
+    process_cpu: dict[str, object]
     events: list[_StandbyEvent] | None
     event_error: dict[str, object] | None
 
@@ -249,6 +360,7 @@ def _sample() -> _Sample:
         'cpu_median_ns': float(statistics.median(samples)),
         'idle_ticks': _idle_ticks(),
         'memory': _memory(),
+        'process_cpu': _process_cpu_snapshot(),
         'events': events,
         'event_error': error,
     }

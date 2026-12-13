@@ -59,8 +59,13 @@ def _pair[T, R](
     verify: Callable[[Path, T], R],
     environment: PowerPolicy | None,
     workers: int,
+    reuse_completed: Callable[[Path, R], bool] | None = None,
 ) -> R:
-    """未完や破損した試行を保全し、再利用できる試行の有無を確認する。"""
+    """未完や破損した試行を保全し、再利用できる試行の有無を確認する。
+
+    完了試行を検証した後、必要な場合は呼び出し元の事前登録済み条件で
+    再利用可否を判定する。不適格な完了試行もそのまま保存する。
+    """
     key, task = item
     pair = root / key
     pair.mkdir(exist_ok=True)
@@ -72,7 +77,9 @@ def _pair[T, R](
             try:
                 if json.loads(marker.read_bytes()) != _inventory(attempt):
                     raise ValueError('pair_artifact_mismatch')
-                reusable.append(verify(attempt, task))
+                result = verify(attempt, task)
+                if reuse_completed is None or reuse_completed(attempt, result):
+                    reusable.append(result)
             except (OSError, ValueError) as error:
                 rejected[attempt.name] = str(error)
         if len(reusable) > 1:

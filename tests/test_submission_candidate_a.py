@@ -100,6 +100,136 @@ def test_confirmed_standby_retry_requires_a_new_event_inside_pair_window():
     assert candidate._standby_during(before, None, started, ended) == []
 
 
+def test_completed_cpu_blocker_is_retryable_only_without_ai_failure():
+    row = {
+        'faults': [],
+        'over7': 0,
+        'environment': {'blockers': ['cpu_unstable'], 'cpu_ratio': 1.21},
+    }
+    assert candidate._confirmed_environment_retry_reason(row) == (
+        'cpu_ratio_exceeded_registered_limit'
+    )
+    assert (
+        candidate._confirmed_environment_retry_reason({**row, 'faults': ['genmove_timeout']})
+        is None
+    )
+    assert candidate._confirmed_environment_retry_reason({**row, 'over7': 1}) is None
+
+
+def test_power_change_retry_requires_known_distinct_pair_states():
+    ac = {'source': 'ac', 'power_saver': False}
+    battery = {'source': 'battery', 'power_saver': False}
+    row = {
+        'faults': [],
+        'over7': 0,
+        'environment': {
+            'blockers': ['mixed_or_unknown_power'],
+            'before': {'power': ac},
+            'observations': [],
+            'after': {'power': battery},
+        },
+    }
+    assert candidate._confirmed_environment_retry_reason(row) == ('power_state_changed_during_pair')
+    row['environment']['after']['power'] = {'source': 'unknown', 'power_saver': False}
+    assert candidate._confirmed_environment_retry_reason(row) is None
+
+
+def test_pair_resolution_keeps_invalid_attempts_unselected_until_final(tmp_path: Path):
+    study = object.__new__(candidate.Study)
+    study.pairs = tmp_path
+    study.max_environment_retries = 1
+    pair = tmp_path / '01-s1'
+    attempt = pair / 'attempt-a'
+    attempt.mkdir(parents=True)
+    (attempt / 'complete.json').write_text('{}', encoding='utf-8')
+    candidate._write_pair_resolution(
+        pair,
+        pair_key='01-s1',
+        status='retry_pending',
+        retry_limit=1,
+        retry_count=1,
+        attempts=[{'attempt': 'attempt-a', 'status': 'environment_ineligible_retrying'}],
+        selected_attempt=None,
+        reason='cpu_ratio_exceeded_registered_limit',
+    )
+
+    assert study._sealed({'key': '01-s1'}, verify=False) is None
+    state = candidate.read(pair / 'pair_resolution.json')
+    state['status'] = 'eligible_final'
+    state['selected_attempt'] = 'attempt-a'
+    candidate.replace_json(pair / 'pair_resolution.json', state)
+    assert study._sealed({'key': '01-s1'}, verify=False) == {'attempt': 'attempt-a'}
+
+
+def test_start_retries_a_completed_environment_invalid_pair_once(tmp_path: Path, monkeypatch):
+    class Guard:
+        def __init__(self, root, *_args, **_kwargs):
+            self.root = root
+            (root / 'environment').mkdir(parents=True, exist_ok=True)
+
+        def hold(self):
+            from contextlib import nullcontext
+
+            return nullcontext()
+
+        def boundary(self, *_args, **_kwargs):
+            return 0.0
+
+    monkeypatch.setattr(candidate.environment, 'Environment', Guard)
+    study = object.__new__(candidate.Study)
+    study.registration = tmp_path / 'registration.json'
+    study.output = tmp_path / 'campaign'
+    study.pairs = study.output / 'p'
+    study.stop = study.output / 'stop-request.json'
+    study.mode = 'production'
+    study.max_environment_retries = 1
+    study.jobs = {'01-s1': {'key': '01-s1'}}
+    study._prepare = lambda: None
+
+    pair = study.pairs / '01-s1'
+    original = pair / 'attempt-original'
+    original.mkdir(parents=True)
+    invalid_row = {
+        'attempt': original.name,
+        'faults': [],
+        'over7': 0,
+        'environment': {'blockers': ['cpu_unstable'], 'cpu_ratio': 1.3},
+    }
+    (original / 'result.json').write_text(json.dumps(invalid_row), encoding='utf-8')
+    candidate.replace_json(
+        original / 'complete.json', candidate.development_pairs._inventory(original)
+    )
+    attempts = []
+
+    def read_pair(attempt: Path, _job):
+        return json.loads((attempt / 'result.json').read_text(encoding='utf-8'))
+
+    def collect(attempt: Path, _job):
+        row = {
+            'attempt': attempt.name,
+            'faults': [],
+            'over7': 0,
+            'environment': {'blockers': [], 'cpu_ratio': 1.05},
+        }
+        (attempt / 'result.json').write_text(json.dumps(row), encoding='utf-8')
+        attempts.append(attempt.name)
+        return row
+
+    study._read_pair = read_pair
+    study._collect = collect
+    study._sealed = lambda _job, verify: invalid_row
+
+    study._start(resume=False)
+
+    assert len(attempts) == 1
+    resolution = candidate.read(pair / 'pair_resolution.json')
+    assert resolution['status'] == 'eligible_final'
+    assert resolution['retry_count'] == 1
+    assert [item['attempt'] for item in resolution['attempts']] == ['attempt-original', attempts[0]]
+    assert resolution['selected_attempt'] == attempts[0]
+    assert (original / 'complete.json').is_file()
+
+
 def test_only_genmove_timeout_with_confirmed_standby_can_be_retried():
     standby = [{'id': 506, 'record': 11, 'utc': '2026-12-13T00:00:20+00:00'}]
     timeout = {

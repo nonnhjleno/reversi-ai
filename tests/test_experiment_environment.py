@@ -56,6 +56,24 @@ def test_configurable_threshold():
             env.PowerPolicy(value)
 
 
+def test_environment_sample_keeps_process_cpu_snapshot(monkeypatch):
+    power = env._decode_power(1, 1, 75, 0)
+    processes = {
+        'status': 'ok',
+        'processes': [{'pid': 42, 'name': 'python.exe', 'cpu_time_s': 1.25}],
+    }
+    monkeypatch.setattr(env, '_sleep_events', lambda: ([], None))
+    monkeypatch.setattr(env, 'read_power', lambda: power)
+    monkeypatch.setattr(env, '_cpu_probe', lambda: [10, 11, 12, 13, 14])
+    monkeypatch.setattr(env, '_idle_ticks', lambda: (10, 20))
+    monkeypatch.setattr(env, '_memory', lambda: None)
+    monkeypatch.setattr(env, '_process_cpu_snapshot', lambda: processes)
+
+    sample = env._sample()
+
+    assert sample['process_cpu'] is processes
+
+
 def test_power_hold_is_process_scoped_and_released_after_exception(tmp_path, monkeypatch):
     calls = []
     kernel = SimpleNamespace(

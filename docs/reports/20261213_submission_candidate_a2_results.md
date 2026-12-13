@@ -46,6 +46,6 @@ Candidate-B進出条件のうち、棋力数値（勝ち点率55%以上、平均
 
 環境監視・スリープ対策とrunnerの修正後、Full品質ゲート全11工程PASS、pytest 2,225成功・0失敗、独立smoke 1成功。A2 Smokeは別途2局完了。実施前の序盤重複監査では、登録済み過去case/D4軌道、本番・Smoke用A1序盤との重複0件。対象集合は事前固定した。
 
-本番rawは198ファイル、29,572,707 bytes。圧縮証拠 [production archive](submission_candidate_a2/submission_candidate_a2_production.tar.gz) SHA-256 `23a54623dd7e95512bd326e49b46e870a86def5951af966aab76408633696792`。全198 memberのサイズとSHA-256を [inventory](submission_candidate_a2/submission_candidate_a2_production_inventory.json) と突合し、圧縮物から読み出したbytesも全件検証した。分析JSON SHA-256 `298c00aeb9ca60a1c32a50a5a89c20b3affcc105aff3c51c7220933685ce2116`。作業campaignの原本は `evaluation_results/submission-a/20261213-01/p/` に残す。
+本番rawは198ファイル、29,572,707 bytes。圧縮証拠 [production archive](20261213_submission_candidate_a2/submission_candidate_a2_production.tar.gz) SHA-256 `23a54623dd7e95512bd326e49b46e870a86def5951af966aab76408633696792`。全198 memberのサイズとSHA-256を [inventory](20261213_submission_candidate_a2/submission_candidate_a2_production_inventory.json) と突合し、圧縮物から読み出したbytesも全件検証した。分析JSON SHA-256 `298c00aeb9ca60a1c32a50a5a89c20b3affcc105aff3c51c7220933685ce2116`。作業campaignの原本は `evaluation_results/submission-a/20261213-01/p/` に残す。
 
 この結果報告は品質ゲートPASSを強さや正式資格と取り違えず、A2の環境不成立を明示する。MTを採用せず、Fと提出用ブランチは変更していない。

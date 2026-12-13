@@ -103,7 +103,7 @@ flowchart TD
 
 ### 研究ランナーの環境監視
 
-研究ランナーは `tools.experiment_environment` の電源・CPU・スタンバイ観測を使う。ランナーが明示して渡した場合、`tools.development_pairs` はワーカーごとに新規試行を監視し、`evaluate` は開局と着手の境界で監視側へ制御を返す。安全停止は既存の対局中断経路で子プロセスを回収し、取得済みの記録を保存する。再開は従来の完了マーカーを確認し、欠けたペアから行う。[研究ランナーの環境条件](harness_contracts.md#研究ランナーの環境条件)
+研究ランナーは `tools.experiment_environment` の電源・CPU・スタンバイ観測を使う。ランナーが明示して渡した場合、`tools.development_pairs` はワーカーごとに新規試行を監視し、`evaluate` は開局と着手の境界で監視側へ制御を返す。安全停止は既存の対局中断経路で子プロセスを回収し、取得済みの記録を保存する。attemptの完了・原証拠封印、環境適格性、採点資格、再試行状態、ペアの最終確定は別々に扱う。環境不適格attemptの証拠は変更せず、ペア直下の `pair_resolution.json` で再試行理由・回数・選択attemptを記録する。再開時は台帳と各attemptを検証し、最初の環境適格attemptだけを選ぶ。既存の実験結果を自動で再選択しない。[研究ランナーの環境条件](harness_contracts.md#研究ランナーの環境条件)
 
 ~~~mermaid
 flowchart LR
@@ -113,7 +113,8 @@ flowchart LR
     Guard -->|開局・着手前の確認| Game["evaluate.play_game"]
     Game -->|安全停止・回収| Partial["既存の部分checkpoint"]
     Guard -->|電源・CPU・スタンバイ| Log["environmentの観測と試行内の証拠"]
-    Pair -->|完了ペアのみ| Receipt["完了マーカー"]
+    Pair -->|attempt原証拠を封印| Receipt["complete.json"]
+    Pair -->|環境・採点・再試行・確定状態| Resolution["pair_resolution.json"]
 ~~~
 
 ### 固定深度の開発用ペア取得

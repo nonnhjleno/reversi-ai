@@ -139,6 +139,87 @@ def _existing_attempts(pair: Path) -> list[Path]:
     return [path for path in pair.iterdir() if path.is_dir()] if pair.exists() else []
 
 
+def _confirmed_environment_retry_reason(row: Raw) -> str | None:
+    """正常なAI結果を保ち、観測できた環境異常だけを再試行対象にする。"""
+
+    def _known_event_id(sample: object) -> int | None:
+        if not isinstance(sample, dict):
+            return None
+        events = sample.get('events')
+        if not isinstance(events, list):
+            return None
+        records: list[int] = []
+        for event in events:
+            if isinstance(event, dict):
+                record = event.get('record')
+                if type(record) is int:
+                    records.append(record)
+        return max(records, default=0)
+
+    def _known_power_stratum(value: object) -> str | None:
+        if not isinstance(value, dict):
+            return None
+        source = value.get('source')
+        saver = value.get('power_saver')
+        if source not in {'ac', 'battery', 'no_battery'} or not isinstance(saver, bool):
+            return None
+        return f'{source}:saver_{"on" if saver else "off"}'
+
+    facts = row.get('environment')
+    if not isinstance(facts, dict) or row.get('faults') or row.get('over7'):
+        return None
+    blockers = set(facts.get('blockers', []))
+    if 'cpu_unstable' in blockers:
+        ratio = facts.get('cpu_ratio')
+        if isinstance(ratio, (int, float)) and ratio > environment.CPU_RATIO:
+            return 'cpu_ratio_exceeded_registered_limit'
+    if 'standby_event' in blockers:
+        before_id = _known_event_id(facts.get('before'))
+        after_id = _known_event_id(facts.get('after'))
+        if before_id is not None and after_id is not None and before_id != after_id:
+            return 'standby_event_during_pair'
+    if 'mixed_or_unknown_power' in blockers:
+        points = facts.get('observations')
+        observations = points if isinstance(points, list) else []
+        samples = [facts.get('before'), *observations, facts.get('after')]
+        powers = [sample.get('power') if isinstance(sample, dict) else None for sample in samples]
+        strata = [_known_power_stratum(power) for power in powers]
+        if len(strata) == len(powers) and None not in strata and len(set(strata)) > 1:
+            return 'power_state_changed_during_pair'
+    return None
+
+
+def _write_pair_resolution(
+    pair: Path,
+    *,
+    pair_key: str,
+    status: str,
+    retry_limit: int,
+    retry_count: int,
+    attempts: list[Raw],
+    selected_attempt: str | None,
+    reason: str | None,
+) -> None:
+    """attempt原証拠の外側に、再開可能なペア判定を原子的に保存する。"""
+    for item in attempts:
+        attempt = pair / str(item['attempt'])
+        marker = attempt / 'complete.json'
+        item['complete_marker_sha256'] = sha(marker)
+    replace_json(
+        pair / 'pair_resolution.json',
+        {
+            'format_version': 1,
+            'pair': pair_key,
+            'status': status,
+            'retry_limit': retry_limit,
+            'retry_count': retry_count,
+            'attempts': attempts,
+            'selected_attempt': selected_attempt,
+            'reason': reason,
+        },
+    )
+
+
 class Study:
     """実験条件・凍結資産・保存先をシリーズ全体で固定する。"""
 
@@ -293,7 +374,37 @@ class Study:
         markers = sorted(pair.glob('*/complete.json'))
         if not markers:
             return None
-        if len(markers) != 1:
+        resolution_path = pair / 'pair_resolution.json'
+        if resolution_path.is_file():
+            resolution = read(resolution_path)
+            if (
+                resolution.get('format_version') != 1
+                or resolution.get('pair') != job['key']
+                or resolution.get('retry_limit') != self.max_environment_retries
+            ):
+                raise ValueError(f'invalid pair resolution: {resolution_path}')
+            history = resolution.get('attempts')
+            if not isinstance(history, list):
+                raise ValueError(f'invalid pair attempt history: {resolution_path}')
+            for item in history:
+                if not isinstance(item, dict) or not isinstance(item.get('attempt'), str):
+                    raise ValueError(f'invalid pair attempt entry: {resolution_path}')
+                marker = pair / item['attempt'] / 'complete.json'
+                if (
+                    not marker.is_file()
+                    or sha(marker) != item.get('complete_marker_sha256')
+                    or read(marker) != development_pairs._inventory(marker.parent)
+                ):
+                    raise ValueError(f'changed resolved attempt: {marker.parent}')
+            selected = resolution.get('selected_attempt')
+            if selected is None:
+                return None
+            if selected not in {item['attempt'] for item in history}:
+                raise ValueError(f'selected attempt is absent from history: {pair}')
+            markers = [marker for marker in markers if marker.parent.name == selected]
+            if len(markers) != 1:
+                raise ValueError(f'resolved attempt is missing or ambiguous: {pair}')
+        elif len(markers) != 1:
             raise ValueError(f'ambiguous complete pair: {pair}')
         (marker,) = markers
         attempt = marker.parent
@@ -463,9 +574,76 @@ class Study:
                 for job in self.jobs.values():
                     if self.stop.exists():
                         raise environment.EnvironmentStop('operator_pause_at_pair_boundary')
-                    if self._sealed(job, verify=True) is not None:
-                        continue
                     pair = self.pairs / job['key']
+                    resolution_path = pair / 'pair_resolution.json'
+                    resolution = read(resolution_path) if resolution_path.is_file() else {}
+                    if resolution.get('status') in {
+                        'eligible_final',
+                        'diagnostic_final',
+                        'retry_limit_reached',
+                    }:
+                        continue
+                    sealed = self._sealed(job, verify=True)
+                    if sealed is not None and not resolution:
+                        reason = _confirmed_environment_retry_reason(sealed)
+                        if not sealed.get('environment', {}).get('blockers'):
+                            _write_pair_resolution(
+                                pair,
+                                pair_key=job['key'],
+                                status='eligible_final',
+                                retry_limit=self.max_environment_retries,
+                                retry_count=0,
+                                attempts=[
+                                    {
+                                        'attempt': sealed['attempt'],
+                                        'status': 'eligible',
+                                        'blockers': [],
+                                    }
+                                ],
+                                selected_attempt=sealed['attempt'],
+                                reason=None,
+                            )
+                            continue
+                        if reason is None or self.max_environment_retries == 0:
+                            _write_pair_resolution(
+                                pair,
+                                pair_key=job['key'],
+                                status='diagnostic_final',
+                                retry_limit=self.max_environment_retries,
+                                retry_count=0,
+                                attempts=[
+                                    {
+                                        'attempt': sealed['attempt'],
+                                        'status': 'environment_ineligible',
+                                        'blockers': sealed['environment']['blockers'],
+                                    }
+                                ],
+                                selected_attempt=sealed['attempt'],
+                                reason=reason,
+                            )
+                            continue
+                        resolution = {
+                            'attempts': [
+                                {
+                                    'attempt': sealed['attempt'],
+                                    'status': 'environment_ineligible_retrying',
+                                    'blockers': sealed['environment']['blockers'],
+                                    'reason': reason,
+                                }
+                            ],
+                            'retry_count': 1,
+                            'status': 'retry_pending',
+                        }
+                        _write_pair_resolution(
+                            pair,
+                            pair_key=job['key'],
+                            status='retry_pending',
+                            retry_limit=self.max_environment_retries,
+                            retry_count=1,
+                            attempts=resolution['attempts'],
+                            selected_attempt=None,
+                            reason=reason,
+                        )
                     attempts = _existing_attempts(pair)
                     retryable_attempts = []
                     for attempt in attempts:
@@ -478,7 +656,8 @@ class Study:
                         has_standby_retry = (attempt / 'environment_retry_evidence.json').is_file()
                         if has_stop or has_standby_retry:
                             retryable_attempts.append(attempt)
-                    if len(retryable_attempts) > self.max_environment_retries:
+                    attempts_used = len(retryable_attempts) + len(resolution.get('attempts', []))
+                    if attempts_used > self.max_environment_retries + 1:
                         raise ValueError(f'environment retry limit exceeded: {pair}')
                     for prior in pair.glob('*/error.json'):
                         evidence = prior.parent / 'environment.json'
@@ -489,8 +668,8 @@ class Study:
                             not evidence.exists() or not read(evidence).get('stop_reason')
                         ):
                             raise ValueError(f'unsealed failure requires review: {prior.parent}')
-                    remaining_retries = self.max_environment_retries - len(retryable_attempts)
-                    for retry_index in range(remaining_retries + 1):
+                    remaining_attempts = self.max_environment_retries + 1 - attempts_used
+                    for retry_index in range(remaining_attempts):
                         boundary_start = perf_counter()
                         try:
                             guard.boundary(
@@ -510,13 +689,16 @@ class Study:
                                 },
                             )
                         try:
-                            development_pairs._pair(
+                            result = development_pairs._pair(
                                 (job['key'], job),
                                 root=self.pairs,
                                 collect=self._collect,
                                 verify=self._read_pair,
                                 environment=POWER,
                                 workers=WORKERS,
+                                reuse_completed=lambda _attempt, row: (
+                                    not row.get('environment', {}).get('blockers')
+                                ),
                             )
                         except environment.EnvironmentStop:
                             current_retryable = []
@@ -550,6 +732,71 @@ class Study:
                                     'registered_environment_retry_limit_reached'
                                 )
                             continue
+                        attempt = pair / result['attempt']
+                        row = self._read_pair(attempt, job)
+                        facts = row.get('environment', {})
+                        blockers = facts.get('blockers', [])
+                        attempts_history = list(resolution.get('attempts', []))
+                        if not any(
+                            item.get('attempt') == attempt.name for item in attempts_history
+                        ):
+                            attempts_history.append(
+                                {
+                                    'attempt': attempt.name,
+                                    'status': 'eligible'
+                                    if not blockers
+                                    else 'environment_ineligible',
+                                    'blockers': blockers,
+                                    'reason': _confirmed_environment_retry_reason(row),
+                                }
+                            )
+                        retry_count = max(0, len(retryable_attempts) + len(attempts_history) - 1)
+                        if not blockers:
+                            _write_pair_resolution(
+                                pair,
+                                pair_key=job['key'],
+                                status='eligible_final',
+                                retry_limit=self.max_environment_retries,
+                                retry_count=retry_count,
+                                attempts=attempts_history,
+                                selected_attempt=attempt.name,
+                                reason=None,
+                            )
+                            break
+                        reason = _confirmed_environment_retry_reason(row)
+                        attempt_count = len(retryable_attempts) + len(attempts_history)
+                        if reason is not None and attempt_count <= self.max_environment_retries:
+                            retry_count = attempt_count
+                            attempts_history[-1]['status'] = 'environment_ineligible_retrying'
+                            _write_pair_resolution(
+                                pair,
+                                pair_key=job['key'],
+                                status='retry_pending',
+                                retry_limit=self.max_environment_retries,
+                                retry_count=retry_count,
+                                attempts=attempts_history,
+                                selected_attempt=None,
+                                reason=reason,
+                            )
+                            resolution = {
+                                'attempts': attempts_history,
+                                'retry_count': retry_count,
+                                'status': 'retry_pending',
+                            }
+                            continue
+                        terminal_status = (
+                            'retry_limit_reached' if reason is not None else 'diagnostic_final'
+                        )
+                        _write_pair_resolution(
+                            pair,
+                            pair_key=job['key'],
+                            status=terminal_status,
+                            retry_limit=self.max_environment_retries,
+                            retry_count=retry_count,
+                            attempts=attempts_history,
+                            selected_attempt=(attempt.name if reason is None else None),
+                            reason=reason or 'environment_ineligible_without_confirmed_cause',
+                        )
                         break
 
     def _rows(self) -> Iterator[tuple[str, Raw]]:
@@ -562,6 +809,11 @@ class Study:
     def status(self) -> Raw:
         """マーカーに基づく進捗を取得し、検証済み棋力と区別する。"""
         done = [key for key, job in self.jobs.items() if self._sealed(job, verify=False)]
+        pair_states = {}
+        for key in self.jobs:
+            path = self.pairs / key / 'pair_resolution.json'
+            if path.is_file():
+                pair_states[key] = read(path)
         return {
             'mode': self.mode,
             'campaign': str(self.output),
@@ -570,6 +822,7 @@ class Study:
             'complete_markers': done,
             'next_pair': next((key for key in self.jobs if key not in done), None),
             'pause_requested': self.stop.exists(),
+            'pair_resolution': pair_states,
         }
 
     def analyze(self) -> Raw:
@@ -599,6 +852,11 @@ class Study:
                     'attempts': len(attempts),
                     'retries': max(0, len(attempts) - 1),
                     'environment_stops': stopped,
+                    'pair_resolution': (
+                        read(pair / 'pair_resolution.json')
+                        if (pair / 'pair_resolution.json').is_file()
+                        else None
+                    ),
                 }
             summary = reports.summarize(
                 rows,
