@@ -31,6 +31,8 @@ sys.path.insert(0, str(ROOT))
 from harness import protocol  # noqa: E402
 from tools import environment_reliability_measure as reliability  # noqa: E402
 from tools import experiment_environment as environment  # noqa: E402
+from tools.experiment_environment import _cpu_probe  # noqa: E402
+from tools.phase7_longrun_os import replace_json  # noqa: E402
 
 PowerLabel = Literal['AC', 'battery']
 FROZEN_CONFIG = ROOT / 'benchmark_sets/submission_candidate_a2/20261213-01.json'
@@ -307,7 +309,10 @@ def _launch_fixed(candidate: str, frozen_path: Path, entry: dict[str, Any]) -> d
     external_ns = time.perf_counter_ns() - start
     if process.returncode != 0:
         raise RuntimeError(f'fixed_worker_failed:{candidate}:{process.returncode}:{stderr[-1000:]}')
-    result = json.loads(stdout)
+    value = json.loads(stdout)
+    if not isinstance(value, dict) or not all(isinstance(key, str) for key in value):
+        raise ValueError('fixed_worker_result_must_be_object')
+    result: dict[str, Any] = value
     result['worker_external_wall_ns'] = external_ns
     result['worker_stderr'] = stderr[-1000:]
     return result
@@ -451,11 +456,12 @@ def _run_stage(label: PowerLabel, output: Path, *, stress: bool) -> dict[str, An
     expected_source = 'ac' if label == 'AC' else 'battery'
     if initial_power.get('source') != expected_source:
         raise RuntimeError('requested_power_source_not_confirmed')
-    if label == 'battery' and (
-        type(initial_power.get('battery_percent')) is not int
-        or initial_power['battery_percent'] <= 20
-    ):
-        raise RuntimeError('battery_measurement_requires_charge_above_20_percent')
+    if label == 'battery':
+        battery_percent = initial_power.get('battery_percent')
+        if not isinstance(battery_percent, int) or isinstance(battery_percent, bool):
+            raise RuntimeError('battery_measurement_requires_charge_above_20_percent')
+        if battery_percent <= 20:
+            raise RuntimeError('battery_measurement_requires_charge_above_20_percent')
     if initial_power.get('power_saver') is None:
         raise RuntimeError('power_saver_state_unknown')
     plan_guid, plan_text = _active_plan()
@@ -524,7 +530,7 @@ def _run_stage(label: PowerLabel, output: Path, *, stress: bool) -> dict[str, An
 
     def save() -> None:
         raw['updated_utc'] = datetime.now(UTC).isoformat()
-        environment.replace_json(checkpoint, raw)
+        replace_json(checkpoint, raw)
 
     def safety() -> str | None:
         return _safe(label, initial_power.get('power_saver'))
@@ -557,7 +563,7 @@ def _run_stage(label: PowerLabel, output: Path, *, stress: bool) -> dict[str, An
                 reason = safety()
                 if reason is not None:
                     raise RuntimeError(reason)
-                reliability._cpu_probe()
+                _cpu_probe()
                 _probe_p1()
             for candidate in ('F', 'MT'):
                 _launch_fixed(candidate, frozen_zip, smoke_positions[0])
@@ -613,7 +619,7 @@ def _run_stage(label: PowerLabel, output: Path, *, stress: bool) -> dict[str, An
                     'candidate': task.get('candidate'),
                 }
                 if task['kind'] == 'p0':
-                    samples = reliability._cpu_probe()
+                    samples = _cpu_probe()
                     row.update(
                         samples_ns=samples,
                         median_ns=statistics.median(samples),
@@ -679,7 +685,7 @@ def _run_stage(label: PowerLabel, output: Path, *, stress: bool) -> dict[str, An
             raw['standby_before'] = standby_before
             raw['standby_read_error_before'] = standby_error_before
             raw['standby_after'], raw['standby_read_error_after'] = environment._sleep_events()
-            environment.replace_json(final, raw)
+            replace_json(final, raw)
             return raw
     except BaseException as error:
         raw['status'] = 'interrupted' if raw['status'] == 'running' else raw['status']
@@ -691,7 +697,7 @@ def _run_stage(label: PowerLabel, output: Path, *, stress: bool) -> dict[str, An
         raw['standby_after'], raw['standby_read_error_after'] = environment._sleep_events()
         raw['source_hashes_end'] = _source_hashes()
         raw['source_hashes_unchanged'] = raw['source_hashes_start'] == raw['source_hashes_end']
-        environment.replace_json(checkpoint, raw)
+        replace_json(checkpoint, raw)
         raise
 
 
@@ -746,7 +752,7 @@ def _controlled_contention(saver: bool | None) -> dict[str, Any]:
                 wall = time.perf_counter_ns()
                 cpu = time.process_time_ns()
                 if kind == 'p0':
-                    samples = reliability._cpu_probe()
+                    samples = _cpu_probe()
                     values.append(
                         {
                             'kind': kind,

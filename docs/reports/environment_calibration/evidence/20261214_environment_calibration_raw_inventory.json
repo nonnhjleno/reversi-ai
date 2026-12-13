@@ -1,0 +1,333 @@
+{
+  "experiment_id": "20261213-01",
+  "packed_utc": "2026-12-13T15:51:28.092696+00:00",
+  "registration_sha256": "5764ee379720a32424bcdaf47943b3eb143f0b540e26004f405d1cefb86e0852",
+  "measurement_code_commit": "270fce8",
+  "base_source_commit": "f6656df50d957f4c2ba3862dfda40d114c7ff66c",
+  "files": [
+    {
+      "path": "executed_config/pyproject.toml-at-measurement",
+      "bytes": 2334,
+      "sha256": "f747f73700f67f952eb6d258e69b0d1f82ba51a68bc3fe00ed23c852f5478e34"
+    },
+    {
+      "path": "executed_source/tests/test_environment_calibration_measure.py",
+      "bytes": 4264,
+      "sha256": "820205261c0c95995dec7a3047cfe1a51a1cae10f944d9f18c9f820934793ca1"
+    },
+    {
+      "path": "executed_source/tools/environment_calibration_measure.py",
+      "bytes": 35261,
+      "sha256": "6446f26d72190060702579f2351190172060091356c0eeeed68671e119c37846"
+    },
+    {
+      "path": "inputs/benchmark_sets/submission_candidate_a2/20261213-01.json",
+      "bytes": 57853,
+      "sha256": "26f567cc2958e3fc8aae4d5fe9ef799f98b081f526ba3287aeac59522a4296e7"
+    },
+    {
+      "path": "inputs/frozen_F.zip",
+      "bytes": 29267,
+      "sha256": "5f7ab8381d5782149bb2a38e94c10043cc8f7336f00f134c46813b8ca4146196"
+    },
+    {
+      "path": "inputs/harness/openings.py",
+      "bytes": 16941,
+      "sha256": "762b57f90983ae7cb8a6a3a05f525f14119f696ae2bc86e9bab4f8f4b100eab6"
+    },
+    {
+      "path": "inputs/reversi_player/ai_engine.py",
+      "bytes": 23020,
+      "sha256": "7183233c3f79557f0d83db9cadb1b19d340ca63308f9197a2d781f65b171b35f"
+    },
+    {
+      "path": "inputs/reversi_player/bitboard.py",
+      "bytes": 7418,
+      "sha256": "5aa2fefe8d633146a45f0109f2ef47deeb661932df2250263f5328171c239925"
+    },
+    {
+      "path": "inputs/reversi_player/manual_evaluation.py",
+      "bytes": 7354,
+      "sha256": "2d39ec7ea91fb03ea8f2a58d3d027ffe61d7d267c86e208b418896202a08494b"
+    },
+    {
+      "path": "inputs/reversi_player/response_config.json",
+      "bytes": 122,
+      "sha256": "092b2c88fdc3c341c3bbb72e88eb8df853135c882a0f8e0f7bd4535ee28526ef"
+    },
+    {
+      "path": "inputs/reversi_player/reversi.py",
+      "bytes": 22133,
+      "sha256": "57d15b5d6cd341a6ae8fd5a5d3b9a02950278288592e1e7d277b42e068f6bb3a"
+    },
+    {
+      "path": "inputs/reversi_player/search_trace.py",
+      "bytes": 21123,
+      "sha256": "6741d3f7d4e4af3c9c5313a911c26c00207ef0e0cb612a07f0ff0e2d2f8296c1"
+    },
+    {
+      "path": "inputs/reversi_player/timed_search.py",
+      "bytes": 23505,
+      "sha256": "50d33949dc902418b6010d0d0c2995efc75bb0d2b4e8fc879422149dd7c6cfb1"
+    },
+    {
+      "path": "inputs/tools/environment_reliability_measure.py",
+      "bytes": 20921,
+      "sha256": "69c5b1a8d377b9bb6f1d50a184962115ca214d76d920fc97bb8877386e245f73"
+    },
+    {
+      "path": "inputs/tools/experiment_environment.py",
+      "bytes": 23289,
+      "sha256": "3c5fa666f16505ae361b0337e3286e347fcc6686d2c29ada72320691d2918979"
+    },
+    {
+      "path": "raw/AC-checkpoint.json",
+      "bytes": 196968,
+      "sha256": "ab1ea722e8ca5c1fdc3e290d0b4018c6fb4b82007b784d036dfbb2328ea7d684"
+    },
+    {
+      "path": "raw/AC-preflight-01.json",
+      "bytes": 735,
+      "sha256": "f61fe825f89010841dc7efa3b1b32171bc113d08e5da671efbc92609588d3048"
+    },
+    {
+      "path": "raw/AC.json",
+      "bytes": 338640,
+      "sha256": "4db51047d3bc41e210a05d6a97f590590de6bd9632be6634bc62310c51d24adc"
+    },
+    {
+      "path": "raw/battery-checkpoint.json",
+      "bytes": 196228,
+      "sha256": "b5ef9183f4a7de6a8946a797f1728d8365b1ca098a306c9e4f81e7cc105ac6b5"
+    },
+    {
+      "path": "raw/battery.json",
+      "bytes": 323794,
+      "sha256": "936a1fb60215486e87b92b7a9ad07ff9a1ad1f8e0462cbfe2ba0a77f6f96e0e6"
+    },
+    {
+      "path": "raw/environment/calibration-AC-2829415ac5-machine.json",
+      "bytes": 555,
+      "sha256": "e802dc420ddae7feb4220aa0723a53d2d7bf9cdddd98bea7aa99d7022d512a51"
+    },
+    {
+      "path": "raw/environment/calibration-battery-b9503704d8-machine.json",
+      "bytes": 560,
+      "sha256": "868d9afa06b0a247f5e7ec1c4e7819d798753d216bef677a1c53b7c75524dca7"
+    },
+    {
+      "path": "raw/p3_smoke_corrected.json",
+      "bytes": 7735,
+      "sha256": "983732623c9dabc219f89d9f61f20f401b81230473b994586af12c3ffd5d1053"
+    },
+    {
+      "path": "raw/p3_smoke_preflight_failure.json",
+      "bytes": 907,
+      "sha256": "c39595352c916f0eb198c904c71ac5176cd80027ee4ff85352dc5afc4cd4a53a"
+    },
+    {
+      "path": "raw/smoke-traces/diag.jsonl",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "raw/smoke-traces/smoke-corrected-MT-depth.jsonl",
+      "bytes": 1487,
+      "sha256": "97af000f3b61404859ebfea996832b1e4e335432d82773507606d52361905ff8"
+    },
+    {
+      "path": "raw/smoke-traces/smoke-preflight-MT-depth.jsonl",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "raw/traces/AC-009-MT-depth.jsonl",
+      "bytes": 1253,
+      "sha256": "9672c3b4e3acc12df3193a3c7b7218323e1f4cde8107c3f43ce6119fe9f46dbb"
+    },
+    {
+      "path": "raw/traces/AC-011-MT-depth.jsonl",
+      "bytes": 1484,
+      "sha256": "a74e4d92a02dbec25344e3a421e8be5b2bd8218377a2e8649e8b50027e637e7a"
+    },
+    {
+      "path": "raw/traces/AC-017-MT-depth.jsonl",
+      "bytes": 1365,
+      "sha256": "d0821602a4b8eb902907eacb61588be189aef8e4d294a2ce581e9668487ef46c"
+    },
+    {
+      "path": "raw/traces/AC-023-MT-depth.jsonl",
+      "bytes": 1484,
+      "sha256": "6d75ea4210de9bfa38421be5b8b6915dec591ba4ac08ea09c0482343ba767a29"
+    },
+    {
+      "path": "raw/traces/AC-027-MT-depth.jsonl",
+      "bytes": 1367,
+      "sha256": "cb97465b29a09701e05b02a90ff0d03b9f9764c608ee9f7c7ff935b632526406"
+    },
+    {
+      "path": "raw/traces/AC-043-MT-depth.jsonl",
+      "bytes": 1253,
+      "sha256": "f4831b271302bec2b00eda365778342ec3c560604ea06f123a18f7113423f722"
+    },
+    {
+      "path": "raw/traces/AC-054-MT-depth.jsonl",
+      "bytes": 1367,
+      "sha256": "cdc7b62f531b1515f97606a86933904c4214bc2146aeac4dc1a1d636da54df18"
+    },
+    {
+      "path": "raw/traces/AC-061-MT-depth.jsonl",
+      "bytes": 1484,
+      "sha256": "a2a7399ed10f1bd4d5f8016105afbe0ec9c09ce94a9a61559c9943cdb5afe818"
+    },
+    {
+      "path": "raw/traces/AC-062-MT-depth.jsonl",
+      "bytes": 1484,
+      "sha256": "01a64c2a9936228679df0c2beb8b54cab6b9ffeaa02e5d53ada6911c26c28f79"
+    },
+    {
+      "path": "raw/traces/AC-063-MT-depth.jsonl",
+      "bytes": 1366,
+      "sha256": "308217341a68683861d01b166c6cfb6e62dcbdd6d6e4331ff228484f0cf7f2ef"
+    },
+    {
+      "path": "raw/traces/AC-069-MT-depth.jsonl",
+      "bytes": 1367,
+      "sha256": "8dccd8e901eb9340619aee1d9e15b090f29dfdeaeb9e64e0f0783a7a488282f2"
+    },
+    {
+      "path": "raw/traces/AC-072-MT-depth.jsonl",
+      "bytes": 1366,
+      "sha256": "d2f1ad0898b2fb7cfad265cf32b378acd5007f5061af6c1db187f529fec80097"
+    },
+    {
+      "path": "raw/traces/AC-076-MT-depth.jsonl",
+      "bytes": 1253,
+      "sha256": "c78912b4a51262cc65d1740d2f89709a221fba76bfc7a6ae0156f158745ce922"
+    },
+    {
+      "path": "raw/traces/AC-081-MT-depth.jsonl",
+      "bytes": 1367,
+      "sha256": "2203047fd1aa77ab939b6c69ac31ccffa4260f49c5d783301d9c7e0afa03bef3"
+    },
+    {
+      "path": "raw/traces/AC-091-MT-depth.jsonl",
+      "bytes": 1253,
+      "sha256": "665abad19a92f7b691998e60f734a7aacdb1326c6a47bcc2304e1f177597d149"
+    },
+    {
+      "path": "raw/traces/AC-093-MT-depth.jsonl",
+      "bytes": 1365,
+      "sha256": "41cc54c6e11bc9d40623ac31db0cce4adc6e80bcdbf213dcb47e0956d3d2fee9"
+    },
+    {
+      "path": "raw/traces/AC-smoke-MT-depth.jsonl",
+      "bytes": 1487,
+      "sha256": "301747e928082e8e1a59bde12b07fc46875425223771a602a987d930742f570d"
+    },
+    {
+      "path": "raw/traces/battery-015-MT-depth.jsonl",
+      "bytes": 1242,
+      "sha256": "bf566dbefdf518abd1357c7efd0fe0fd7c2ed556ac1ed559ce0787356f2d91cd"
+    },
+    {
+      "path": "raw/traces/battery-018-MT-depth.jsonl",
+      "bytes": 1242,
+      "sha256": "2268eba85d69d174fdfad8568cb2aac758ecdde9c3065c49a719cd5103f86942"
+    },
+    {
+      "path": "raw/traces/battery-021-MT-depth.jsonl",
+      "bytes": 1253,
+      "sha256": "51fb2c8cabe2b3e0f3b702843110ec76eeaf003cca0d8b9f39d7a05bf7dea6e2"
+    },
+    {
+      "path": "raw/traces/battery-027-MT-depth.jsonl",
+      "bytes": 1243,
+      "sha256": "938686616b9edf3eb35f87107c784408fd090c6f09c48fbd7f836f9051ba0eba"
+    },
+    {
+      "path": "raw/traces/battery-035-MT-depth.jsonl",
+      "bytes": 1364,
+      "sha256": "44cf3c76309ecb2cf2be6cdea0dd75546dd727181f878ab604a6dcf3442f192d"
+    },
+    {
+      "path": "raw/traces/battery-037-MT-depth.jsonl",
+      "bytes": 1243,
+      "sha256": "354f4d4b74f675a574d524289c07891cc85b5c1879589623124dfd8731777b75"
+    },
+    {
+      "path": "raw/traces/battery-041-MT-depth.jsonl",
+      "bytes": 1359,
+      "sha256": "c6a7d5c79c5e0fd1ba81056078daa5e41245d2f564a9c39a9dc14012bf713e63"
+    },
+    {
+      "path": "raw/traces/battery-045-MT-depth.jsonl",
+      "bytes": 1360,
+      "sha256": "1dd0837a772dbe47b2d48b86c4b8f8659e7d96b0b7bed6aea2e9820429917c47"
+    },
+    {
+      "path": "raw/traces/battery-056-MT-depth.jsonl",
+      "bytes": 1253,
+      "sha256": "d87a2e35fd6160733aedb5508e32ba7f01381fd6beeb7c80f6f887a9b7c5ad57"
+    },
+    {
+      "path": "raw/traces/battery-057-MT-depth.jsonl",
+      "bytes": 1360,
+      "sha256": "eee753b957f7db7f5e5ebcf9b2abbf369a57c8d2154de7dc337c0ea4c86c168e"
+    },
+    {
+      "path": "raw/traces/battery-063-MT-depth.jsonl",
+      "bytes": 1253,
+      "sha256": "f426a4379fd7def6642ed010de61d732b11b24e3fc70d2372d653b77a1f6c802"
+    },
+    {
+      "path": "raw/traces/battery-070-MT-depth.jsonl",
+      "bytes": 1359,
+      "sha256": "27eb9a6cf70ba6bddf12ffb0fc2ca2873f14616974aad40c92d7e1f0d91eefac"
+    },
+    {
+      "path": "raw/traces/battery-073-MT-depth.jsonl",
+      "bytes": 1363,
+      "sha256": "d9b238de882b85afc6ec6ef933bf66342dda2ee10c24956b170db73c12cba013"
+    },
+    {
+      "path": "raw/traces/battery-081-MT-depth.jsonl",
+      "bytes": 1363,
+      "sha256": "7efa6e6e2e487361edfc33387a8f81bbe92a7f6253df0be9ea14793089417c29"
+    },
+    {
+      "path": "raw/traces/battery-091-MT-depth.jsonl",
+      "bytes": 1363,
+      "sha256": "7bbf09c4b121185ec38f71e2278c7c55a600ddd3160b58340059f6efd20d8527"
+    },
+    {
+      "path": "raw/traces/battery-092-MT-depth.jsonl",
+      "bytes": 1254,
+      "sha256": "1696f5d77d13e422c2b727132a950cb4d93c6ace44be4133e0a6ef4d827727f1"
+    },
+    {
+      "path": "raw/traces/battery-smoke-MT-depth.jsonl",
+      "bytes": 1485,
+      "sha256": "994b4b1493d3ac790a74ad3785fabf8da7021ecfa9be030e41b9d547407d0d3f"
+    },
+    {
+      "path": "registration/20261213-01_calibration_positions.json",
+      "bytes": 13486,
+      "sha256": "43bdc663a47607ad880798aace110e1bd7e7a2469564533f2cf7869ef4255250"
+    },
+    {
+      "path": "registration/20261213-01_preregistration_v4.json",
+      "bytes": 34864,
+      "sha256": "76adede7f549e69faf5f50cf269cede91139d03187dd33c11a8178def664903e"
+    },
+    {
+      "path": "registration/20261213-01_smoke_positions.json",
+      "bytes": 6084,
+      "sha256": "ef51ce52d59715af4fb6f69ac16ed44aab630df19105eaeb5e0efcbd96da9ea7"
+    }
+  ],
+  "archive": "20261214_environment_calibration_raw.tar.gz",
+  "archive_bytes": 210271,
+  "archive_sha256": "263014f3140e448a5d87828b860105e545b8d60775034258f742f11bcde803b8",
+  "members_excluding_manifest": 64
+}
