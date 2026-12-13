@@ -1422,3 +1422,5 @@ Windows直接CPython 3.13.5で関連256件を確認した。正式Fullは初回�
 ## Submission Candidate-A2の品質scope追加（2026-12-13）
 
 `tools/submission_candidate_a2_setup.py` を新設し、既存と同じstrict mypy検査対象に登録した。初回Fullでtyping_scopeが未登録を検出したため、対象へ追加して再検証した。2回目のFullは11工程すべてPASS。pytestは2,224成功・0失敗、独立smokeは1成功。原証拠は `evaluation_results/quality-30d8c65dbed74481a51aff9b5ed25185/quality.json`。AI・ハーネスの評価契約とstrict条件は変更していない。
+
+起動前の回帰修正後にもFullを実行し、11工程すべてPASSした。pytestは2,225成功・0失敗、独立smokeは1成功。原証拠は `evaluation_results/quality-44f9d244ec1e49c48423f4535473bb25/quality.json`、SHA-256は `2d016b5d3558a09d50c04ef513ed956bb4560e3a9262b299e14c412a20018d09`。修正内容は、未作成のペアディレクトリを空のattempt一覧として扱う処理と、その回帰テストの追加である。strict対象と評価契約は変更していない。

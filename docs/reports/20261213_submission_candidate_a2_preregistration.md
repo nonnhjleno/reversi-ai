@@ -67,4 +67,4 @@ $config = 'benchmark_sets/submission_candidate_a2/20261213-01.json'
 
 最初のSmoke起動は、初回ペア用ディレクトリがまだない状態でattempt一覧を読もうとして `FileNotFoundError` になった。初回登録のソースcommitは `0c5122e`。この失敗はペア収集前に発生し、対局数0、attempt数0で、成績データはない。初回登録・F展開物・コンソールエラーを [preflightアーカイブ](20261213_submission_candidate_a2/submission_candidate_a2_smoke_preflight.tar.gz)（SHA-256 `428455433ee1d6632664ae76da56d0913648946f631c454b175e967c17fb587d`）と [inventory](20261213_submission_candidate_a2/submission_candidate_a2_smoke_preflight_inventory.json) に保存し、元の作業フォルダは `s-preflight-0c5122e/` へ移した。
 
-修正は未作成のペアを空attempt一覧として扱う処理と回帰テストに限る。対局条件・序盤・seed・判定基準・再試行上限は変えない。Full品質ゲートを修正後のsourceで再実行し、修正版commitから別Smoke登録を行う。これはゲーム結果を見た再取得ではなく、対局開始前の実装障害を保存したうえでのpreflight修正であり、本番24局は一度だけ実施する。
+修正は未作成のペアを空attempt一覧として扱う処理と回帰テストに限る。対局条件・序盤・seed・判定基準・再試行上限は変えない。修正後Fullは11工程すべてPASS、pytest 2,225成功・0失敗、独立smoke 1成功。証拠は `evaluation_results/quality-44f9d244ec1e49c48423f4535473bb25/quality.json`（SHA-256 `2d016b5d3558a09d50c04ef513ed956bb4560e3a9262b299e14c412a20018d09`）。修正版commitは `a150dc266f3921e2f2092059ebd78576c2c2a2a0`。このcommitから別Smoke登録を行う。これはゲーム結果を見た再取得ではなく、対局開始前の実装障害を保存したうえでのpreflight修正であり、本番24局は一度だけ実施する。
