@@ -134,6 +134,11 @@ def _sources() -> dict[str, str]:
     return {p.relative_to(ROOT).as_posix(): sha(p) for p in sorted(files)}
 
 
+def _existing_attempts(pair: Path) -> list[Path]:
+    """未作成のペアを空の試行一覧として扱い、既存attemptだけを返す、E"""
+    return [path for path in pair.iterdir() if path.is_dir()] if pair.exists() else []
+
+
 class Study:
     """実験条件・凍結資産・保存先をシリーズ全体で固定する。"""
 
@@ -461,7 +466,7 @@ class Study:
                     if self._sealed(job, verify=True) is not None:
                         continue
                     pair = self.pairs / job['key']
-                    attempts = [path for path in pair.iterdir() if path.is_dir()]
+                    attempts = _existing_attempts(pair)
                     retryable_attempts = []
                     for attempt in attempts:
                         if not (attempt / 'error.json').is_file():

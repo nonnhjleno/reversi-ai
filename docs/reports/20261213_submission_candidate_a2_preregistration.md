@@ -62,3 +62,9 @@ $config = 'benchmark_sets/submission_candidate_a2/20261213-01.json'
 ```
 
 `resume`は停止した同一登録の再開専用であり、新しいcampaignや再試行実験を作らない。停止状態は `status` と `stop-*.json`、再開前の例外は停止ファイルに保存する。
+
+## Smoke開始前の実装修正
+
+最初のSmoke起動は、初回ペア用ディレクトリがまだない状態でattempt一覧を読もうとして `FileNotFoundError` になった。初回登録のソースcommitは `0c5122e`。この失敗はペア収集前に発生し、対局数0、attempt数0で、成績データはない。初回登録・F展開物・コンソールエラーを [preflightアーカイブ](20261213_submission_candidate_a2/submission_candidate_a2_smoke_preflight.tar.gz)（SHA-256 `428455433ee1d6632664ae76da56d0913648946f631c454b175e967c17fb587d`）と [inventory](20261213_submission_candidate_a2/submission_candidate_a2_smoke_preflight_inventory.json) に保存し、元の作業フォルダは `s-preflight-0c5122e/` へ移した。
+
+修正は未作成のペアを空attempt一覧として扱う処理と回帰テストに限る。対局条件・序盤・seed・判定基準・再試行上限は変えない。Full品質ゲートを修正後のsourceで再実行し、修正版commitから別Smoke登録を行う。これはゲーム結果を見た再取得ではなく、対局開始前の実装障害を保存したうえでのpreflight修正であり、本番24局は一度だけ実施する。

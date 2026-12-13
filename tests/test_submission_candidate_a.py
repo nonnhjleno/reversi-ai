@@ -75,6 +75,17 @@ def test_a2_registration_uses_new_openings_and_one_mt_f_series():
     assert spec['seeds']['bootstrap'] != a1['seeds']['bootstrap']
 
 
+def test_new_pair_has_no_attempts_until_first_collection(tmp_path: Path):
+    pair = tmp_path / 'g' / '01-s1'
+    assert candidate._existing_attempts(pair) == []
+    pair.mkdir(parents=True)
+    attempt = pair / 'attempt-1'
+    attempt.mkdir()
+    (pair / 'ignored-file.txt').write_text('x', encoding='utf-8')
+
+    assert candidate._existing_attempts(pair) == [attempt]
+
+
 def test_confirmed_standby_retry_requires_a_new_event_inside_pair_window():
     started = datetime(2026, 12, 13, 0, 0, tzinfo=UTC)
     ended = started + timedelta(minutes=1)
