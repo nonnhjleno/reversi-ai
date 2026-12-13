@@ -56,6 +56,24 @@ def test_configurable_threshold():
             env.PowerPolicy(value)
 
 
+def test_power_hold_is_process_scoped_and_released_after_exception(tmp_path, monkeypatch):
+    calls = []
+    kernel = SimpleNamespace(
+        SetThreadExecutionState=lambda flags: calls.append(flags) or 1,
+    )
+    monkeypatch.setattr(env, '_KERNEL', kernel)
+    monkeypatch.setattr(env, '_system', lambda argv: {'argv': argv, 'exit_code': 0})
+    monkeypatch.setattr(env, 'read_power', lambda: env._decode_power(1, 1, 80, 0))
+    monkeypatch.setattr(env, '_memory', lambda: None)
+    guard = env.Environment(tmp_path, env.PowerPolicy(), stage='test')
+
+    with pytest.raises(RuntimeError, match='interrupted'):
+        with guard.hold():
+            raise RuntimeError('interrupted')
+
+    assert calls == [0x80000003, 0x80000000]
+
+
 def _sample(power: env.Power, median: float, idle: tuple[int, int] = (10, 100)) -> env._Sample:
     """OSや壁時計に依存しない境界サンプルを組み立てる。"""
     return {
@@ -78,22 +96,45 @@ def test_battery_cpu_epoch_does_not_wait_for_ac(tmp_path, monkeypatch):
     fake = iter(
         [
             _sample(ac, 100),
+            _sample(ac, 105),
             _sample(battery, 220),
             _sample(battery, 225),
+            _sample(battery, 230),
             _sample(saver, 400),
+            _sample(saver, 405),
             _sample(ac, 100),
+            _sample(ac, 105),
         ]
     )
     monkeypatch.setattr(env, '_sample', lambda: next(fake))
-    monkeypatch.setattr(env, 'sleep', lambda seconds: pytest.fail('power change caused a wait'))
+    waited = []
+    monkeypatch.setattr(env, 'sleep', waited.append)
     monitor = env.Environment(tmp_path, env.PowerPolicy(), stage='test')
     monitor.root.mkdir()
     for label in ('start', 'unplug', 'battery', 'saver', 'plug'):
         monitor.boundary(label)
     logs = [json.loads(path.read_bytes()) for path in sorted(monitor.root.glob('*.json'))]
-    assert [row['epoch'] for row in logs] == [0, 1, 1, 2, 3]
-    assert [row['power']['source'] for row in logs] == ['ac', 'battery', 'battery', 'battery', 'ac']
-    assert all(row['pause'] is None for row in logs)
+    final = {}
+    for row in logs:
+        if row['pause'] is None:
+            final[row['boundary']] = row
+    assert [final[name]['epoch'] for name in ('start', 'unplug', 'battery', 'saver', 'plug')] == [
+        0,
+        1,
+        1,
+        2,
+        3,
+    ]
+    assert [
+        final[name]['power']['source'] for name in ('start', 'unplug', 'battery', 'saver', 'plug')
+    ] == [
+        'ac',
+        'battery',
+        'battery',
+        'battery',
+        'ac',
+    ]
+    assert len(waited) == 4
 
 
 def test_power_switch_during_probe_does_not_seed_next_cpu_epoch(tmp_path, monkeypatch):
@@ -101,9 +142,19 @@ def test_power_switch_during_probe_does_not_seed_next_cpu_epoch(tmp_path, monkey
     battery = env._decode_power(0, 1, 80, 0)
     transition = _sample(battery, 100)
     transition['power_before_cpu'] = ac
-    records = iter([_sample(ac, 100), transition, _sample(battery, 230)])
+    records = iter(
+        [
+            _sample(ac, 100),
+            _sample(ac, 105),
+            transition,
+            _sample(battery, 230),
+            _sample(battery, 235),
+            _sample(battery, 240),
+            _sample(battery, 245),
+        ]
+    )
     monkeypatch.setattr(env, '_sample', lambda: next(records))
-    monkeypatch.setattr(env, 'sleep', lambda seconds: pytest.fail('mixed sample became a baseline'))
+    monkeypatch.setattr(env, 'sleep', lambda _seconds: None)
     monitor = env.Environment(tmp_path, env.PowerPolicy(), stage='test')
     monitor.root.mkdir()
     for label in ('ac', 'unplug-during-probe', 'battery'):
@@ -113,7 +164,7 @@ def test_power_switch_during_probe_does_not_seed_next_cpu_epoch(tmp_path, monkey
 
 def test_cpu_instability_waits_for_two_battery_samples(tmp_path, monkeypatch):
     power = env._decode_power(0, 1, 80, 0)
-    fake = iter([_sample(power, value) for value in (100, 200, 210, 220)])
+    fake = iter([_sample(power, value) for value in (100, 110, 200, 210, 220)])
     monkeypatch.setattr(env, '_sample', lambda: next(fake))
     waited = []
     monkeypatch.setattr(env, 'sleep', waited.append)
@@ -123,6 +174,21 @@ def test_cpu_instability_waits_for_two_battery_samples(tmp_path, monkeypatch):
     monitor.boundary('recovered')
     assert waited == [15, 15]
     assert monitor.epoch == 1
+
+
+def test_first_boundary_confirms_two_cpu_samples_before_start(tmp_path, monkeypatch):
+    power = env._decode_power(0, 1, 80, 0)
+    fake = iter([_sample(power, value) for value in (100, 110, 115)])
+    monkeypatch.setattr(env, '_sample', lambda: next(fake))
+    waited = []
+    monkeypatch.setattr(env, 'sleep', waited.append)
+    monitor = env.Environment(tmp_path, env.PowerPolicy(), stage='test')
+    monitor.root.mkdir()
+
+    monitor.boundary('first')
+
+    assert waited == [15]
+    assert monitor._range == (100, 110)
 
 
 def _play_pair(attempt, _task):

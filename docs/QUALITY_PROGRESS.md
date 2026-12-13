@@ -1419,3 +1419,6 @@ Phase 1Aの固定5 seedのランダム互換、Phase 1Bの位置重み・(y,x)�
 ## Phase 9-Eの品質状況（2026-11-28）
 
 Windows直接CPython 3.13.5で関連256件を確認した。正式Fullは初回から3回目までpytestの1,800秒上限で失敗し、4回目に成功した。正式Fullは終了値0で11工程を通過した。pytestは2,091件（819.911秒）、strict mypyは39ファイル、独立smokeは1件。対象85ファイルは開始時・終了時・現行のハッシュが一致し、原証拠のpublication検証もエラー0件。証拠は `evaluation_results/quality-9633ef096d774752bb1e2527fbdf47ae/quality.json`。[Phase 9-Eの実行報告](reports/20261128_phase9e_ntuple_bitboard.md)
+## Submission Candidate-A2の品質scope追加（2026-12-13）
+
+`tools/submission_candidate_a2_setup.py` を新設し、既存と同じstrict mypy検査対象に登録した。初回Fullでtyping_scopeが未登録を検出したため、対象へ追加して再検証した。2回目のFullは11工程すべてPASS。pytestは2,224成功・0失敗、独立smokeは1成功。原証拠は `evaluation_results/quality-30d8c65dbed74481a51aff9b5ed25185/quality.json`。AI・ハーネスの評価契約とstrict条件は変更していない。

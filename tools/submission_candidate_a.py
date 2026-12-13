@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from datetime import UTC, datetime
 import hashlib
 import json
 import os
@@ -45,17 +46,25 @@ def _git(*args: str) -> str:
     return subprocess.check_output(['git', *args], cwd=ROOT, text=True).strip()
 
 
-def _schedule(mode: str, populations: list[Raw]) -> dict[str, Raw]:
-    """各序盤の3比較を循環させ、各タスクには先後交換の2局を割り当てる。"""
+def _schedule(
+    mode: str, populations: list[Raw], matchups: tuple[str, ...] = tuple(MATCHUPS)
+) -> dict[str, Raw]:
+    """登録された比較を序盤ごとに循環させ、各タスクへ先後交換の2局を割り当てる。"""
     if len(populations) != PAIRS[mode]:
         raise ValueError(f'invalid opening count: {mode}')
+    if (
+        not matchups
+        or len(set(matchups)) != len(matchups)
+        or any(match not in MATCHUPS for match in matchups)
+    ):
+        raise ValueError('invalid comparison selection')
     jobs: dict[str, Raw] = {}
     for index, population in enumerate(populations):
         validated = openings.validate_population(cast('_Population', population))
         if validated['purpose'] != 'development' or validated['placements'] != 12:
             raise ValueError('only registered 12-placement development openings are allowed')
         (entry,) = validated['entries']
-        order = list(MATCHUPS)
+        order = list(matchups)
         shift = index % len(order)
         for match in order[shift:] + order[:shift]:
             left, right = MATCHUPS[match]
@@ -72,6 +81,41 @@ def _schedule(mode: str, populations: list[Raw]) -> dict[str, Raw]:
     return jobs
 
 
+def _standby_during(
+    before: list[environment._StandbyEvent] | None,
+    after: list[environment._StandbyEvent] | None,
+    started: datetime,
+    ended: datetime,
+) -> list[environment._StandbyEvent]:
+    """対局区間内に新しく記録されたWindowsのスタンバイ遷移を返す。"""
+    if before is None or after is None:
+        return []
+    prior_records = {item['record'] for item in before}
+    observed = []
+    for event in after:
+        if event['id'] not in (506, 507) or event['record'] in prior_records:
+            continue
+        if event['utc'] is None:
+            continue
+        occurred = datetime.fromisoformat(event['utc'].replace('Z', '+00:00'))
+        if started <= occurred <= ended:
+            observed.append(event)
+    return observed
+
+
+def _standby_timeout_evidence(report: Raw, events: list[environment._StandbyEvent]) -> list[Raw]:
+    """観測したスタンバイとgenmove期限超過が同じペアにある場合だけ再取得理由を返す。"""
+    if not events:
+        return []
+    return [
+        {'leg': game['leg'], 'error': game['error']}
+        for game in report['games']
+        if isinstance(game.get('error'), dict)
+        and game['error'].get('kind') == 'timeout'
+        and str(game['error'].get('command', '')).startswith('genmove ')
+    ]
+
+
 def _sources() -> dict[str, str]:
     """共有ハーネスとランナーの実バイトを保存し、再開時に照合する。"""
     filenames = (
@@ -83,6 +127,7 @@ def _sources() -> dict[str, str]:
         'phase7_longrun_os',
         'phase9b_compare',
         'submission_candidate_a',
+        'submission_candidate_a2_setup',
         'submission_candidate_a_report',
     )
     files = [*ROOT.glob('harness/*.py'), *(ROOT / f'tools/{name}.py' for name in filenames)]
@@ -94,12 +139,29 @@ class Study:
 
     def __init__(self, path: Path, assets: Path, mode: str) -> None:
         """事前登録と既存資産を読み、Smokeと本番の保存先を確定する。"""
+        self.config_path = path.resolve()
         self.config = read(path)
         self.config_sha = sha(path)
-        if self.config['format_version'] != 1 or self.config['experiment'] != '20261212-01':
+        if (
+            self.config['format_version'] != 1
+            or re.fullmatch(r'20[0-9]{6}-[0-9]{2}', self.config['experiment']) is None
+        ):
             raise ValueError('unknown registration')
         if self.config['limits_s'] != LIMITS or self.config['workers'] != WORKERS:
             raise ValueError('registered time limits or concurrency differ')
+        self.matchups = tuple(self.config.get('matchups', MATCHUPS))
+        if (
+            not self.matchups
+            or len(set(self.matchups)) != len(self.matchups)
+            or any(match not in MATCHUPS for match in self.matchups)
+        ):
+            raise ValueError('invalid registered comparisons')
+        self.max_environment_retries = self.config.get('max_environment_retries_per_pair', 0)
+        if (
+            type(self.max_environment_retries) is not int
+            or not 0 <= self.max_environment_retries <= 1
+        ):
+            raise ValueError('environment retry limit must be 0 or 1')
         self.assets = assets.resolve()
         self.mode = mode
         self.output = (
@@ -116,14 +178,16 @@ class Study:
         self.model = self.assets / self.config['depth']['model_path']
         self.archive = self.assets / self.config['frozen']['zip_path']
         self.populations: list[Raw] = self.config['pools'][mode]
-        self.jobs = _schedule(mode, self.populations)
+        self.jobs = _schedule(mode, self.populations, self.matchups)
         smoke_cases = {
             entry['orbit_id']
-            for entry in _schedule('smoke', self.config['pools']['smoke']).values()
+            for entry in _schedule('smoke', self.config['pools']['smoke'], self.matchups).values()
         }
         prod_cases = {
             entry['orbit_id']
-            for entry in _schedule('production', self.config['pools']['production']).values()
+            for entry in _schedule(
+                'production', self.config['pools']['production'], self.matchups
+            ).values()
         }
         if len(prod_cases) != 12 or smoke_cases & prod_cases:
             raise ValueError('duplicate production or smoke D4 opening')
@@ -165,7 +229,10 @@ class Study:
         for name, digest in self.config['depth']['runtime_files'].items():
             if sha(self.runtime / name) != digest:
                 raise ValueError(f'Depth frozen file hash mismatch: {name}')
-        if sha(self.model) != self.config['depth']['model_sha256']:
+        if (
+            any('R6' in (job['a'], job['b']) for job in self.jobs.values())
+            and sha(self.model) != self.config['depth']['model_sha256']
+        ):
             raise ValueError('Ridge model hash mismatch')
         return {
             'experiment': self.config['experiment'],
@@ -179,6 +246,8 @@ class Study:
             'workers': WORKERS,
             'timeouts_s': LIMITS,
             'battery_stop_percent': POWER.battery_stop_percent,
+            'matchups': list(self.matchups),
+            'max_environment_retries_per_pair': self.max_environment_retries,
             'jobs': list(self.jobs.values()),
         }
 
@@ -194,7 +263,7 @@ class Study:
                 '--porcelain',
                 '--',
                 *inputs['source_files'],
-                'benchmark_sets/submission_candidate_a',
+                self.config_path.relative_to(ROOT).as_posix(),
             ):
                 raise ValueError('acquisition sources and plan must be committed before launch')
             replace_json(
@@ -267,6 +336,10 @@ class Study:
         }
         process_env.update(PYTHONNOUSERSITE='1', PYTHONDONTWRITEBYTECODE='1')
         started = perf_counter()
+        standby_before = standby_error_before = None
+        if self.max_environment_retries:
+            standby_before, standby_error_before = environment._sleep_events()
+        started_utc = datetime.now(UTC)
         with (
             patch.dict(os.environ, process_env, clear=True),
             patch.object(depth, '_peak_bytes', legacy(self.assets).native_peak_bytes),
@@ -288,9 +361,36 @@ class Study:
                 budget_policy='descriptive',
                 evidence_dir=attempt / 'r',
             )
+        ended_utc = datetime.now(UTC)
+        standby_after = standby_error_after = None
+        if self.max_environment_retries:
+            standby_after, standby_error_after = environment._sleep_events()
         replace_json(attempt / 'report.json', report)
         replace_json(attempt / 'rss.json', rss)
         replace_json(attempt / 'elapsed.json', {'wall_s': perf_counter() - started})
+        if self.max_environment_retries:
+            standby_events = _standby_during(standby_before, standby_after, started_utc, ended_utc)
+            timed_out_moves = _standby_timeout_evidence(cast(Raw, report), standby_events)
+            if timed_out_moves and standby_events:
+                replace_json(
+                    attempt / 'environment_retry_evidence.json',
+                    {
+                        'format_version': 1,
+                        'reason': 'genmove_timeout_during_recorded_standby_transition',
+                        'started_utc': started_utc.isoformat(),
+                        'ended_utc': ended_utc.isoformat(),
+                        'standby_before': standby_before,
+                        'standby_after': standby_after,
+                        'standby_read_errors': [
+                            error
+                            for error in (standby_error_before, standby_error_after)
+                            if error is not None
+                        ],
+                        'standby_events_during_pair': standby_events,
+                        'genmove_timeouts': timed_out_moves,
+                    },
+                )
+                raise environment.EnvironmentStop('confirmed_standby_with_genmove_timeout')
         checked = self._read_pair(attempt, job, new=True)
         print(f'{job["key"]} {job["a"]}–{job["b"]} {checked["wall_s"]:.1f}s', flush=True)
         return checked
@@ -361,26 +461,91 @@ class Study:
                     if self._sealed(job, verify=True) is not None:
                         continue
                     pair = self.pairs / job['key']
+                    attempts = [path for path in pair.iterdir() if path.is_dir()]
+                    retryable_attempts = []
+                    for attempt in attempts:
+                        if not (attempt / 'error.json').is_file():
+                            continue
+                        environment_path = attempt / 'environment.json'
+                        has_stop = environment_path.is_file() and bool(
+                            read(environment_path).get('stop_reason')
+                        )
+                        has_standby_retry = (attempt / 'environment_retry_evidence.json').is_file()
+                        if has_stop or has_standby_retry:
+                            retryable_attempts.append(attempt)
+                    if len(retryable_attempts) > self.max_environment_retries:
+                        raise ValueError(f'environment retry limit exceeded: {pair}')
                     for prior in pair.glob('*/error.json'):
                         evidence = prior.parent / 'environment.json'
-                        if not evidence.exists() or not read(evidence).get('stop_reason'):
+                        confirmed_retry = (
+                            prior.parent / 'environment_retry_evidence.json'
+                        ).is_file()
+                        if not confirmed_retry and (
+                            not evidence.exists() or not read(evidence).get('stop_reason')
+                        ):
                             raise ValueError(f'unsealed failure requires review: {prior.parent}')
-                    boundary_start = perf_counter()
-                    try:
-                        guard.boundary(job['key'], stop_requested=self.stop.exists)
-                    finally:
-                        receipt = self.output / 'environment' / f'boundary-{uuid4().hex[:12]}.json'
-                        replace_json(
-                            receipt, {'pair': job['key'], 'wall_s': perf_counter() - boundary_start}
-                        )
-                    development_pairs._pair(
-                        (job['key'], job),
-                        root=self.pairs,
-                        collect=self._collect,
-                        verify=self._read_pair,
-                        environment=POWER,
-                        workers=WORKERS,
-                    )
+                    remaining_retries = self.max_environment_retries - len(retryable_attempts)
+                    for retry_index in range(remaining_retries + 1):
+                        boundary_start = perf_counter()
+                        try:
+                            guard.boundary(
+                                job['key'],
+                                stop_requested=self.stop.exists,
+                            )
+                        finally:
+                            receipt = (
+                                self.output / 'environment' / f'boundary-{uuid4().hex[:12]}.json'
+                            )
+                            replace_json(
+                                receipt,
+                                {
+                                    'pair': job['key'],
+                                    'retry_index': retry_index,
+                                    'wall_s': perf_counter() - boundary_start,
+                                },
+                            )
+                        try:
+                            development_pairs._pair(
+                                (job['key'], job),
+                                root=self.pairs,
+                                collect=self._collect,
+                                verify=self._read_pair,
+                                environment=POWER,
+                                workers=WORKERS,
+                            )
+                        except environment.EnvironmentStop:
+                            current_retryable = []
+                            for attempt in pair.iterdir():
+                                if not attempt.is_dir() or not (attempt / 'error.json').is_file():
+                                    continue
+                                environment_path = attempt / 'environment.json'
+                                has_stop = environment_path.is_file() and bool(
+                                    read(environment_path).get('stop_reason')
+                                )
+                                has_standby_retry = (
+                                    attempt / 'environment_retry_evidence.json'
+                                ).is_file()
+                                if has_stop or has_standby_retry:
+                                    current_retryable.append(attempt)
+                            if len(current_retryable) != len(retryable_attempts) + retry_index + 1:
+                                raise
+                            previous_attempts = {
+                                attempt.resolve() for attempt in retryable_attempts
+                            }
+                            new_standby_retry = [
+                                attempt
+                                for attempt in current_retryable
+                                if attempt.resolve() not in previous_attempts
+                                and (attempt / 'environment_retry_evidence.json').is_file()
+                            ]
+                            if not new_standby_retry:
+                                raise
+                            if len(current_retryable) > self.max_environment_retries:
+                                raise environment.EnvironmentStop(
+                                    'registered_environment_retry_limit_reached'
+                                )
+                            continue
+                        break
 
     def _rows(self) -> Iterator[tuple[str, Raw]]:
         """保存済みペアだけを予定順に再検証する。"""
@@ -419,6 +584,12 @@ class Study:
                     path = attempt / 'environment.json'
                     if path.exists() and (reason := read(path).get('stop_reason')):
                         stopped[attempt.name] = reason
+                    retry_path = attempt / 'environment_retry_evidence.json'
+                    if retry_path.exists():
+                        stopped[attempt.name] = {
+                            'reason': read(retry_path)['reason'],
+                            'sha256': sha(retry_path),
+                        }
                 retries[key] = {
                     'attempts': len(attempts),
                     'retries': max(0, len(attempts) - 1),

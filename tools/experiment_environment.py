@@ -438,6 +438,8 @@ class Environment:
                     pause = 'standby_event'
                 elif ratio > CPU_RATIO:
                     pause = 'cpu_ratio_above_1_20'
+                elif prior is None and len(numbers) == 1:
+                    pause = 'confirm_recovery_sample'
                 elif wait_count and len(numbers) == 1:
                     pause = 'confirm_recovery_sample'
             if not pause:
@@ -468,7 +470,7 @@ class Environment:
                 return perf_counter() - started
             recovery = (
                 (mode, value)
-                if wait_count and event is not None and not standby_changed and not transition
+                if event is not None and not standby_changed and not transition
                 else None
             )
             if wait_count < 40:

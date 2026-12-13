@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from collections import Counter
+from datetime import UTC, datetime, timedelta
+import json
 from pathlib import Path
 
 from tools import submission_candidate_a as candidate
@@ -28,6 +30,80 @@ def test_registered_schedule_uses_twelve_development_openings_and_one_separate_s
     ]
     assert len(smoke) * 2 == 6
     assert spec['schedule']['production_games'] == len(planned) * 2
+
+
+def test_a2_configuration_can_register_only_the_mt_f_pair(tmp_path: Path):
+    spec = read(candidate.CONFIG)
+    spec['experiment'] = '20261213-01'
+    spec['matchups'] = ['S1']
+    spec['max_environment_retries_per_pair'] = 1
+    config = tmp_path / 'candidate-a2.json'
+    config.write_text(json.dumps(spec), encoding='utf-8')
+
+    study = candidate.Study(config, tmp_path, 'production')
+
+    assert len(study.jobs) == 12
+    assert {job['comparison'] for job in study.jobs.values()} == {'S1'}
+    assert {job['a'] for job in study.jobs.values()} == {'MT'}
+    assert {job['b'] for job in study.jobs.values()} == {'F'}
+    assert study.max_environment_retries == 1
+
+
+def test_a2_registration_uses_new_openings_and_one_mt_f_series():
+    config_path = candidate.ROOT / 'benchmark_sets/submission_candidate_a2/20261213-01.json'
+    spec = read(config_path)
+    study = candidate.Study(config_path, candidate.ROOT / 'evaluation_results', 'production')
+    a1 = read(candidate.CONFIG)
+    a1_orbits = {
+        entry['orbit_id']
+        for group in ('production', 'smoke')
+        for population in a1['pools'][group]
+        for entry in population['entries']
+    }
+    a2_orbits = {
+        entry['orbit_id']
+        for population in spec['pools']['production']
+        for entry in population['entries']
+    }
+
+    assert len(study.jobs) == 12
+    assert len(a2_orbits) == 12
+    assert not a1_orbits & a2_orbits
+    assert spec['matchups'] == ['S1']
+    assert spec['max_environment_retries_per_pair'] == 1
+    assert spec['seeds']['match'] != a1['seeds']['match']
+    assert spec['seeds']['bootstrap'] != a1['seeds']['bootstrap']
+
+
+def test_confirmed_standby_retry_requires_a_new_event_inside_pair_window():
+    started = datetime(2026, 12, 13, 0, 0, tzinfo=UTC)
+    ended = started + timedelta(minutes=1)
+    before = [{'id': 507, 'record': 10, 'utc': (started - timedelta(minutes=2)).isoformat()}]
+    after = [
+        *before,
+        {'id': 506, 'record': 11, 'utc': (started + timedelta(seconds=20)).isoformat()},
+        {'id': 507, 'record': 12, 'utc': (ended + timedelta(seconds=1)).isoformat()},
+    ]
+
+    assert candidate._standby_during(before, after, started, ended) == [after[1]]
+    assert candidate._standby_during(before, None, started, ended) == []
+
+
+def test_only_genmove_timeout_with_confirmed_standby_can_be_retried():
+    standby = [{'id': 506, 'record': 11, 'utc': '2026-12-13T00:00:20+00:00'}]
+    timeout = {
+        'games': [
+            {'leg': 0, 'error': {'kind': 'timeout', 'command': 'genmove B'}},
+            {'leg': 1, 'error': None},
+        ]
+    }
+    ai_error = {'games': [{'leg': 0, 'error': {'kind': 'illegal_move', 'command': 'genmove B'}}]}
+
+    assert candidate._standby_timeout_evidence(timeout, standby) == [
+        {'leg': 0, 'error': timeout['games'][0]['error']}
+    ]
+    assert candidate._standby_timeout_evidence(timeout, []) == []
+    assert candidate._standby_timeout_evidence(ai_error, standby) == []
 
 
 def test_advance_threshold_and_invalid_pair_do_not_advance():
