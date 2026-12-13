@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import random
 from typing import TYPE_CHECKING, cast
 
 if TYPE_CHECKING:
@@ -45,8 +46,16 @@ if TYPE_CHECKING:
         invalid_pairs: dict[object, str]
         point_rate: float | None
         interval: _Interval | None
+        mean_margin: float | None
+        margin_interval: _Interval | None
         pairs: dict[object, _PairScore]
         mean_delta: float
+        margin_delta: float
+        mean_margin_delta: float
+        bootstrap_seed: int
+        bootstrap_replicates: int
+        bootstrap_unit: str
+        bootstrap_quantile: str
 
 
 def confidence_interval(values: Sequence[float], population_size: int, confidence: float = 0.95,
@@ -188,6 +197,131 @@ def estimate_pair_scores(games: Sequence[_GameRecord], population_size: int,
     }
 
 
+def _pair_margins(games: Sequence[_GameRecord], pair_ids: set[object]) -> tuple[dict[object, float], dict[object, str]]:
+    """verified final_boardから候補A視点の先後平均石差を集計する。"""
+    grouped: dict[object, list[_GameRecord]] = {}
+    for game in games:
+        pair_id = game.get('pair_id')
+        if pair_id in pair_ids:
+            grouped.setdefault(pair_id, []).append(game)
+    margins: dict[object, float] = {}
+    invalid: dict[object, str] = {}
+    for pair_id in pair_ids:
+        pair_games = grouped.get(pair_id, [])
+        if len(pair_games) != 2:
+            invalid[pair_id] = 'incomplete_pair'
+            continue
+        game_margins: list[int] = []
+        for game in pair_games:
+            board = game.get('final_board')
+            colors = game.get('colors')
+            if (not isinstance(board, (list, tuple)) or len(board) != 8
+                    or any(not isinstance(row, str) or len(row) != 8 or set(row) - {'B', 'W', 'E'} for row in board)
+                    or not isinstance(colors, dict) or colors.get('B') not in ('A', 'B')
+                    or colors.get('W') not in ('A', 'B') or colors.get('B') == colors.get('W')):
+                invalid[pair_id] = 'invalid_final_board'
+                break
+            own = 'B' if colors['B'] == 'A' else 'W'
+            opponent = 'W' if own == 'B' else 'B'
+            game_margins.append(sum(row.count(own) - row.count(opponent) for row in board))
+        if pair_id not in invalid:
+            margins[pair_id] = sum(game_margins) / 2
+    return margins, invalid
+
+
+def _bootstrap_interval(samples: Sequence[float], confidence: float, method: str) -> _Interval:
+    if not samples or not 0 < confidence < 1:
+        raise ValueError('bootstrap samples and confidence are invalid')
+    """線形補間percentile法でbootstrap標本の両側区間を返す。"""
+    ordered = sorted(samples)
+
+    def quantile(probability: float) -> float:
+        position = probability * (len(ordered) - 1)
+        lower_index = math.floor(position)
+        upper_index = math.ceil(position)
+        fraction = position - lower_index
+        return ordered[lower_index] * (1 - fraction) + ordered[upper_index] * fraction
+
+    tail = (1 - confidence) / 2
+    lower, upper = quantile(tail), quantile(1 - tail)
+    mean = sum(samples) / len(samples)
+    return {
+        'mean': mean, 'lower': lower, 'upper': upper, 'half_width': (upper - lower) / 2,
+        'method': method, 'confidence': confidence,
+        'calculation_status': 'computed', 'result_scope': 'arithmetic_only',
+        'formal_eligibility': 'not_assessed',
+    }
+
+
+def _paired_bootstrap_intervals(point_values: Sequence[float], margin_values: Sequence[float],
+                                confidence: float, seed: int, replicates: int,
+                                method: str) -> tuple[_Interval, _Interval]:
+    """同じpair resampleを勝点と石差へ適用し、二つのpercentile区間を得る。"""
+    count = len(point_values)
+    generator = random.Random(seed)
+    point_samples: list[float] = []
+    margin_samples: list[float] = []
+    for _ in range(replicates):
+        indices = [generator.randrange(count) for _ in range(count)]
+        point_samples.append(sum(point_values[index] for index in indices) / count)
+        margin_samples.append(sum(margin_values[index] for index in indices) / count)
+    point_interval = _bootstrap_interval(point_samples, confidence, method)
+    margin_interval = _bootstrap_interval(margin_samples, confidence, method)
+    # 点推定値は元の観測pair平均とし、有限回bootstrapの標本平均へ置き換えない。
+    point_interval['mean'] = sum(point_values) / count
+    margin_interval['mean'] = sum(margin_values) / count
+    return point_interval, margin_interval
+
+
+def estimate_pair_scores_bootstrap(
+    games: Sequence[_GameRecord], population_size: int, confidence: float = 0.95,
+    seed: int = 0, replicates: int = 20_000, eligible: bool = True,
+    ineligibility_reason: str | None = None, expected_pair_count: int | None = None,
+    expected_case_ids: Iterable[str | None] | None = None,
+) -> _StatisticsResult:
+    """時間制限評価の先後pairを単位に勝点と石差のpercentile bootstrapを計算する。"""
+    scores, invalid = pair_scores(games)
+    if not eligible:
+        return {'status': 'unavailable', 'reason': ineligibility_reason or 'evaluation_not_eligible',
+                'pair_count': len(scores), 'invalid_pairs': invalid, 'point_rate': None, 'interval': None}
+    if type(population_size) is not int or population_size < len(scores):
+        return {'status': 'unavailable', 'reason': 'population_size_invalid', 'pair_count': len(scores),
+                'invalid_pairs': invalid, 'point_rate': None, 'interval': None}
+    if type(seed) is not int or seed < 0 or type(replicates) is not int or replicates < 1_000:
+        return {'status': 'unavailable', 'reason': 'bootstrap_parameters_invalid', 'pair_count': len(scores),
+                'invalid_pairs': invalid, 'point_rate': None, 'interval': None}
+    if not 0 < confidence < 1:
+        return {'status': 'unavailable', 'reason': 'confidence_invalid', 'pair_count': len(scores),
+                'invalid_pairs': invalid, 'point_rate': None, 'interval': None}
+    observed_cases = {item['case_id'] for item in scores.values()}
+    expected_cases_match = expected_case_ids is None or observed_cases == set(expected_case_ids)
+    pair_count_matches = expected_pair_count is None or len(scores) == expected_pair_count
+    if invalid or len(scores) != len(games) // 2 or not pair_count_matches or not expected_cases_match:
+        reason = 'expected_cases_mismatch' if not expected_cases_match else 'incomplete_pairs'
+        return {'status': 'unavailable', 'reason': reason, 'pair_count': len(scores),
+                'invalid_pairs': invalid, 'point_rate': None, 'interval': None}
+    margins, invalid_margins = _pair_margins(games, set(scores))
+    if invalid_margins or margins.keys() != scores.keys():
+        return {'status': 'unavailable', 'reason': 'margin_evidence_invalid', 'pair_count': len(scores),
+                'invalid_pairs': invalid_margins, 'point_rate': None, 'interval': None}
+    pair_ids = list(scores)
+    point_values = [scores[pair_id]['score'] for pair_id in pair_ids]
+    margin_values = [margins[pair_id] for pair_id in pair_ids]
+    method = 'paired_bootstrap_percentile_v1'
+    interval, margin_interval = _paired_bootstrap_intervals(
+        point_values, margin_values, confidence, seed, replicates, method,
+    )
+    return {
+        'status': 'computed', 'calculation_status': 'computed', 'result_scope': 'arithmetic_only',
+        'formal_eligibility': 'not_assessed', 'reason': None, 'pair_count': len(pair_ids),
+        'invalid_pairs': invalid, 'point_rate': interval['mean'], 'interval': interval,
+        'mean_margin': margin_interval['mean'], 'margin_interval': margin_interval,
+        'bootstrap_seed': seed, 'bootstrap_replicates': replicates,
+        'bootstrap_unit': 'opening_pair', 'bootstrap_quantile': 'linear_interpolation_type7_v1',
+        'pairs': scores,
+    }
+
+
 def paired_difference(before_games: Iterable[_GameRecord], after_games: Iterable[_GameRecord],
                       population_size: int, confidence: float = 0.95,
                       expected_pair_count: int | None = None,
@@ -222,4 +356,45 @@ def paired_difference(before_games: Iterable[_GameRecord], after_games: Iterable
         'status': 'computed', 'calculation_status': 'computed', 'result_scope': 'arithmetic_only',
         'formal_eligibility': 'not_assessed', 'reason': None, 'pair_count': len(differences),
         'mean_delta': interval['mean'], 'interval': interval,
+    }
+
+
+def paired_difference_bootstrap(
+    before_games: Sequence[_GameRecord], after_games: Sequence[_GameRecord], confidence: float,
+    seed: int, replicates: int, expected_pair_count: int | None = None,
+    expected_case_ids: Iterable[str | None] | None = None,
+) -> _StatisticsResult:
+    """同一pairごとのafter-before差を、登録seedのbootstrapで推定する。"""
+    before, before_invalid = pair_scores(before_games)
+    after, after_invalid = pair_scores(after_games)
+    if (type(seed) is not int or seed < 0 or type(replicates) is not int or replicates != 20_000
+            or not 0 < confidence < 1):
+        return {'status': 'unavailable', 'reason': 'bootstrap_parameters_invalid', 'interval': None}
+    expected = None if expected_case_ids is None else set(expected_case_ids)
+    before_cases = {value['case_id'] for value in before.values()}
+    after_cases = {value['case_id'] for value in after.values()}
+    if (before_invalid or after_invalid or before.keys() != after.keys() or before_cases != after_cases
+            or (expected is not None and (before_cases != expected or after_cases != expected))
+            or (expected_pair_count is not None and (len(before) != expected_pair_count or len(after) != expected_pair_count))):
+        return {'status': 'unavailable', 'reason': 'unmatched_or_invalid_pairs', 'interval': None}
+    before_margins, invalid_before_margins = _pair_margins(before_games, set(before))
+    after_margins, invalid_after_margins = _pair_margins(after_games, set(after))
+    if invalid_before_margins or invalid_after_margins:
+        return {'status': 'unavailable', 'reason': 'margin_evidence_invalid', 'interval': None}
+    pair_ids = list(before)
+    if not pair_ids:
+        return {'status': 'unavailable', 'reason': 'no_complete_pairs', 'interval': None}
+    score_differences = [after[pair_id]['score'] - before[pair_id]['score'] for pair_id in pair_ids]
+    margin_differences = [after_margins[pair_id] - before_margins[pair_id] for pair_id in pair_ids]
+    score_interval, margin_interval = _paired_bootstrap_intervals(
+        score_differences, margin_differences, confidence, seed, replicates,
+        'paired_bootstrap_percentile_v1',
+    )
+    return {
+        'status': 'computed', 'calculation_status': 'computed', 'result_scope': 'arithmetic_only',
+        'formal_eligibility': 'not_assessed', 'reason': None, 'pair_count': len(pair_ids),
+        'mean_delta': score_interval['mean'], 'interval': score_interval,
+        'mean_margin_delta': margin_interval['mean'], 'margin_interval': margin_interval,
+        'bootstrap_seed': seed, 'bootstrap_replicates': replicates,
+        'bootstrap_unit': 'opening_pair', 'bootstrap_quantile': 'linear_interpolation_type7_v1',
     }

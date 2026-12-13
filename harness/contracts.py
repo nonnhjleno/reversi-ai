@@ -133,6 +133,9 @@ if TYPE_CHECKING:
         seed_scope: str
         timeout_policy: str
         candidate_search_contract: _Record
+        analysis_spec: Mapping[str, object]
+        execution_order: str
+        reproducibility_mode: str
 
     class _Manifest(TypedDict, total=False):
         """抽出manifestの通常形状。母集合/網羅性や整数fieldの検証は別途行う。"""
@@ -151,6 +154,8 @@ if TYPE_CHECKING:
         reason: str | None
         trace_sha256: list[str]
         outputs: list[str]
+        outputs_identical: bool
+        reproducibility_outcome: str
         trace_artifacts: list[_Artifact]
         attempts: list[_HostEvidence]
         target_sha256: str
@@ -593,7 +598,7 @@ def decode_input(report: object) -> _Decoded:
         if conditions.get('selection_manifest') is not None and not isinstance(conditions['selection_manifest'], dict):
             result['issues'] = ['selection_manifest_invalid']
             return result
-        if profile not in ('smoke', 'descriptive', 'deployment', 'confirmatory'):
+        if profile not in ('smoke', 'descriptive', 'deployment', 'confirmatory', 'confirmatory-time'):
             result['issues'] = ['evaluation_profile_invalid']
             return result
     # 旧形式でも存在する不正設定を比較側へ渡さず、欠落とは区別する。
@@ -623,10 +628,22 @@ def decode_input(report: object) -> _Decoded:
         if type(confidence) not in (int, float) or not 0 < confidence < 1:
             result['issues'] = ['confidence_invalid']
             return result
-        if specification.get('method', 'hoeffding_serfling_finite_population') != 'hoeffding_serfling_finite_population':
+        method = specification.get('method', 'hoeffding_serfling_finite_population')
+        if method not in ('hoeffding_serfling_finite_population', 'paired_bootstrap_percentile_v1'):
             result.update({'input_status': 'unsupported', 'issues': ['unsupported_analysis_method']})
             return result
-        if specification.get('estimand', 'mean_A_pair_score_on_fixed_opening_population') != 'mean_A_pair_score_on_fixed_opening_population':
+        if method == 'paired_bootstrap_percentile_v1':
+            if profile != 'confirmatory-time' or (
+                    specification.get('estimand') != 'mean_A_pair_score_under_registered_time_limited_procedure'
+                    or type(specification.get('bootstrap_seed')) is not int
+                    or cast(int, specification.get('bootstrap_seed')) < 0
+                    or specification.get('bootstrap_replicates') != 20_000
+                    or specification.get('resampling_unit') != 'opening_pair'
+                    or specification.get('quantile_method') != 'linear_interpolation_type7_v1'):
+                result['issues'] = ['time_analysis_spec_invalid']
+                return result
+        elif (profile == 'confirmatory-time'
+              or specification.get('estimand', 'mean_A_pair_score_on_fixed_opening_population') != 'mean_A_pair_score_on_fixed_opening_population'):
             result['issues'] = ['analysis_estimand_invalid']
             return result
         if specification.get('primary_claim', 'candidate_mean_score_above_half') not in (
@@ -639,9 +656,9 @@ def decode_input(report: object) -> _Decoded:
 
 def verification_requirements(conditions: Mapping[str, object], require_budget: object = False) -> _Requirements:
     """既知profile/policyから必要roleと検証軸を導く。rawの任意除外宣言は読まない。"""
-    strict = conditions.get('evaluation_profile') in ('confirmatory', 'deployment')
+    strict = conditions.get('evaluation_profile') in ('confirmatory', 'confirmatory-time', 'deployment')
     return {'roles': ('A', 'B'), 'budget_required': bool(strict or require_budget),
-            'formal_requested': conditions.get('evaluation_profile') == 'confirmatory',
+            'formal_requested': conditions.get('evaluation_profile') in ('confirmatory', 'confirmatory-time'),
             'baseline_exemption_allowed': conditions.get('budget_policy') == 'baseline-asymmetric'}
 
 
@@ -676,7 +693,7 @@ def resolve_game_count(requested: int | None, profile: str, population_size: int
             raise ValueError('games must be a positive even number (at least 2)')
         resolved = requested
         reason = 'explicit'
-    elif profile == 'confirmatory':
+    elif profile in ('confirmatory', 'confirmatory-time'):
         raise ValueError('confirmatory profile requires explicit games')
     else:
         resolved = population_size * 2 if population_size else 2
@@ -749,16 +766,29 @@ def _validate_report(report: _SourceReport, evidence_bytes: _Cache | None = None
         })
         if report.get('experiment_id') != expected_experiment_id:
             errors.append('experiment_id_mismatch')
-    if conditions.get('evaluation_profile') == 'confirmatory':
+    profile = conditions.get('evaluation_profile')
+    if profile in ('confirmatory', 'confirmatory-time'):
+        if profile == 'confirmatory-time' and conditions.get('analysis_spec') != report.get('analysis_spec'):
+            errors.append('time_analysis_spec_registration_mismatch')
+        if profile == 'confirmatory-time' and (
+                conditions.get('execution_order') != 'selection_manifest_order_pair_major_leg0_then_leg1'
+                or conditions.get('reproducibility_mode') !=
+                'procedure_raw_evidence_and_statistics; game_outputs_may_vary'):
+            errors.append('time_procedure_registration_invalid')
         checks = report.get('determinism')
-        if not conditions.get('determinism_verified') or not isinstance(checks, dict):
+        if not isinstance(checks, dict):
             errors.append('determinism_not_verified')
         else:
             for label in ('A', 'B'):
                 check = checks.get(label, {})
+                outputs = check.get('outputs')
+                outputs_valid = isinstance(outputs, list) and len(outputs) == 2 and all(isinstance(item, str) for item in outputs)
+                identical = outputs_valid and cast(list[str], outputs)[0] == cast(list[str], outputs)[1]
+                time_probe_valid = profile != 'confirmatory-time' or (
+                    check.get('outputs_identical') is identical
+                    and check.get('reproducibility_outcome') == ('identical' if identical else 'varied'))
                 if (check.get('status') != 'verified' or check.get('repetitions') != 2
-                        or not isinstance(check.get('outputs'), list)
-                        or len(check['outputs']) != 2 or check['outputs'][0] != check['outputs'][1]
+                        or not outputs_valid or (profile == 'confirmatory' and not identical) or not time_probe_valid
                         or check.get('target_sha256') != _get_container(targets).get(label, {}).get('sha256')
                         or check.get('config_sha256') != conditions.get('budget_config_hashes', {}).get(label)):
                     errors.append('determinism_evidence_invalid')
@@ -775,6 +805,12 @@ def _validate_report(report: _SourceReport, evidence_bytes: _Cache | None = None
                     else:
                         if actual != artifact.get('sha256'):
                             errors.append('determinism_trace_hash_mismatch')
+            if profile == 'confirmatory':
+                if not report.get('conditions', {}).get('determinism_verified'):
+                    errors.append('determinism_not_verified')
+            elif conditions.get('determinism_verified') is not all(
+                    checks.get(label, {}).get('outputs_identical') is True for label in ('A', 'B')):
+                errors.append('determinism_summary_mismatch')
     planned = conditions.get('planned_games')
     if type(planned) is not int or planned < 2 or planned % 2:
         errors.append('planned_games_invalid')
@@ -819,8 +855,15 @@ def _validate_report(report: _SourceReport, evidence_bytes: _Cache | None = None
                         errors.append('population_artifact_missing')
                     except (ValueError, TypeError, json.JSONDecodeError):
                         errors.append('population_artifact_invalid')
-    elif conditions.get('evaluation_profile') == 'confirmatory':
+    elif conditions.get('evaluation_profile') in ('confirmatory', 'confirmatory-time'):
         errors.append('selection_manifest_missing')
+    if (conditions.get('evaluation_profile') == 'confirmatory-time'
+            and isinstance(manifest, dict) and isinstance(manifest.get('selected_case_ids'), list)
+            and isinstance(report.get('games'), list) and len(report['games']) == planned):
+        expected_order = [(case_id, leg) for case_id in manifest['selected_case_ids'] for leg in (0, 1)]
+        actual_order = [(game.get('case_id'), game.get('leg')) for game in report['games']]
+        if actual_order != expected_order:
+            errors.append('time_execution_order_mismatch')
     expected_pairs: dict[str, tuple[object, dict[str, int]]] = {}
     expected: dict[str, tuple[object, dict[str, int]]] | None = expected_pairs
     if isinstance(selected_cases, list):
@@ -1324,7 +1367,7 @@ def _inspect_timelines(snapshot: _SourceReport, cache: _Cache, command_states: S
                            clock_domain_id=snapshot.get('clock_domain_id'))
         return context
 
-    if conditions.get('evaluation_profile') == 'confirmatory':
+    if conditions.get('evaluation_profile') in ('confirmatory', 'confirmatory-time'):
         selected = (conditions.get('selection_manifest') or {}).get('selected_case_ids', [])
         case = selected[0] if selected else None
         for label in ('A', 'B'):
@@ -1415,7 +1458,7 @@ def _inspect_evaluation(report: _SourceReport, evidence_root: str | PathLike[str
     from harness import openings, referee, search_budget
 
     result: _Inspection = {
-        'validation_contract_version': 3,
+        'validation_contract_version': 4,
         'validator_fingerprint': digest({
             name: hashlib.sha256(Path(__file__).with_name(name + '.py').read_bytes()).hexdigest()
             for name in ('contracts', 'openings', 'referee', 'protocol', 'search_budget')
@@ -1575,7 +1618,7 @@ def _inspect_evaluation(report: _SourceReport, evidence_root: str | PathLike[str
         timing_states: list[str] = []
         events: list[object] | None
         validation: _Validation
-        if conditions.get('evaluation_profile') == 'confirmatory' and result['selection']['status'] == 'verified':
+        if conditions.get('evaluation_profile') in ('confirmatory', 'confirmatory-time') and result['selection']['status'] == 'verified':
             probe_case_id = result['selection']['selected_case_ids'][0]
             probe_case = next(entry for entry in population['entries'] if entry['case_id'] == probe_case_id)
             for label in ('A', 'B'):
@@ -1898,7 +1941,7 @@ def _inspection_errors(inspection: _Inspection) -> list[str]:
     """inspectionを互換用エラー配列へ変換する。正式/deploymentではunknownも拒否理由に含める。"""
 
     errors = list(inspection['integrity_errors'])
-    if inspection.get('decoded', {}).get('requested_profile') in ('confirmatory', 'deployment'):
+    if inspection.get('decoded', {}).get('requested_profile') in ('confirmatory', 'confirmatory-time', 'deployment'):
         errors.extend(cast(str, item['code']) for item in inspection['reasons'] if item['status'] == 'unknown')
     return sorted(set(errors))
 

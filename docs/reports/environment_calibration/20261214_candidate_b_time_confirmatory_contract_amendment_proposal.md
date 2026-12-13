@@ -1,8 +1,21 @@
 # Candidate-B時間制限付きconfirmatory契約改定案
 
+## 実装状況・整合性確認（2026-12-14）
+
+本書は固定work confirmatoryを維持して時間制限confirmatoryを追加する契約改定案と、そのローカル実装のレビュー記録である。Candidate-Bの正式登録と本番100局は開始していない。
+
+契約案に沿って、作業ツリーでは`confirmatory-time`を汎用profileとして追加した。固定workの`confirmatory`資格条件・Hoeffding–Serfling区間・過去結果の意味は維持する。source schema 5とtrace 4は維持し、時系列・可変probe・解析specの新しい意味を識別するためvalidation contract versionを4へ更新した。
+
+- `harness/evaluate.py`はtime予算、明示された母集合・局数・抽出seed、解析seedを要求し、同一条件の独立2回probeを記録する。着手差は時間制限profileだけで許し、probeの合法性とtrace検証を維持する。
+- `harness/contracts.py`はanalysis specと条件登録の一致、実験IDに含まれる統計手順・実行順・再現性区分、case/leg順、probe trace、全必須軸を検証する。
+- `harness/analysis.py`と`harness/statistics.py`は20,000回のpair bootstrap、再解析confidence、平均石差区間、time方式のbefore/after対応差を扱う。点推定値はbootstrap反復の近似平均でなく観測pair平均を使う。
+- `docs/harness_contracts.md`、`docs/ハーネス.md`、`docs/harness_architecture.md`を更新した。testsには可変probeのraw traceと時間制限資格の回帰を追加した。
+- 関連回帰は固定work、時間制限、可変probe、baseline-asymmetric、再解析を含めて絞り込み実行し、最終修正後の対象テストが通ることを確認した。strict mypy、Ruff lint、Ruff formatも最終修正後に成功した。
+- 最終コードに対するFull `python -B tools/quality.py` は run `quality-f429f0b2b2cd4db2ac4062327a4eaaf5` で成功した。environment、model、typing scope、dependencies、lint、format、strict typing、pytest（終了値0、2,611.61秒）、独立smoke（終了値0、27.35秒）、snapshot、evidenceの全11工程が成功し、`QUALITY PASS`を確認した。先行Fullで発生した型境界・再解析・Windows短時間起動遅延の失敗を修正し、pytest watchdogを1,800秒から3,600秒へ変更した。テスト条件・assertion・品質要件は緩和していない。
+
 ## 状態
 
-本書は契約改定の提案であり、承認・実装・登録ではない。`docs/harness_contracts.md`、schema、判定コード、品質契約、Candidate-Bの正式登録、比較資産は変更していない。本番100局も開始していない。
+本書は契約改定の実装・整合性レビュー記録である。固定work `confirmatory` は従来条件を保ち、時間制限 `confirmatory-time` を一般profileとして追加した。Candidate-Bの正式登録・比較資産・本番100局はまだ開始していない。
 
 本提案は、同じ時間優先型Manual MTを維持し、新しい独立confirmatory評価を可能にするためのものとする。Candidate-A/A2の登録・結果・不通過判定は変更しない。Candidate-A3は実施しない。
 
@@ -87,13 +100,10 @@ raw evidenceのsource schema 5を再利用できるかは、上記の実行揺�
 
 以上はA2の開発候補集合についての事後的な重複診断であり、A2の登録や判定を修正する根拠には使わない。Candidate-Bの候補集合は、正式登録時に新しく生成し、全417履歴原本・A1/A2選択序盤・A2生成済み512件・保全済みheld-out・開発/独立評価序盤・教師データのD4位置キーに対して再監査する。特にA2で使われた文言のteacher auditは単なる宣言で、teacher ZIP全体とのposition-key照合を意味しない。
 
-## 承認後の段階
+## 契約レビュー結果と残作業
 
-1. 本契約改定案と統計設計をレビューする。
-2. 承認範囲を固定し、契約・schema・コード・テスト・設計資料を更新する。
-3. 品質契約を実行し、旧fixed-work契約と過去資格を維持することを検証する。
-4. Candidate-B専用runner、異常注入、別序盤2局Smoke、pause/resume/analyze/qualification CLIを検証する。
-5. その後に限り、新規母集団・全seed・source/config hash・採用条件・retryを登録し、再現可能なPowerShell手順を提示する。
-6. 本番100局は今回開始しない。利用者が別途ローカルから実行する。
+契約コード・docs・回帰テストを照合し、既存fixed-work方式の資格・Hoeffding–Serfling推定器・source schema 5入力を維持したまま、新方式のみ別のanalysis spec、pair-bootstrap、可変probe記録で検証する構造を確認した。`confirmatory-time`は、candidate Aがtime budget、明示局数・selection seed・bootstrap seed・held-out母集団を持つことを要求し、fresh source inspectionで全資格軸、probe trace/hash、実験ID、統計specの一致を再検証する。結果の完全な棋譜再現性は要求せず、登録手続きとraw証拠からの再構成可能性を区別している。Candidate-A/A2の既存記録や判定は変更しない。
 
-現時点で未解決なのは、confirmatory-timeの正式な統計推定対象と区間、schema 5の再利用可能性、固定work評価との厳密な境界、および上記変更を適用する承認である。
+このレビューで時間制限方式の契約追加自体は実装・Full検証済みとなった。Candidate-B専用orchestration、未使用held-out 50ペアの全資料D4監査と登録、CPU probeのみの非失格動作、異常注入、再試行上限、pause/resume、raw再構築、別序盤2局Smoke、資格判定CLIは別の未完了項目である。これらと最終Git公開確認を終えるまで、Candidate-B registrationを確定せず、100局も開始しない。
+
+時間制限方式の契約・統計spec・schema 5上の検証分岐は実装し、Full品質ゲートまで確認済みである。残件はCandidate-Bの新規50ペア監査と登録、専用取得/資格CLI、環境異常・再試行・中断再開の統合検証、別序盤Smokeである。本番100局は未開始で、Candidate-A/A2の既存判定は維持する。

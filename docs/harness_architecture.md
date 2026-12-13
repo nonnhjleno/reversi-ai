@@ -74,7 +74,7 @@ _callは位置引数列と返却型を保つ汎用ラッパーとし、起動clo
 flowchart TD
   INPUT["script・設定・固定母集合<br/>games・seed・profile"] --> PRE["evaluate._evaluate<br/>preflight / 母集合検証・抽出"]
   PRE --> PREP["prepare<br/>report骨格・run領域・母集合archive・一時設定"]
-  PREP --> COL["confirmatoryならprobe<br/>各pairのleg0/1を独立A/Bで取得"]
+  PREP --> COL["confirmatory / confirmatory-timeでprobe<br/>各pairのleg0/1を独立A/Bで取得"]
   COL --> RAW["raw traceファイル<br/>親lifecycle・commands・棋譜はメモリ"]
   COL --> CP["各legの_write_progress<br/>summarizeによる参考snapshot"]
   RAW --> ACQ["contracts._acquisition_summary<br/>private core / 保存summary照合だけ省略"]

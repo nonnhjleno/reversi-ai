@@ -88,7 +88,9 @@ def main():
             phase = 'normal_move' if legal else (
                 'terminal_probe' if referee.result(rows) != 'NG' else 'pass_probe')
             if legal:
-                position = legal[0]
+                vary_probe = (config['search'].get('probe_move_variation') is True
+                              and context.get('purpose') == 'probe' and context.get('leg') == 1)
+                position = legal[-1] if vary_probe else legal[0]
                 rows = referee.apply_move(rows, color, position)
                 response = '{} {}'.format(*position)
             else:

@@ -450,7 +450,7 @@ def required_steps(root: Path, output: Path | None = None) -> tuple[Step, ...]:
             (python, '-B', '-m', 'mypy', '--no-incremental', '--config-file', config),
             300.0,
         ),
-        Step('pytest', test_command('pytest')),
+        Step('pytest', test_command('pytest'), 3600.0),
         Step('smoke', test_command('smoke'), 120.0),
     )
 
