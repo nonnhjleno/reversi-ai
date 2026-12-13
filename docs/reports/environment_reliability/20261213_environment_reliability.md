@@ -50,11 +50,13 @@ ACの現行プランとBalancedのCPU probeは測定順が現行→Balancedで�
 
 ## 実装・安全性
 
-- attemptの完了封印と環境適格性・採点資格・再試行・ペア最終確定を分離し、`pair_resolution.json` をattempt外に追加した。
+- attemptの完了封印と環境適格性・採点資格・再試行・ペア最終確定を分離し、`pair_resolution.json` をattempt外に追加した。追補監査では、環境blockerのあるattemptを最終選択できる分岐を修正し、選択履歴と封印済み環境factsの両方を検証する。
 - CPU比1.20超過、ペア中の記録済みstandby、新旧が判明した電源状態変化だけを客観的な環境再取得理由にする。AI faultまたは7秒超過を含むattemptは環境理由で再試行しない。ペアあたり1回を超えず、最初の適格attemptを選び、全attemptのSHAを記録する。
 - 環境snapshotにプロセス名、PID、累積CPU秒、優先度を追加した。コマンドラインは取得しない。権限等で読めないプロセスは取得不能として記録する。
 - 既存のWindowsプロセス単位スリープ抑止と `finally` 解除経路は維持した。恒久電源設定、セキュリティ機能、サービス、利用者アプリを変更・停止していない。明示的スリープを禁止していない。
-- 関連テストと品質scope・文書リンクテスト47件がPASSした。Full品質ゲートは11工程すべてPASS、pytest 2,233成功・0失敗・0skip、独立smoke 1成功だった。quality.jsonは `evaluation_results/quality-c76dcedca2dd489992339d556da67c03/quality.json`、SHA-256 `ad61fd18facdcb138f73dbe0e1fd83d7a664b3e80c139f8838d91345bff49ddc`。
+- 修正対象の `tests/test_submission_candidate_a.py` は16件PASS（直接CPython 3.13.5）。先行Full品質ゲート（11工程、pytest 2,233件、独立smoke 1件）はcommit `973e34c`時点の結果で、追補修正commit `6bd1a41`を含まない。
+- 追補後の実runner Smokeは登録済みMT対Fの先後2局で開始したが、バッテリー22%から20%・節電ONになったため199.28秒後に `battery_at_or_below_threshold` で安全停止した。leg 0は終了観測まで進み、leg 1が途中中断。pairに `complete.json` はなく、勝敗集計・採点に使わない。事前登録上限内の再開は1回残るが、再開前に残量を回復させる。
+- 追補修正後のFull品質ゲートは未実行である。停止閾値到達後に長時間検証を続けないため保留中。中断attempt・stop記録・全起動ログは [部分Smoke原証拠](20261213_runner_smoke_evidence.tar.gz) と [inventory](20261213_runner_smoke_evidence_inventory.json) に保存した。
 
 ## Candidate-Bと次段階
 
@@ -77,4 +79,4 @@ Candidate-A2は24局の記述比較であり、CPU比超過が3/12ペアあっ�
 
 ## 未確認事項
 
-実CPUクロック・package温度・throttling、CPU電力、AC/Batteryの熱定常差、再試行機能の実機対局Smoke、commit/pushは未確認または未完了である。測定時スクリプトの完全なsource hashは保存されていない。短時間の数値から環境安定性の改善を断定しない。
+実CPUクロック・package温度・throttling、CPU電力、AC/Batteryの熱定常差、再試行機能の正常完了Smoke、追補後のFull品質ゲートは未確認である。commit `973e34c`はレビュー用ブランチへpush済み。追補修正`6bd1a41`はローカルcommit済みだが、Full品質ゲート未完了のため未push。mainへの統合も未実施。測定時スクリプトの完全なsource hashは保存されていない。短時間の数値から環境安定性の改善を断定しない。

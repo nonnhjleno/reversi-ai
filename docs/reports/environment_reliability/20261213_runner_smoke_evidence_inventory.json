@@ -1,0 +1,196 @@
+{
+  "experiment_id": "20261213-02",
+  "smoke_registration": "benchmark_sets/submission_candidate_a2/20261213-01.json",
+  "classification": "incomplete smoke; not scored; never retry based on result",
+  "stop_reason": "battery_at_or_below_threshold",
+  "battery_stop_percent": 20,
+  "runner_elapsed_s": 199.2766958999855,
+  "pair_attempt": "53f14176b26d",
+  "pair_complete_marker_present": false,
+  "frozen_zip_sha256": "5f7ab8381d5782149bb2a38e94c10043cc8f7336f00f134c46813b8ca4146196",
+  "archive": "20261213_runner_smoke_evidence.tar.gz",
+  "archive_size_bytes": 77677,
+  "archive_sha256": "c1d39970342a81a31365e834ced3ba76b30c0ab63112ae84416a088d425a0085",
+  "members": [
+    {
+      "path": "partial_smoke/campaign.lock",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status": "incomplete_attempt_evidence"
+    },
+    {
+      "path": "partial_smoke/environment/boundary-48d3c3c04891.json",
+      "size_bytes": 74,
+      "sha256": "42e7026a4a5f7c56f31566a7da53c2b5032538bce2a245d438c6d29688d3410d",
+      "status": "incomplete_attempt_evidence"
+    },
+    {
+      "path": "partial_smoke/environment/smoke-bc4c11f0ed-0001.json",
+      "size_bytes": 34531,
+      "sha256": "26c312bcc78487899bb786ffda70e8215fc95098cdf547f0b254ef37059d75b5",
+      "status": "incomplete_attempt_evidence"
+    },
+    {
+      "path": "partial_smoke/environment/smoke-bc4c11f0ed-0002.json",
+      "size_bytes": 34548,
+      "sha256": "4691bba101b076864725e74eab8c5e09fa2145a31212be2f637f4b421c1ec87b",
+      "status": "incomplete_attempt_evidence"
+    },
+    {
+      "path": "partial_smoke/environment/smoke-bc4c11f0ed-machine.json",
+      "size_bytes": 560,
+      "sha256": "293c3268979d24e2a27abe1a33ea18b1200662b13122f0744ae65ce966fc4558",
+      "status": "incomplete_attempt_evidence"
+    },
+    {
+      "path": "partial_smoke/f/ai_engine.py",
+      "size_bytes": 23020,
+      "sha256": "7183233c3f79557f0d83db9cadb1b19d340ca63308f9197a2d781f65b171b35f",
+      "status": "incomplete_attempt_evidence"
+    },
+    {
+      "path": "partial_smoke/f/bitboard.py",
+      "size_bytes": 5716,
+      "sha256": "e5505dc6790a62dc39e1fb3fa4d4a62449566997589a10182e809289fb25377c",
+      "status": "incomplete_attempt_evidence"
+    },
+    {
+      "path": "partial_smoke/f/manual_evaluation.py",
+      "size_bytes": 4674,
+      "sha256": "6f32b75ef034ba85fdce82d8a1586c5c5ef8e7c3031d9390677792fafaa67f69",
+      "status": "incomplete_attempt_evidence"
+    },
+    {
+      "path": "partial_smoke/f/response_config.json",
+      "size_bytes": 122,
+      "sha256": "092b2c88fdc3c341c3bbb72e88eb8df853135c882a0f8e0f7bd4535ee28526ef",
+      "status": "incomplete_attempt_evidence"
+    },
+    {
+      "path": "partial_smoke/f/reversi.py",
+      "size_bytes": 18733,
+      "sha256": "63a8355f0b9f779d62d6544eeca094324e4e33d545c113498cedb81cab76eb45",
+      "status": "incomplete_attempt_evidence"
+    },
+    {
+      "path": "partial_smoke/f/search_trace.py",
+      "size_bytes": 21123,
+      "sha256": "6741d3f7d4e4af3c9c5313a911c26c00207ef0e0cb612a07f0ff0e2d2f8296c1",
+      "status": "incomplete_attempt_evidence"
+    },
+    {
+      "path": "partial_smoke/f/submission_config.json",
+      "size_bytes": 38,
+      "sha256": "850f5e8cf3f86c9bd555a9c45c5cfd0c66bb626f8b3191a70eb4290f487b8e7e",
+      "status": "incomplete_attempt_evidence"
+    },
+    {
+      "path": "partial_smoke/f/timed_search.py",
+      "size_bytes": 21940,
+      "sha256": "20db0ac120c7b2d8c20f67cecd5ab95ccf45d3de38d17c99ec451974a460ccae",
+      "status": "incomplete_attempt_evidence"
+    },
+    {
+      "path": "partial_smoke/g/01-s1/53f14176b26d/A.py",
+      "size_bytes": 1304,
+      "sha256": "aa54fa7da644e7c5d4d20f1680a6d76abb023f0c517702f6e0f8e0e5e8e6be34",
+      "status": "incomplete_attempt_evidence"
+    },
+    {
+      "path": "partial_smoke/g/01-s1/53f14176b26d/environment.json",
+      "size_bytes": 39296,
+      "sha256": "2816a24d374c0d3fbee5f47f7e36fbb1fe4355b5aab907e3ff79408b61e01886",
+      "status": "incomplete_attempt_evidence"
+    },
+    {
+      "path": "partial_smoke/g/01-s1/53f14176b26d/error.json",
+      "size_bytes": 66,
+      "sha256": "a34cf5a80981f6f489ac38e917e466047bb4c0dfde2deb3b0e85c4e79999c790",
+      "status": "incomplete_attempt_evidence"
+    },
+    {
+      "path": "partial_smoke/g/01-s1/53f14176b26d/input.json",
+      "size_bytes": 1246,
+      "sha256": "150690d28bdde633a368d24cea8bbd4ea252a7aedaaefe3d333bbadcb6afd543",
+      "status": "incomplete_attempt_evidence"
+    },
+    {
+      "path": "partial_smoke/g/01-s1/53f14176b26d/o.json",
+      "size_bytes": 2410,
+      "sha256": "6f41c220530e16109280843d33fd22c62037822ab72da9dc572e319aa962689b",
+      "status": "incomplete_attempt_evidence"
+    },
+    {
+      "path": "partial_smoke/g/01-s1/53f14176b26d/r/d6ced0a42a6b4012b68c90208df1f35e/opening-population.json",
+      "size_bytes": 2410,
+      "sha256": "6f41c220530e16109280843d33fd22c62037822ab72da9dc572e319aa962689b",
+      "status": "incomplete_attempt_evidence"
+    },
+    {
+      "path": "partial_smoke/g/01-s1/53f14176b26d/r/d6ced0a42a6b4012b68c90208df1f35e/run-state.json",
+      "size_bytes": 448702,
+      "sha256": "83d17dc3ab2e7561d5dfcdc66348f66d7ff1f946278a2093aef7eb4329a9ca28",
+      "status": "incomplete_attempt_evidence"
+    },
+    {
+      "path": "partial_smoke/g/01-s1/53f14176b26d/search-game-0-A-395ce9a3df3d48088dd5f992a7b55561.jsonl",
+      "size_bytes": 31400,
+      "sha256": "5f091ba3a2f0ced0f09f2977a98e5cdd5cf78f2562bbac6de108c6a9a86eb62a",
+      "status": "incomplete_attempt_evidence"
+    },
+    {
+      "path": "partial_smoke/g/01-s1/53f14176b26d/search-game-1-A-62b631c430bb4c83b537a673af4019e7.jsonl",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status": "incomplete_attempt_evidence"
+    },
+    {
+      "path": "partial_smoke/g/01-s1/pair.lock",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status": "incomplete_attempt_evidence"
+    },
+    {
+      "path": "partial_smoke/registration.json",
+      "size_bytes": 3163,
+      "sha256": "9cb311682545a2d4bded154b145dfef8127b31810530f33052fd5d96de4be2ae",
+      "status": "incomplete_attempt_evidence"
+    },
+    {
+      "path": "partial_smoke/stop-2be075ec26.json",
+      "size_bytes": 48,
+      "sha256": "4bb62fe0a74cfae960e3c98761767afb7f7ae9e36ef2067a4cbd561bb01c9bf1",
+      "status": "incomplete_attempt_evidence"
+    },
+    {
+      "path": "runner_logs/runner-smoke-isolated-assets.log",
+      "size_bytes": 280,
+      "sha256": "f3c3a95f4fe497db93cdc5bbbf0953a8610ae7b984fd1feec45e65b4ea8535f3",
+      "status": "launch_log"
+    },
+    {
+      "path": "runner_logs/runner-smoke-module-post-audit.log",
+      "size_bytes": 274,
+      "sha256": "5ee551470ecaa90a8ed9a528b3532468622006cf8de20d84539ef2ee28570e24",
+      "status": "launch_log"
+    },
+    {
+      "path": "runner_logs/runner-smoke-post-audit.log",
+      "size_bytes": 313,
+      "sha256": "7dfca189266677630225bc558655cd846e81f287edc9127bfb86ebe09d0d75df",
+      "status": "launch_log"
+    },
+    {
+      "path": "runner_logs/runner-smoke-repo-layout.log",
+      "size_bytes": 769,
+      "sha256": "2bf6514fbc81ed6a8dd3cdcb0b434a32db9ebc2aa28aa558cdafd3fd5fb75ff7",
+      "status": "launch_log"
+    },
+    {
+      "path": "runner_logs/runner-smoke-short-root.log",
+      "size_bytes": 39,
+      "sha256": "b137ea2e6fb9cde74a6c22708ddcdc75167dd851dd5a4a238cf1fdd297ec64d6",
+      "status": "launch_log"
+    }
+  ]
+}
