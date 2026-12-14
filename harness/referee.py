@@ -1,6 +1,6 @@
 """本体をimportしない、対戦検証専用のルール判定。"""
 
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from typing import Literal
 
 Rows = Sequence[str]
@@ -59,14 +59,20 @@ def flipped_cells(rows: Rows, color: str, position: Position) -> list[Position]:
     return captured
 
 
+def _legal_moves(rows: Rows, color: str) -> Iterator[Position]:
+    """空きマスの合法手を行優先で生成して、呼出側の途中打ち切りを許す。"""
+    for position_y in range(8):
+        row = rows[position_y]
+        for position_x in range(8):
+            if row[position_x] == 'E':
+                position = (position_x, position_y)
+                if flipped_cells(rows, color, position):
+                    yield position
+
+
 def legal_moves(rows: Rows, color: str) -> list[Position]:
     """有効な8×8盤面で指定色の合法座標を行優先で返す。盤面は変更しない。"""
-    return [
-        (position_x, position_y)
-        for position_y in range(8)
-        for position_x in range(8)
-        if flipped_cells(rows, color, (position_x, position_y))
-    ]
+    return list(_legal_moves(rows, color))
 
 
 def apply_move(rows: Rows, color: str, position: Position) -> BoardRows:
@@ -85,7 +91,10 @@ def apply_move(rows: Rows, color: str, position: Position) -> BoardRows:
 
 def result(rows: Rows) -> Result:
     """両色の合法手と石数からNGまたはB/W/Dを返す。盤面は変更しない。"""
-    if legal_moves(rows, 'B') or legal_moves(rows, 'W'):
+    if (
+        next(_legal_moves(rows, 'B'), None) is not None
+        or next(_legal_moves(rows, 'W'), None) is not None
+    ):
         return 'NG'
     black_count = ''.join(rows).count('B')
     white_count = ''.join(rows).count('W')

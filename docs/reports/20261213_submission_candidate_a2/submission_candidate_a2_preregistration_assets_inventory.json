@@ -1,0 +1,29 @@
+{
+  "experiment": "20261213-01",
+  "source": "evaluation_results/submission-a/20261213-01",
+  "archive": "submission_candidate_a2_preregistration_assets.tar.gz",
+  "archive_sha256": "3f6bdf956abe17dfed710191d1f719aa8fe248982d732209457588a7d9a617ce",
+  "file_count": 4,
+  "files": [
+    {
+      "path": "opening-audit.json",
+      "size_bytes": 4549290,
+      "sha256": "782450b0e57488afe8843fbb063407ea790f88c5805adab22e56c3093f503d09"
+    },
+    {
+      "path": "opening-eligible-population.json",
+      "size_bytes": 888997,
+      "sha256": "40a46458298739ca46adaa1d7ea9615558d188bcf9a7ed13f3c7ceecd464f631"
+    },
+    {
+      "path": "opening-pools.json",
+      "size_bytes": 37677,
+      "sha256": "ebee103879a9bb1abf725bdb2120b4284b03aad1ae02b5fb40cfb7e05a0862b2"
+    },
+    {
+      "path": "opening-population.json",
+      "size_bytes": 888997,
+      "sha256": "40a46458298739ca46adaa1d7ea9615558d188bcf9a7ed13f3c7ceecd464f631"
+    }
+  ]
+}

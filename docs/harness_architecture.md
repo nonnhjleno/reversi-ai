@@ -74,7 +74,7 @@ _callは位置引数列と返却型を保つ汎用ラッパーとし、起動clo
 flowchart TD
   INPUT["script・設定・固定母集合<br/>games・seed・profile"] --> PRE["evaluate._evaluate<br/>preflight / 母集合検証・抽出"]
   PRE --> PREP["prepare<br/>report骨格・run領域・母集合archive・一時設定"]
-  PREP --> COL["confirmatoryならprobe<br/>各pairのleg0/1を独立A/Bで取得"]
+  PREP --> COL["confirmatory / confirmatory-timeでprobe<br/>各pairのleg0/1を独立A/Bで取得"]
   COL --> RAW["raw traceファイル<br/>親lifecycle・commands・棋譜はメモリ"]
   COL --> CP["各legの_write_progress<br/>summarizeによる参考snapshot"]
   RAW --> ACQ["contracts._acquisition_summary<br/>private core / 保存summary照合だけ省略"]
@@ -100,6 +100,40 @@ flowchart TD
 - 判定・数値基準・decisionはwriterより前に組み立てる。writerは採用を決めない。evaluationのstatus.decisionとcomparisonのdecisionはundeterminedで、analysis JSONには同じdecisionフィールドを追加していない。
 - 新規評価のformal gateも保存後再解析と同じinspection/Assessmentへ合流する。ただし原reportがメモリ辞書か保存JSONか、source/解析IDの作り方は区別する。
 
+
+### 研究ランナーの環境監視
+
+研究ランナーは `tools.experiment_environment` の電源・CPU・スタンバイ観測を使う。ランナーが明示して渡した場合、`tools.development_pairs` はワーカーごとに新規試行を監視し、`evaluate` は開局と着手の境界で監視側へ制御を返す。安全停止は既存の対局中断経路で子プロセスを回収し、取得済みの記録を保存する。attemptの完了・原証拠封印、環境適格性、採点資格、再試行状態、ペアの最終確定は別々に扱う。環境不適格attemptの証拠は変更せず、ペア直下の `pair_resolution.json` で再試行理由・回数・選択attemptを記録する。再開時は台帳と各attemptを検証し、最初の環境適格attemptだけを選ぶ。既存の実験結果を自動で再選択しない。[研究ランナーの環境条件](harness_contracts.md#研究ランナーの環境条件)
+
+~~~mermaid
+flowchart LR
+    Campaign["研究ランナー"] --> Pair["development_pairs"]
+    Campaign --> Guard["experiment_environment"]
+    Pair --> Guard
+    Guard -->|開局・着手前の確認| Game["evaluate.play_game"]
+    Game -->|安全停止・回収| Partial["既存の部分checkpoint"]
+    Guard -->|電源・CPU・スタンバイ| Log["environmentの観測と試行内の証拠"]
+    Pair -->|attempt原証拠を封印| Receipt["complete.json"]
+    Pair -->|環境・採点・再試行・確定状態| Resolution["pair_resolution.json"]
+~~~
+
+### 固定深度の開発用ペア取得
+
+`tools.phase11_compare` の `--workers` はD1・D3の先後ペアを `tools.development_pairs` に渡す。各ワーカーはペア内の2局を直列に取得し、既存の `evaluate.evaluate` が局ごとにAIを起動して通信と盤面を検証する。
+
+~~~mermaid
+flowchart LR
+    P["予定順・設定・入力SHA-256"] --> C["開発用のペア取得"]
+    C --> W["ワーカーごとに独立したペア"]
+    W --> H["evaluate.evaluateで先後2局"]
+    H --> V["完了判定と原証拠のSHA-256"]
+    V --> R["予定順に集計"]
+    V --> S["再開時に原証拠を再検証"]
+    S --> R
+    S --> W
+~~~
+
+取得、完了記録、再開時の再検証は同じペアのロック内で行う。通常の再解析では従来どおり各ペアの評価レポートと原証拠を検証する。
 
 ## 4. プロセス起動・初期化・通信・探索・終了
 
@@ -670,6 +704,12 @@ Phase 5のtime予約分を実測後に再設計した。search_traceからtimed_
 ### 手作業評価の比較設定
 
 時間探索の `search.manual_evaluation` または通常起動時の `REVERSI_MANUAL_EVALUATION` で、手作業の葉評価を選べる。省略時は従来の評価を使う。`manual-v1` は従来の行形式の手作業評価を明示する。`manual-cornell`、`manual-mobility`、`manual-staged` はBitboardから黒視点の非終局値を直接計算する。これらの指定は、n-tupleモデルの指定と併用できない。パス、終局の確定値、期限と完了反復、要求設定と実効設定を照合するtraceの契約は、既存の時間探索に従う。[Phase 10-Aの事前登録](reports/20261129_phase10a_preregistration.md)
+
+### NN-Aの研究モデル
+
+NNとRidgeは、絶対モデルパスとSHA-256を添えて明示した場合に読み込む。標準ライブラリでモデルの形式、長さ、有限性、ハッシュを検査し、Bitboardの葉評価で手番相対値を黒視点に変換する。既存の時間探索、パスと終局の処理、およびコマンド応答を使う。
+
+研究用の探索診断は従来の標準入出力と分けたJSONLに保存する。取得は既存ハーネスの参考評価を使い、独立レフェリーで合法性を照合する。研究用モデルの指定と正式trace4の設定が同時に渡された場合は起動時にエラーを返す。[Phase 11 NN-A 事前登録と構成図](reports/20261202_phase11_nn_a_preregistration.md#参考測定の入出力)
 
 ## Phase 5最終レビュー：品質runnerの終了判定
 

@@ -1,6 +1,6 @@
 # ハーネスのデータ契約と不変条件
 
-更新日: 2026-10-14。評価契約の基準: 8712843＋品質導入の非意味的lint整理・型注釈。現行実装はevaluation/analysis/comparison schema5、trace4、validation3。第13節は実装に先行して確定した開発用品質契約。旧schemaや品質ゲートの成功を正式AI評価資格に読み替えない。
+更新日: 2026-12-14。評価契約の基準: 8712843＋品質導入の非意味的lint整理・型注釈。現行実装はevaluation/analysis/comparison schema5、trace4、validation4。confirmatory-time追加で固定workの資格・過去判定は変更しない。第13節は実装に先行して確定した開発用品質契約。旧schemaや品質ゲートの成功を正式AI評価資格に読み替えない。
 
 外部コマンド・盤面・時間制限の仕様は[課題仕様](プログラム開発方法.md)に記載する。実行方法は[ハーネス.md](ハーネス.md)、責務と図は[harness_architecture.md](harness_architecture.md)、実行確認と残件は[正常化完了報告](reports/ハーネス正常化完了報告.md)を参照する。旧定義・監査・整理前の本文は[修正モデルの履歴](archive/ハーネス整合性修正モデル.md)に保管する。
 
@@ -210,13 +210,21 @@ analysis.estimateが返すMappingのfieldは未知値であり、intervalが存�
 
 実装前に元コードで互換回帰を実行し、設定省略/パス/不正値、局数/期限/信頼度、ラッパーの例外同一性、部分game/probeと原証拠、進捗と中断/保存障害を固定する。対象登録漏れ・型逃げ/未知値の過剰保証も検査する。型introspection、traceback追加フレーム、実行コスト完全一致は保証しない。schema5/trace4/validation3、正式AND、既存fingerprintの通常のソースhash更新と旧資料の非補修を維持する。
 
-正式単独評価はconfirmatory/source schema5、母集合・抽出・全予定coverage・棋譜/通信・予算・時間・測定・source整合の全必須verified、固定nodes/depthと決定性条件等をANDで要求する。必要集合はprofile/policyから導出し、rawの自己申告除外を読んで緩和しない。
+正式単独評価はconfirmatory/source schema5、母集合・抽出・全予定coverage・棋譜/通信・予算・時間・測定・source整合の全必須verifiedをANDで要求する。正式評価には固定work方式と時間制限方式がある。必要集合はprofile/policyから導出し、rawの自己申告除外を読んで緩和しない。
+
+`confirmatory`は固定work方式である。nodes/depthと探索設定を事前固定し、両候補の決定性を要求する。選択済み序盤に対する候補のペア勝点を固定母集合上の値として扱い、既存のHoeffding–Serfling有限母集合区間を用いる。この方式の既存資格条件、区間、過去の結果は変更しない。
+
+`confirmatory-time`は時間制限方式であり、外部の着手期限と候補ごとの予算方針を事前登録して、制限時間内の実用棋力を比較する。equal-timeでは双方の内部time予算を同一にし、baseline-asymmetricでは候補Aのtime予算と凍結済みBの対象hash付きnone免除を用いる。候補Aの予算はtimeでなければならない。各候補のソース・設定・資産hash、時間予算、外部startup/command/genmove期限、母集合と抽出seed、case順、先後交換順、試行順、環境条件、停止・再試行規則、安全条件を結果取得前に固定する。AC/バッテリー等の許容状態とpair内維持条件も登録する。決定性宣言や同一着手は要求しないが、同一局面・seed・設定の独立2回probeを実行し、各出力・process lifecycle・traceを保存する。出力差は記録し、probeの合法性と時間・予算・trace条件は引き続き検証する。
+
+時間制限方式の主推定対象は、登録された序盤抽出・先後交換・実行順・予算・環境・再試行手順の下での候補Aの平均ペア勝点である。analysis specは`paired_bootstrap_percentile_v1`、事前登録seed、20,000回の序盤ペア単位再標本化、両側95% percentile区間、linear interpolation type 7を固定する。平均石差とその区間にも同じペア再標本化を適用する。これは有限母集合に対する分布自由の保証区間ではなく、独立な序盤ペアの抽出とbootstrap近似に依存する名目区間として報告する。case/role seed、run順、設定、環境・各game trace、試行・中断・再開・再実行、rawからの再解析記録を保存する。完全な棋譜が再実行ごとに一致することは要求しない。代わりに、登録した手続きと全原証拠、bootstrap seed/algorithmから統計結果を再構成できることを要求する。
+
+どちらの方式も全必須品質・安全・coverage条件を満たさなければ正式資格を得ない。時間制限方式では勝点率55%以上、勝点率区間下限0.5超、平均石差が正、平均石差区間下限0を超える条件を個別に判定し、いずれも自動採用を意味しない。固定work方式の既存performance criterionは従来どおりである。`confirmatory-time`の追加は過去のexperimentの資格・判定を遡及変更しない。以後の探索方式・AI種別にも同じ汎用profileを適用し、特定候補の例外にしない。
 
 推定対象は保存された固定有限序盤母集合でのA先後平均得点、対応比較は同caseのafter−before平均差。先後2局で1ペア、単独range[0,1]・差range[-1,1]。実装はHoeffding–Serfling有限母集合bound、資格を満たす全数ではcensus。母集合生成分布を未知の全局面分布と同一視しない。
 
-statistics単独APIはcomputed/arithmetic_only/not_assessedで、母集合やrawの証明書ではない。検証済みNと派生gameだけをanalysisから渡す。bootstrapや非決定AIの反復分布推定は現行方式ではなく、追加設計が必要。
+statistics単独APIはcomputed/arithmetic_only/not_assessedで、母集合やrawの証明書ではない。検証済みNと派生gameだけをanalysisから渡す。bootstrap結果は登録済み時間制限方式のanalysis specとseedが一致した場合だけfresh Inspection経由でformal扱いとする。
 
-品質検証、数式計算、数値基準met/not_met、採用decisionを分離する。取得evaluationのperformance_criterionはconfirmatoryでpoint_rate≥0.55かつ区間lower>0.5ならmet、区間なしはundetermined、他profileはnot_requestedという現在の固定規則。comparisonのimprovement_criterionは対応差のlower>0ならmet。これらは自動採用ではなく、数値基準未達だけでCLIを失敗にしない。再解析analysisは元evaluationのperformance_criterionを同じfieldへ再発行しない。
+品質検証、数式計算、数値基準met/not_met、採用decisionを分離する。固定work方式のperformance_criterionはpoint_rate≥0.55かつ区間lower>0.5ならmet。時間制限方式はこれに加えて平均石差>0かつその区間lower>0を要求する。区間なしはundetermined、他profileはnot_requestedとする。comparisonのimprovement_criterionは既存の固定work方式で対応差のlower>0ならmet。これらは自動採用ではなく、数値基準未達だけでCLIを失敗にしない。再解析analysisは元evaluationのperformance_criterionを同じfieldへ再発行しない。
 
 事前固定基準・未閲覧held_out・学習非混入・任意停止/多重比較の運用は検証器だけで保証しない。新しい採用基準を導入するなら、現在の固定規則との違いを明示する。
 
@@ -249,6 +257,12 @@ statistics単独APIはcomputed/arithmetic_only/not_assessedで、母集合やraw
 設計照合: decode_input→fresh Inspection→Assessment→統計/保存という既存の依存方向・状態図と一致し、新規モジュールや循環依存は不要。取得/解析schema、trace、validationの版は据え置き、修正コードは既存fingerprintで識別する。旧原証拠を修復せず再解析する規則も維持する。
 
 受入テストはtest_legacy_optional_budget_*の50ケース。旧1/2の配列/null/role/search/budget/版/limit改変、比較のbefore/after各側、全公開評価入口、実CLIの終了2/出力なし/原資料不変、正常な旧設定欠落/空/片role/両roleとschema省略の参考利用を検証する。修正前の回帰失敗を記録してから実装した。全体・独立smokeと実行結果は[正常化完了報告の追補](reports/ハーネス正常化完了報告.md#legacy-budget-fix)で確認する。旧形式の全未知フィールドを網羅する独立JSON Schemaや、旧rawの完全検証を追加したわけではない。
+
+### 固定深度の開発用ペア取得
+
+`tools.phase11_compare --workers N` はD1・D3の開発用取得に限る。各ペアは既存の参考評価として独立して保存する。並列で得た成績は開発用の参考値とする。正式評価と同一時間評価では既存の直列取得を使う。
+
+`schedule.json` に予定順、ワーカー数、設定、実行環境と入力のSHA-256を固定する。再開時は同じ予定を照合する。ペアの各試行を別ディレクトリに置き、先後2局の正常終了、独立referee、指定深度の完了を確認してから、原証拠のSHA-256とともに `complete.json` を保存する。再開時はファイル一覧とハッシュ、既存の評価検証、指定深度を照合する。中断または破損した試行を保存したまま、再取得には新しい試行ディレクトリを使う。同じペアに再利用可能な試行が複数あれば取得を止める。集計は完了した順にかかわらず予定順で行う。
 
 ## 10. 回帰テストと保証境界
 
@@ -285,6 +299,14 @@ statistics単独APIはcomputed/arithmetic_only/not_assessedで、母集合やraw
 | evaluate.compare_reports、evaluate/analysis CLI | 同じanalysis経路を使用。独自の保存flag資格判定をしない |
 
 comparison_reportのcaller resultはfresh結果との一致確認だけで、予約fieldを上書きしない。unknown/failedを許可する互換モードはない。内部private関数の改造や全原証拠の整合した偽造を防ぐ認証機構ではない。
+
+### 研究ランナーの環境条件
+
+環境監視を付けた研究試行では、確認済みのAC接続またはバッテリー非搭載時に実行できる。バッテリー駆動時は観測した残量が設定閾値を超えることを要する。閾値の既定は20%。状態取得失敗、電源不明、バッテリー駆動時の残量不明は安全を確認できないため停止する。節約モードと電源切替は観測し、切替だけで停止しない。低残量と状態不明は回復待ちに入らず、既存の中断処理へ渡す。
+
+安全確認は開局、序盤再生と着手の境界で行う。途中で停止した局は集計へ渡さず、取得済みの局を含む部分チェックポイントと試行記録を保全する。attemptの `complete.json` は終了した取得物を封印し、環境適格性・採点資格・再試行・ペアの最終確定はattempt外の `pair_resolution.json` に保存する。完了attemptは全原証拠を検証し、登録済み環境条件を満たしたものだけを再利用する。環境条件を満たさない完了attemptも変更せず保全し、事前登録された上限の範囲で、客観的に確認したCPU比超過、スタンバイ遷移、既知の電源状態変化だけを同一ペアで再取得できる。AIのfaultまたは7秒超過を伴うattemptは環境再試行へ回さず、勝敗は選択に使わない。最初の環境適格attemptだけを採点対象にする。上限到達後に適格attemptがなければペアは不適格として記録する。既存実験の保存済み判定は自動で再選択しない。電源条件は研究側の記録であり、正式な通信・予算・棋力評価の契約は既存の経路で検証する。
+
+固定深度の棋力評価は指定深度の完了、合法性、通信と既存の応答条件で判定する。速度や時間制約付きの成績には、先後ペアで観測した電源・節約モード、CPUの比と負荷、スタンバイ、並列度を付ける。変動、欠測、並列実行の記録は性能比較に使える条件と区別する。比較可能なペアも電源・節約モード別に集計し、CPU条件、測定機と登録条件を照合してから統合する。
 
 ## 13. 開発用品質報告（実装前に確定した別契約）
 

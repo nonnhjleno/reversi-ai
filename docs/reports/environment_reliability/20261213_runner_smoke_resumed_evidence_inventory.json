@@ -1,0 +1,475 @@
+{
+  "experiment_id": "20261213-02",
+  "registration": "benchmark_sets/submission_candidate_a2/20261213-01.json",
+  "configuration_sha256": "26f567cc2958e3fc8aae4d5fe9ef799f98b081f526ba3287aeac59522a4296e7",
+  "source_commit": "6bd1a41788ccb06d3fd088381e5b1b13db9d4efe",
+  "classification": "two-game development smoke only; not Candidate-A3/B or formal evaluation",
+  "attempt_count": 2,
+  "retry_count": 1,
+  "selected_attempt": "bb8bbc515bec",
+  "selected_attempt_status": "eligible_final",
+  "selected_complete_marker_sha256": "9abef0013da4fbcb1ee90979d28ca681a184dc42fe7da19179257bcf5f11024a",
+  "environment_stops": {
+    "53f14176b26d": "battery_at_or_below_threshold"
+  },
+  "protocol_faults": [],
+  "over7": 0,
+  "advance_eligible": false,
+  "runner_resume_elapsed_s": 287.3621309,
+  "resume_start_power": "ac",
+  "archive": "20261213_runner_smoke_resumed_evidence.tar.gz",
+  "archive_size_bytes": 2979662,
+  "archive_sha256": "758437ec3854d3ca3d47302c30792f29f31537135d169367e68cfe11d5846052",
+  "members": [
+    {
+      "path": "campaign/analysis.json",
+      "size_bytes": 130082,
+      "sha256": "8829d609fdafb37294b1d411c6d5e9b660ce8026b6dc41c118cddf0a8c91b5f2",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "campaign/campaign.lock",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "campaign/environment/boundary-48d3c3c04891.json",
+      "size_bytes": 74,
+      "sha256": "42e7026a4a5f7c56f31566a7da53c2b5032538bce2a245d438c6d29688d3410d",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "campaign/environment/boundary-9a31937cf6ef.json",
+      "size_bytes": 74,
+      "sha256": "a47f9761314fab9bf014f5c42cc0e810c5b4c0a65c80dc67778c80f26e26d4cc",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "campaign/environment/smoke-02256b8ab3-0001.json",
+      "size_bytes": 34528,
+      "sha256": "0905eb998df66ad66662e22bdc9a3807eee1af895ae849c2183b1736e70e8410",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "campaign/environment/smoke-02256b8ab3-0002.json",
+      "size_bytes": 34532,
+      "sha256": "47f5d8c4ec7d2ba344a5bf846409168fb5c3aa2a115710a4b609a7774ec906c0",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "campaign/environment/smoke-02256b8ab3-machine.json",
+      "size_bytes": 556,
+      "sha256": "2f56cb2aeb26567364161d056500799f2c371f80e350521675a71444d23d1016",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "campaign/environment/smoke-bc4c11f0ed-0001.json",
+      "size_bytes": 34531,
+      "sha256": "26c312bcc78487899bb786ffda70e8215fc95098cdf547f0b254ef37059d75b5",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "campaign/environment/smoke-bc4c11f0ed-0002.json",
+      "size_bytes": 34548,
+      "sha256": "4691bba101b076864725e74eab8c5e09fa2145a31212be2f637f4b421c1ec87b",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "campaign/environment/smoke-bc4c11f0ed-machine.json",
+      "size_bytes": 560,
+      "sha256": "293c3268979d24e2a27abe1a33ea18b1200662b13122f0744ae65ce966fc4558",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "campaign/f/ai_engine.py",
+      "size_bytes": 23020,
+      "sha256": "7183233c3f79557f0d83db9cadb1b19d340ca63308f9197a2d781f65b171b35f",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "campaign/f/bitboard.py",
+      "size_bytes": 5716,
+      "sha256": "e5505dc6790a62dc39e1fb3fa4d4a62449566997589a10182e809289fb25377c",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "campaign/f/manual_evaluation.py",
+      "size_bytes": 4674,
+      "sha256": "6f32b75ef034ba85fdce82d8a1586c5c5ef8e7c3031d9390677792fafaa67f69",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "campaign/f/response_config.json",
+      "size_bytes": 122,
+      "sha256": "092b2c88fdc3c341c3bbb72e88eb8df853135c882a0f8e0f7bd4535ee28526ef",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "campaign/f/reversi.py",
+      "size_bytes": 18733,
+      "sha256": "63a8355f0b9f779d62d6544eeca094324e4e33d545c113498cedb81cab76eb45",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "campaign/f/search_trace.py",
+      "size_bytes": 21123,
+      "sha256": "6741d3f7d4e4af3c9c5313a911c26c00207ef0e0cb612a07f0ff0e2d2f8296c1",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "campaign/f/submission_config.json",
+      "size_bytes": 38,
+      "sha256": "850f5e8cf3f86c9bd555a9c45c5cfd0c66bb626f8b3191a70eb4290f487b8e7e",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "campaign/f/timed_search.py",
+      "size_bytes": 21940,
+      "sha256": "20db0ac120c7b2d8c20f67cecd5ab95ccf45d3de38d17c99ec451974a460ccae",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "campaign/g/01-s1/53f14176b26d/A.py",
+      "size_bytes": 1304,
+      "sha256": "aa54fa7da644e7c5d4d20f1680a6d76abb023f0c517702f6e0f8e0e5e8e6be34",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "campaign/g/01-s1/53f14176b26d/environment.json",
+      "size_bytes": 39296,
+      "sha256": "2816a24d374c0d3fbee5f47f7e36fbb1fe4355b5aab907e3ff79408b61e01886",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "campaign/g/01-s1/53f14176b26d/error.json",
+      "size_bytes": 66,
+      "sha256": "a34cf5a80981f6f489ac38e917e466047bb4c0dfde2deb3b0e85c4e79999c790",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "campaign/g/01-s1/53f14176b26d/input.json",
+      "size_bytes": 1246,
+      "sha256": "150690d28bdde633a368d24cea8bbd4ea252a7aedaaefe3d333bbadcb6afd543",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "campaign/g/01-s1/53f14176b26d/o.json",
+      "size_bytes": 2410,
+      "sha256": "6f41c220530e16109280843d33fd22c62037822ab72da9dc572e319aa962689b",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "campaign/g/01-s1/53f14176b26d/r/d6ced0a42a6b4012b68c90208df1f35e/opening-population.json",
+      "size_bytes": 2410,
+      "sha256": "6f41c220530e16109280843d33fd22c62037822ab72da9dc572e319aa962689b",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "campaign/g/01-s1/53f14176b26d/r/d6ced0a42a6b4012b68c90208df1f35e/run-state.json",
+      "size_bytes": 448702,
+      "sha256": "83d17dc3ab2e7561d5dfcdc66348f66d7ff1f946278a2093aef7eb4329a9ca28",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "campaign/g/01-s1/53f14176b26d/search-game-0-A-395ce9a3df3d48088dd5f992a7b55561.jsonl",
+      "size_bytes": 31400,
+      "sha256": "5f091ba3a2f0ced0f09f2977a98e5cdd5cf78f2562bbac6de108c6a9a86eb62a",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "campaign/g/01-s1/53f14176b26d/search-game-1-A-62b631c430bb4c83b537a673af4019e7.jsonl",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "campaign/g/01-s1/bb8bbc515bec/A.py",
+      "size_bytes": 1304,
+      "sha256": "f3b2b4fc3b2d8e7e9d0054393d0cdaa3d18a5d852455ef01d1456d608bfc35b8",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "campaign/g/01-s1/bb8bbc515bec/complete.json",
+      "size_bytes": 1099,
+      "sha256": "9abef0013da4fbcb1ee90979d28ca681a184dc42fe7da19179257bcf5f11024a",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "campaign/g/01-s1/bb8bbc515bec/elapsed.json",
+      "size_bytes": 35,
+      "sha256": "39064f020a77691e7e021d1bff03f0fe92d068fdb271c54b9a1b589d829b50ee",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "campaign/g/01-s1/bb8bbc515bec/environment.json",
+      "size_bytes": 76911,
+      "sha256": "4d6ff97b7eacc6044582dc16db840449d7ff34463d90798343bb2b29fbb6dd02",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "campaign/g/01-s1/bb8bbc515bec/input.json",
+      "size_bytes": 1249,
+      "sha256": "d44b8a47db5f2977bfdf1c21f925086270bde3ef7314b76e11f5d8756a86cbb8",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "campaign/g/01-s1/bb8bbc515bec/o.json",
+      "size_bytes": 2410,
+      "sha256": "6f41c220530e16109280843d33fd22c62037822ab72da9dc572e319aa962689b",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "campaign/g/01-s1/bb8bbc515bec/r/ed962ffbbd754c2b83ad1e096ebd781c/opening-population.json",
+      "size_bytes": 2410,
+      "sha256": "6f41c220530e16109280843d33fd22c62037822ab72da9dc572e319aa962689b",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "campaign/g/01-s1/bb8bbc515bec/r/ed962ffbbd754c2b83ad1e096ebd781c/run-state.json",
+      "size_bytes": 882619,
+      "sha256": "eb3280cc86b5388b5c434dd7eac0fbfcc6897b26ee0c016c3964fa835c59352f",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "campaign/g/01-s1/bb8bbc515bec/report.json",
+      "size_bytes": 1422065,
+      "sha256": "393fcb432b42b42154fd13767533c240c45ce8dc8ee1da06879ff75fca28443f",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "campaign/g/01-s1/bb8bbc515bec/rss.json",
+      "size_bytes": 315,
+      "sha256": "c2d3bdccc88eb2cbb5751d6d3277a9b111366a9337f82dc511047ceffb79b353",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "campaign/g/01-s1/bb8bbc515bec/search-game-0-A-af55158c511446b18776903817a773f4.jsonl",
+      "size_bytes": 32142,
+      "sha256": "0873a42072a320dd4f8e39282f2f1cdedc5f7a539ef1e670b4c3cec64cc41e15",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "campaign/g/01-s1/bb8bbc515bec/search-game-1-A-10b109b800ad45bbb933869b5a6bc54c.jsonl",
+      "size_bytes": 32590,
+      "sha256": "a502ca2fee1402c22515b3775628e35d07805f1c4f2828da546c15d5c224782e",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "campaign/g/01-s1/pair.lock",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "campaign/g/01-s1/pair_resolution.json",
+      "size_bytes": 408,
+      "sha256": "e6410b2fe78692dca7f7a23e3b1283a6d299a82b4171cc81d41d86ac97e2c997",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "campaign/registration.json",
+      "size_bytes": 3163,
+      "sha256": "9cb311682545a2d4bded154b145dfef8127b31810530f33052fd5d96de4be2ae",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "campaign/stop-2be075ec26.json",
+      "size_bytes": 48,
+      "sha256": "4bb62fe0a74cfae960e3c98761767afb7f7ae9e36ef2067a4cbd561bb01c9bf1",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "inputs/depth/20261204-01/depth_base.py",
+      "size_bytes": 6717,
+      "sha256": "033b0b9c3296de6471f0409ab6ac67b8272913bea79f599fbfa11bbaf40a2238",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "inputs/depth/20261204-01/depth_environment.py",
+      "size_bytes": 8013,
+      "sha256": "9e627472922776f400ba2c7854eed99331f9aea270a0097651e9d6f8d46a7b2d",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "inputs/depth/20261204-01/depth_matches.py",
+      "size_bytes": 21346,
+      "sha256": "8ab8230e80f789b3ff5f5b00a4d30f94c4cb4fb2abe3b46bf51c672e58885715",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "inputs/depth/20261204-01/depth_precheck.py",
+      "size_bytes": 20183,
+      "sha256": "13550df8bc05880891bb8ade3abe49026adf21be3327ef7a7e0f5b2e79cc5e34",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "inputs/depth/20261204-01/opening-audit.json",
+      "size_bytes": 880637,
+      "sha256": "7bc562d88f6189022033f449d4e143472f0fac8122bcb76e144026969df7dc90",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "inputs/depth/20261204-01/positions.json",
+      "size_bytes": 182699,
+      "sha256": "be4e9b09b6f8d8b65b581edf491810ea6710e6ba7b7a10c015112522f10c08a1",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "inputs/depth/20261204-01/preregister.json",
+      "size_bytes": 35727,
+      "sha256": "e4342ffdd3b9cb7b9cbf6b3084ee385a9c98a069cc7d2368a245fee9017b5264",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "inputs/depth/20261204-01/runtime.json",
+      "size_bytes": 1440,
+      "sha256": "e98e0671a71e044c46d4228027497d95170eca6bbbad1b89616a3e80fd139832",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "inputs/depth/20261204-01/runtime/reversi_player/ai_engine.py",
+      "size_bytes": 23020,
+      "sha256": "7183233c3f79557f0d83db9cadb1b19d340ca63308f9197a2d781f65b171b35f",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "inputs/depth/20261204-01/runtime/reversi_player/bitboard.py",
+      "size_bytes": 7418,
+      "sha256": "5aa2fefe8d633146a45f0109f2ef47deeb661932df2250263f5328171c239925",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "inputs/depth/20261204-01/runtime/reversi_player/manual_evaluation.py",
+      "size_bytes": 7354,
+      "sha256": "2d39ec7ea91fb03ea8f2a58d3d027ffe61d7d267c86e208b418896202a08494b",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "inputs/depth/20261204-01/runtime/reversi_player/nn_evaluation.py",
+      "size_bytes": 7332,
+      "sha256": "a6c1b97262ff31291a4a02aaf964cb7dfd1d7ff4b2b5941081f98c89b4c93caa",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "inputs/depth/20261204-01/runtime/reversi_player/ntuple.py",
+      "size_bytes": 5713,
+      "sha256": "3c7b3b65389fe4ec39c2eb559c0747d04b877a5f446b21e31947dfb8ebcf9ab6",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "inputs/depth/20261204-01/runtime/reversi_player/ntuple_bitboard.py",
+      "size_bytes": 2761,
+      "sha256": "a3958572d3fd14a75a492e9f5b76e2678181f8811e5891656ae1d73307176c54",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "inputs/depth/20261204-01/runtime/reversi_player/ntuple_io.py",
+      "size_bytes": 8324,
+      "sha256": "04fa92abf71959441336026859d7a285889926404c1aa2c46c915127cf66b3d6",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "inputs/depth/20261204-01/runtime/reversi_player/phase6_player.py",
+      "size_bytes": 3256,
+      "sha256": "6e707c6bf1c95ee93f157f0835d4a3c7f8578e7c2157325a9e51b7d77a0c1e46",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "inputs/depth/20261204-01/runtime/reversi_player/response_config.json",
+      "size_bytes": 122,
+      "sha256": "092b2c88fdc3c341c3bbb72e88eb8df853135c882a0f8e0f7bd4535ee28526ef",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "inputs/depth/20261204-01/runtime/reversi_player/reversi.py",
+      "size_bytes": 21597,
+      "sha256": "904c57ce7f484bbff2625356fa6570ddd6448678cc8a27723b36b039308f5164",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "inputs/depth/20261204-01/runtime/reversi_player/search_trace.py",
+      "size_bytes": 21123,
+      "sha256": "6741d3f7d4e4af3c9c5313a911c26c00207ef0e0cb612a07f0ff0e2d2f8296c1",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "inputs/depth/20261204-01/runtime/reversi_player/timed_search.py",
+      "size_bytes": 22933,
+      "sha256": "f1bbe248e427c3dcd5b93b84ba8c153a2248efad65aef4d9e05bbbd4c0673bbe",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "inputs/depth/20261204-01/runtime/reversi_player/web.py",
+      "size_bytes": 4905,
+      "sha256": "5ee966cee3af192a588cb5c0393abe2d4e840e6c2b31b37458032a45ccdfc6c9",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "inputs/manual-a/20261205-01/manual_base.py",
+      "size_bytes": 5237,
+      "sha256": "27894413edbc9e8d653628cbb71ab4ffb4f2fa87643a159d4e4311ed85206118",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "inputs/manual-a/20261205-01/manual_pairs.py",
+      "size_bytes": 9013,
+      "sha256": "8d92e46c04c60577766ec81c43bb82391778038a33b7dfe62b06e1373df7f9bd",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "inputs/manual-a/20261205-01/preregister.json",
+      "size_bytes": 23447,
+      "sha256": "a484c99f11508149952165346aa2307b372a313a574473165be3c0c0e4964b94",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "inputs/sb/submissions/phase10b/ranger-phase10b-fixed-bb-d6-20261201-bf84ab2.manifest.json",
+      "size_bytes": 7204,
+      "sha256": "f7940f267445d748fc0cb4113d0480d3e8fd023b22c59549fe65bfa852e5094c",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "inputs/sb/submissions/phase10b/ranger-phase10b-fixed-bb-d6-20261201-bf84ab2.zip",
+      "size_bytes": 29267,
+      "sha256": "5f7ab8381d5782149bb2a38e94c10043cc8f7336f00f134c46813b8ca4146196",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "inputs/sb/submissions/phase10b/submission_config.json",
+      "size_bytes": 38,
+      "sha256": "850f5e8cf3f86c9bd555a9c45c5cfd0c66bb626f8b3191a70eb4290f487b8e7e",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "inputs/submission-a/20261213-01/opening-audit.json",
+      "size_bytes": 4549290,
+      "sha256": "782450b0e57488afe8843fbb063407ea790f88c5805adab22e56c3093f503d09",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "inputs/submission-a/20261213-01/opening-eligible-population.json",
+      "size_bytes": 888997,
+      "sha256": "40a46458298739ca46adaa1d7ea9615558d188bcf9a7ed13f3c7ceecd464f631",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "inputs/submission-a/20261213-01/opening-pools.json",
+      "size_bytes": 37677,
+      "sha256": "ebee103879a9bb1abf725bdb2120b4284b03aad1ae02b5fb40cfb7e05a0862b2",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "inputs/submission-a/20261213-01/opening-population.json",
+      "size_bytes": 888997,
+      "sha256": "40a46458298739ca46adaa1d7ea9615558d188bcf9a7ed13f3c7ceecd464f631",
+      "status": "smoke_raw_or_registered_input"
+    },
+    {
+      "path": "runner_logs/runner-smoke-resume.log",
+      "size_bytes": 815,
+      "sha256": "8ee61cd45e5fa7e79fa91a7a647d78b3688de890645365f2b4e1e933740be191",
+      "status": "smoke_raw_or_registered_input"
+    }
+  ]
+}

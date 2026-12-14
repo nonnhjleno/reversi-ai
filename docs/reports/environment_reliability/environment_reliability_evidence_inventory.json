@@ -1,0 +1,91 @@
+{
+  "experiment_id": "20261213-02",
+  "archive": "environment_reliability_evidence.tar.gz",
+  "archive_sha256": "3632044adbb835c10aef5fa4c73ff5b18c14e52d13d2bb9021dd1041faf530d4",
+  "archive_size_bytes": 90930,
+  "members": [
+    {
+      "path": "AC-Balanced-final.json",
+      "size_bytes": 167090,
+      "sha256": "f3058f8b4d4c85a69a1508d3fd8f2a7d1b317bff50d078e02acf55c6bee6bc87",
+      "status": "final_observation"
+    },
+    {
+      "path": "AC-Balanced-v2.2.json",
+      "size_bytes": 124106,
+      "sha256": "5d53d3f6c39307ccd93c9fd8c5aa9a42a16be606765fc99569b1a09523e9d83d",
+      "status": "superseded_preliminary"
+    },
+    {
+      "path": "AC-Balanced-v2.3.json",
+      "size_bytes": 100413,
+      "sha256": "b80c6a0f9ee363b6aeb2dacadc5a5c8b787213894515cd8578567377c858005d",
+      "status": "superseded_preliminary"
+    },
+    {
+      "path": "AC-Balanced-v2.4.json",
+      "size_bytes": 103920,
+      "sha256": "262f379d7caee03f425259bb4e79389ce2d31a55d566fbb144eb2c0b63a23198",
+      "status": "superseded_preliminary"
+    },
+    {
+      "path": "AC-Balanced.json",
+      "size_bytes": 33028,
+      "sha256": "8038a8b5fbbb1311aadb59be7035554a3e0386c03c74206a3e124524a55f25ff",
+      "status": "invalid_or_preliminary_preserved"
+    },
+    {
+      "path": "AC-ReversiMeasurement-final.json",
+      "size_bytes": 157001,
+      "sha256": "48b0d846fb8c203cb9bf09817ec51d3e56a06cf40658a022dd12e18ea403fc90",
+      "status": "final_observation"
+    },
+    {
+      "path": "AC-ReversiMeasurement-v2.1.json",
+      "size_bytes": 97671,
+      "sha256": "223ef777dee21f1ea691c7240f15efabb821866f23e8450e9996fc2877716e06",
+      "status": "superseded_preliminary"
+    },
+    {
+      "path": "AC-ReversiMeasurement-v2.2.json",
+      "size_bytes": 109086,
+      "sha256": "615276c180b5ad2ecf227db4dfe12d789cda02b6e1321cf79dd8939974a7fcfb",
+      "status": "superseded_preliminary"
+    },
+    {
+      "path": "AC-ReversiMeasurement-v2.3.json",
+      "size_bytes": 123414,
+      "sha256": "f91d510066da1bbd7f679b2304ac3d0d59b5758be44480ae3bbca84eefe04020",
+      "status": "superseded_preliminary"
+    },
+    {
+      "path": "AC-ReversiMeasurement-v2.4.json",
+      "size_bytes": 98988,
+      "sha256": "048e8d7a3065fc49f269eda3165b11b964dc2041c6a51cb2b824f1e3628e6770",
+      "status": "superseded_preliminary"
+    },
+    {
+      "path": "AC-ReversiMeasurement.json",
+      "size_bytes": 33023,
+      "sha256": "75b0f9420fb037d2696e5a90f2b3b97c0dc040909b3bee413a0afa3ff5ae36fd",
+      "status": "invalid_or_preliminary_preserved"
+    },
+    {
+      "path": "Battery-ReversiMeasurement-final.json",
+      "size_bytes": 141752,
+      "sha256": "8fb71bb3c352e5fdd8d97929eb41c08a652baf963153e2156104edf3ecf71a42",
+      "status": "final_observation"
+    },
+    {
+      "path": "machine_snapshot.json",
+      "size_bytes": 5690,
+      "sha256": "359cda5007083184cc8bf3372e0543dd9a39330f8548c8d222975a9b465c4916",
+      "status": "final_observation"
+    }
+  ],
+  "notes": [
+    "Final observations are the three *-final.json files and machine_snapshot.json.",
+    "All earlier pilots and preliminary runs remain in the archive; see the preregistration amendment for their limitations.",
+    "Hashes cover the original JSON bytes before packaging."
+  ]
+}

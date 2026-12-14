@@ -1,0 +1,347 @@
+{
+  "format_version": 1,
+  "experiment": "20261213-01",
+  "purpose": "development",
+  "kind": "smoke",
+  "rules_version": "reversi-8x8-v1",
+  "generator": "harness.openings._play_random_opening",
+  "generator_sha256": "762b57f90983ae7cb8a6a3a05f525f14119f696ae2bc86e9bab4f8f4b100eab6",
+  "base_commit": "f6656df50d957f4c2ba3862dfda40d114c7ff66c",
+  "seed_schedule": [
+    {
+      "purpose": "smoke",
+      "placements": 8,
+      "seed": 20261213081,
+      "attempt": 12
+    },
+    {
+      "purpose": "smoke",
+      "placements": 32,
+      "seed": 20261213321,
+      "attempt": 1
+    }
+  ],
+  "entries": [
+    {
+      "case_id": "248199bb5c664a98a223126807bf06f5d3cb689636884dfbd70cf1774aea0984",
+      "orbit_id": "0481cbd00bd1f10318d37dd364093dca19ac187f240ae7407df7a6e3a5d8711b",
+      "moves": [
+        {
+          "color": "B",
+          "position": [
+            4,
+            5
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            3,
+            5
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            2,
+            4
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            5,
+            3
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            5,
+            4
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            5,
+            5
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            4,
+            6
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            3,
+            6
+          ]
+        }
+      ],
+      "board": [
+        "EEEEEEEE",
+        "EEEEEEEE",
+        "EEEEEEEE",
+        "EEEWWWEE",
+        "EEBWWWEE",
+        "EEEWWWEE",
+        "EEEWBEEE",
+        "EEEEEEEE"
+      ],
+      "to_move": "B",
+      "placements": 8,
+      "generation_attempt": 12,
+      "seed": 20261213081
+    },
+    {
+      "case_id": "70a10f0c520a48b6acf890bf8c0ede154164421d3456753ff245f5891dba2c26",
+      "orbit_id": "5175e71562f80d6799e41a9168c01d7cf4aa57fecb370732588cc3688efc9c99",
+      "moves": [
+        {
+          "color": "B",
+          "position": [
+            2,
+            3
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            2,
+            4
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            3,
+            5
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            2,
+            2
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            1,
+            2
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            5,
+            3
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            2,
+            5
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            1,
+            6
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            3,
+            2
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            2,
+            1
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            3,
+            0
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            4,
+            2
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            2,
+            6
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            1,
+            4
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            0,
+            7
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            1,
+            0
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            6,
+            2
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            0,
+            2
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            0,
+            4
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            6,
+            3
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            3,
+            1
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            2,
+            7
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            3,
+            6
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            0,
+            5
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            2,
+            0
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            1,
+            5
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            7,
+            3
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            4,
+            1
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            4,
+            0
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            0,
+            3
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            0,
+            0
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            4,
+            6
+          ]
+        }
+      ],
+      "board": [
+        "BBBBBEEE",
+        "EEBBBEEE",
+        "WWBWBEBE",
+        "WEWBBBBB",
+        "WWWBBEEE",
+        "WWBWEEEE",
+        "EWWWWEEE",
+        "BEWEEEEE"
+      ],
+      "to_move": "B",
+      "placements": 32,
+      "generation_attempt": 1,
+      "seed": 20261213321
+    }
+  ],
+  "sha256": "b5965ee94ec1cf7308e542d280c7687b40c8be4169e0d3aeb920b277f28c1464"
+}

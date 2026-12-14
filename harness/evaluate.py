@@ -11,6 +11,8 @@ import platform
 import sys
 import tempfile
 import uuid
+from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
@@ -20,7 +22,7 @@ from harness.protocol import HarnessError, Player, MEASUREMENT_CONTRACT, clock_d
 
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Mapping, Sequence
+    from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
     from os import PathLike
     from typing import Never, TypedDict
     from harness.contracts import (_Artifact, _Conditions, _FileInfo, _Game, _Probe,
@@ -51,6 +53,25 @@ if TYPE_CHECKING:
         phase: str
         operation_id: str | None
         path: _Path | None
+
+
+class ResearchInterrupted(RuntimeError):
+    """取得済みの原証拠を残して対局を中断する研究ランナーの停止通知。"""
+
+
+_game_checkpoint: ContextVar[Callable[[int, str], None] | None] = ContextVar(
+    'research_game_checkpoint', default=None
+)
+
+
+@contextmanager
+def observe_game_boundaries(checkpoint: Callable[[int, str], None]) -> Iterator[None]:
+    """この取得処理の開局・着手・終局境界に観測を追加する。"""
+    token = _game_checkpoint.set(checkpoint)
+    try:
+        yield
+    finally:
+        _game_checkpoint.reset(token)
 
 
 def _update_record(target: Mapping[str, object], fields: Mapping[str, object]) -> None:
@@ -181,11 +202,9 @@ def _write_progress(evidence_run: Path, report: _SourceReport, games: Sequence[_
     """
     progress_path = evidence_run / 'run-state.json'
     temporary_path = evidence_run / 'run-state.json.tmp'
-    try:
-        snapshot: dict[str, object] = json.loads(json.dumps(report, ensure_ascii=False, allow_nan=False))
-    except (ValueError, TypeError, OverflowError) as error:
-        raise EvidenceWriteError('checkpoint_serialize', progress_path, report.get('run_id'), error) from error
-    snapshot.update({
+    # 同期書き出しであり、元レポートの入れ子の値は変更しない。
+    snapshot: dict[str, object] = {
+        **report,
         'report_state': state,
         'games': games,
         'summary': summarize(games),
@@ -201,10 +220,14 @@ def _write_progress(evidence_run: Path, report: _SourceReport, games: Sequence[_
             'in_progress': in_progress,
             'interrupted_legs': list(interruptions),
         },
-    })
+    }
+    try:
+        payload = json.dumps(snapshot, ensure_ascii=False, separators=(',', ':'), allow_nan=False)
+    except (ValueError, TypeError, OverflowError) as error:
+        raise EvidenceWriteError('checkpoint_serialize', progress_path, report.get('run_id'), error) from error
     try:
         with temporary_path.open('w', encoding='utf-8', newline='\n') as writer:
-            json.dump(snapshot, writer, ensure_ascii=False, indent=2, allow_nan=False)
+            writer.write(payload)
             writer.write('\n')
             writer.flush()
             os.fsync(writer.fileno())
@@ -233,7 +256,7 @@ def _experiment_id(conditions: _Conditions, runtime: _Runtime,
 def _verify_determinism(script: _Path, label: str, case: _Case, seed: int, config_path: _Path,
                         config_hash: str, target_hash: str, run_id: str, evidence_dir: Path,
                         startup_timeout: float, command_timeout: float, genmove_timeout: float,
-                        clock_domain_id: object = None) -> _Probe:
+                        clock_domain_id: object = None, allow_variation: bool = False) -> _Probe:
     """同一case・seed・設定の単発genmoveを別プロセスで2回試し、出力とtraceを保存する。
 
     先頭ケースだけの確認で全ケースの決定性証明ではない。trace保存が必要で、
@@ -293,9 +316,12 @@ def _verify_determinism(script: _Path, label: str, case: _Case, seed: int, confi
                 'trace_artifacts': trace_artifacts,
                 'attempts': attempts,
             }
+    outputs_identical = outputs[0] == outputs[1]
     return {
-        'status': 'verified' if outputs[0] == outputs[1] else 'failed',
-        'reason': None if outputs[0] == outputs[1] else 'repeated_output_mismatch',
+        'status': 'verified' if outputs_identical or allow_variation else 'failed',
+        'reason': None if outputs_identical else 'repeated_output_variation',
+        'outputs_identical': outputs_identical,
+        'reproducibility_outcome': 'identical' if outputs_identical else 'varied',
         'target_sha256': target_hash, 'config_sha256': config_hash,
         'case_id': case['case_id'], 'seed': seed, 'repetitions': 2,
         'outputs': outputs, 'trace_sha256': trace_hashes,
@@ -344,7 +370,10 @@ def play_game(script_a: _Path, script_b: _Path, index: int, seed: int, startup_t
                                              'events': 0, 'measurements': []}}
                     for label in ('A', 'B')},
     }
+    checkpoint = _game_checkpoint.get()
     try:
+        if checkpoint is not None:
+            checkpoint(leg, 'start')
         for label, script in [('A', script_a), ('B', script_b)]:
             def launch(script: _Path = script, label: str = label) -> Player:
                 """同じ既定値捕捉で起動し、_callへ元の起動例外を渡す。"""
@@ -366,6 +395,8 @@ def play_game(script_a: _Path, script_b: _Path, index: int, seed: int, startup_t
             players[label] = _call(label, launch)
         _check_state(players, rows)
         for opening_move in case['moves']:
+            if checkpoint is not None:
+                checkpoint(leg, 'turn')
             color = opening_move['color']
             position = opening_move['position']
             if position is None:
@@ -387,6 +418,8 @@ def play_game(script_a: _Path, script_b: _Path, index: int, seed: int, startup_t
         for _ in range(128):
             if referee.result(rows) != 'NG':
                 break
+            if checkpoint is not None:
+                checkpoint(leg, 'turn')
             label = colors[color]
             other = 'B' if label == 'A' else 'A'
             possible = referee.legal_moves(rows, color)
@@ -432,6 +465,8 @@ def play_game(script_a: _Path, script_b: _Path, index: int, seed: int, startup_t
         for label, player in players.items():
             _call(label, player.finish)
         game['protocol_status'] = 'verified'
+    except ResearchInterrupted:
+        raise
     except HarnessError as error:
         if error.player in game['players'] and error.player not in players:
             game['players'][error.player]['launch_status'] = 'failed'
@@ -484,6 +519,8 @@ def play_game(script_a: _Path, script_b: _Path, index: int, seed: int, startup_t
         {label: item['status'] for label, item in budget_results.items()},
         {'budget_policy': budget_policy},
     )
+    if checkpoint is not None:
+        checkpoint(leg, 'end')
     return game
 
 
@@ -499,12 +536,12 @@ def _evaluate(script_a: _Path, script_b: _Path, games: int | None = None, seed: 
               config_a: object = None, config_b: object = None, budget_policy: str = 'descriptive',
               evaluation_profile: str = 'descriptive', require_budget_verification: bool = False,
               confidence: float = 0.95, evidence_dir: _Path | None = None,
-              operation: _Operation | None = None) -> _SourceReport:
+              operation: _Operation | None = None, bootstrap_seed: int | None = None) -> _SourceReport:
     """先後ペアの対戦を取得・保存・再検証し、評価JSON用の辞書を返す。
 
     母集合JSON、設定、本体/明示資産を読み、run専用領域へ原母集合・trace・checkpointを保存。
     configは一時ファイル、最終JSONの書込みはCLI側が行う。正式評価は予定局数・抽出seed・
-    固定work/決定性宣言を要求し、CIは共通検証入口の結果から算出する。
+    固定workの決定性、または時間制限方式の再現可能な手順とbootstrap seedを要求する。
     入力条件不正は起動前に拒否し、中断時は取得済みlegをcheckpointへ残して再送出する。
     参考勝敗、品質、区間、数値基準を分離し、最終採用判断はundeterminedのまま。
     """
@@ -514,11 +551,11 @@ def _evaluate(script_a: _Path, script_b: _Path, games: int | None = None, seed: 
     if any(type(limit) not in (int, float) or not math.isfinite(limit) or limit <= 0
            for limit in (startup_timeout, command_timeout, genmove_timeout)):
         raise ValueError('timeouts must be positive')
-    profiles = {'smoke', 'descriptive', 'confirmatory', 'deployment'}
+    profiles = {'smoke', 'descriptive', 'confirmatory', 'confirmatory-time', 'deployment'}
     policies = {'descriptive', 'equal-time', 'equal-work', 'baseline-asymmetric'}
     if evaluation_profile not in profiles:
         raise ValueError('unknown evaluation profile')
-    if evaluation_profile == 'confirmatory' and not games_explicit:
+    if evaluation_profile in ('confirmatory', 'confirmatory-time') and not games_explicit:
         raise ValueError('confirmatory profile requires explicit games')
     if budget_policy not in policies:
         raise ValueError('unknown budget policy')
@@ -568,6 +605,19 @@ def _evaluate(script_a: _Path, script_b: _Path, games: int | None = None, seed: 
             raise ValueError('confirmatory profile requires deterministic=true in both configurations')
         if configs['A']['budget']['kind'] not in ('nodes', 'depth'):
             raise ValueError('confirmatory profile requires a deterministic candidate work limit')
+    elif evaluation_profile == 'confirmatory-time':
+        if population is None or not explicit_selection_seed or not games_explicit:
+            raise ValueError('confirmatory-time profile requires explicit games, a fixed opening population and selection seed')
+        if budget_policy not in ('equal-time', 'baseline-asymmetric'):
+            raise ValueError('confirmatory-time profile requires equal-time or baseline-asymmetric policy')
+        if configs['A']['budget']['kind'] != 'time':
+            raise ValueError('confirmatory-time profile requires a time-limited candidate A')
+        if budget_policy == 'baseline-asymmetric' and configs['B']['budget']['kind'] != 'none':
+            raise ValueError('baseline-asymmetric confirmatory-time evaluation requires a none-budget frozen baseline')
+        if type(bootstrap_seed) is not int or bootstrap_seed < 0:
+            raise ValueError('confirmatory-time profile requires an explicit nonnegative bootstrap seed')
+    elif bootstrap_seed is not None:
+        raise ValueError('bootstrap seed is only valid for confirmatory-time profile')
     if evaluation_profile == 'deployment' and any(
             config['budget']['kind'] != 'time' for config in configs.values()):
         raise ValueError('deployment profile requires time budgets for both players')
@@ -605,10 +655,25 @@ def _evaluate(script_a: _Path, script_b: _Path, games: int | None = None, seed: 
     # ソースbytesのhashなので、コメントだけの編集でも取得fingerprintは変わる。
     evaluation_fingerprint = _hash_payload([item['sha256'] for item in harness_info])
     statistics_path = Path(statistics.__file__).resolve()
+    analysis_spec: dict[str, object] = ({
+        'method': 'paired_bootstrap_percentile_v1', 'confidence': confidence,
+        'estimand': 'mean_A_pair_score_under_registered_time_limited_procedure',
+        'primary_claim': 'candidate_mean_score_above_half',
+        'bootstrap_seed': bootstrap_seed, 'bootstrap_replicates': 20_000,
+        'resampling_unit': 'opening_pair', 'quantile_method': 'linear_interpolation_type7_v1',
+    } if evaluation_profile == 'confirmatory-time' else {
+        'method': 'hoeffding_serfling_finite_population', 'confidence': confidence,
+        'estimand': 'mean_A_pair_score_on_fixed_opening_population',
+        'primary_claim': 'candidate_mean_score_above_half',
+    })
+    if evaluation_profile == 'confirmatory-time':
+        conditions['analysis_spec'] = analysis_spec
+        conditions['execution_order'] = 'selection_manifest_order_pair_major_leg0_then_leg1'
+        conditions['reproducibility_mode'] = 'procedure_raw_evidence_and_statistics; game_outputs_may_vary'
     analysis_fingerprint = _hash_payload({
         'analysis_sha256': hashlib.sha256(Path(analysis.__file__).read_bytes()).hexdigest(),
         'statistics_sha256': hashlib.sha256(statistics_path.read_bytes()).hexdigest(),
-        'analysis_spec': {'method': 'hoeffding_serfling_finite_population', 'confidence': confidence},
+        'analysis_spec': analysis_spec,
     })
     experiment_id = _experiment_id(conditions, runtime, target_infos, evaluation_fingerprint)
     report: _SourceReport = {
@@ -630,6 +695,7 @@ def _evaluate(script_a: _Path, script_b: _Path, games: int | None = None, seed: 
         'harness': harness_info,
         'evaluation_fingerprint': evaluation_fingerprint,
         'analysis_fingerprint': analysis_fingerprint,
+        'analysis_spec': analysis_spec,
         'population': {
             'hash': population['population_hash'] if population else None,
             'size': population_size,
@@ -669,7 +735,7 @@ def _evaluate(script_a: _Path, script_b: _Path, games: int | None = None, seed: 
             search_budget.write_config(configs[label], config_paths[label])
         _update_record(operation, {'phase': 'collection', 'path': str(evidence_run)})
         determinism_results: dict[str, _Probe] = {}
-        if evaluation_profile == 'confirmatory':
+        if evaluation_profile in ('confirmatory', 'confirmatory-time'):
             probe_case = entries[0]
             if probe_case is None:
                 raise TypeError("'NoneType' object is not subscriptable")
@@ -680,9 +746,11 @@ def _evaluate(script_a: _Path, script_b: _Path, games: int | None = None, seed: 
                     config_infos[label]['sha256'], target_infos[label]['sha256'],
                     run_id, evidence_run, startup_timeout, command_timeout, genmove_timeout,
                     clock_domain_id=report['clock_domain_id'],
+                    allow_variation=evaluation_profile == 'confirmatory-time',
                 )
             conditions['determinism_verified'] = all(
-                result.get('status') == 'verified' for result in determinism_results.values()
+                result.get('status') == 'verified' and result.get('outputs_identical') is True
+                for result in determinism_results.values()
             )
             report['experiment_id'] = _experiment_id(
                 conditions, runtime, target_infos, evaluation_fingerprint,
@@ -771,11 +839,7 @@ def _evaluate(script_a: _Path, script_b: _Path, games: int | None = None, seed: 
         'budget': budget_status,
     }
     report['summary'] = contracts._acquisition_summary(report)
-    report['analysis_spec'] = {
-        'method': 'hoeffding_serfling_finite_population', 'confidence': confidence,
-        'estimand': 'mean_A_pair_score_on_fixed_opening_population',
-        'primary_claim': 'candidate_mean_score_above_half',
-    }
+    report['analysis_spec'] = analysis_spec
     report['analysis_id'] = _hash_payload({
         'experiment_id': report['experiment_id'], 'analysis_fingerprint': analysis_fingerprint,
         'analysis_spec': report['analysis_spec'],
@@ -783,16 +847,21 @@ def _evaluate(script_a: _Path, script_b: _Path, games: int | None = None, seed: 
     report['statistics'] = analysis.estimate(report, confidence)
     report['status']['statistics'] = report['statistics']['status']
     interval = report['statistics'].get('interval')
-    if evaluation_profile != 'confirmatory':
+    if evaluation_profile not in ('confirmatory', 'confirmatory-time'):
         report['status']['performance_criterion'] = 'not_requested'
     elif interval is None:
         report['status']['performance_criterion'] = 'undetermined'
     else:
-        report['status']['performance_criterion'] = (
-            'met' if cast(float, report['statistics']['point_rate']) >= 0.55
-            and cast(float, contracts._item_field(interval, 'lower')) > 0.5
-            else 'not_met'
-        )
+        rate_met = (cast(float, report['statistics']['point_rate']) >= 0.55
+                    and cast(float, contracts._item_field(interval, 'lower')) > 0.5)
+        margin_interval = report['statistics'].get('margin_interval')
+        margin_met = (evaluation_profile != 'confirmatory-time' or (
+            isinstance(margin_interval, dict)
+            and type(report['statistics'].get('mean_margin')) in (int, float)
+            and cast(float, report['statistics']['mean_margin']) > 0
+            and cast(float, contracts._item_field(margin_interval, 'lower')) > 0
+        ))
+        report['status']['performance_criterion'] = 'met' if rate_met and margin_met else 'not_met'
     # CIや数値基準が得られても、運用証拠を含む最終採用を自動決定しない。
     report['status']['decision'] = 'undetermined'
     _write_progress(
@@ -807,7 +876,8 @@ def evaluate(script_a: _Path, script_b: _Path, games: int | None = None, seed: i
               openings_file: _Path | None = None, selection_seed: int | None = None,
               config_a: object = None, config_b: object = None, budget_policy: str = 'descriptive',
               evaluation_profile: str = 'descriptive', require_budget_verification: bool = False,
-              confidence: float = 0.95, evidence_dir: _Path | None = None) -> _SourceReport:
+              confidence: float = 0.95, evidence_dir: _Path | None = None,
+              bootstrap_seed: int | None = None) -> _SourceReport:
     """取得API。preflight不正は元例外、開始後のI/O/保存障害は運用例外で区別する。"""
     operation: _Operation = {'started': False, 'phase': 'preflight', 'operation_id': None, 'path': evidence_dir}
     try:
@@ -815,6 +885,7 @@ def evaluate(script_a: _Path, script_b: _Path, games: int | None = None, seed: i
             script_a, script_b, games, seed, startup_timeout, command_timeout, genmove_timeout,
             assets_a, assets_b, openings_file, selection_seed, config_a, config_b, budget_policy,
             evaluation_profile, require_budget_verification, confidence, evidence_dir, operation,
+            bootstrap_seed,
         )
     except contracts.ArtifactWriteError:
         raise
@@ -859,8 +930,9 @@ def main() -> int:
     parser.add_argument('--b-config', type=Path)
     parser.add_argument('--openings', type=Path)
     parser.add_argument('--selection-seed', type=int)
+    parser.add_argument('--bootstrap-seed', type=int)
     parser.add_argument('--budget-policy', choices=('descriptive', 'equal-time', 'equal-work', 'baseline-asymmetric'), default='descriptive')
-    parser.add_argument('--evaluation-profile', choices=('smoke', 'descriptive', 'confirmatory', 'deployment'), default='descriptive')
+    parser.add_argument('--evaluation-profile', choices=('smoke', 'descriptive', 'confirmatory', 'confirmatory-time', 'deployment'), default='descriptive')
     parser.add_argument('--require-budget-verification', action='store_true')
     parser.add_argument('--confidence', type=float, default=0.95)
     parser.add_argument('--ci-method', choices=('finite-population-bound',), default='finite-population-bound')
@@ -902,6 +974,7 @@ def main() -> int:
                 require_budget_verification=arguments.require_budget_verification,
                 confidence=arguments.confidence,
                 evidence_dir=evidence_dir,
+                bootstrap_seed=arguments.bootstrap_seed,
             )
             operation_started = True
             success = analysis.assess_evaluation(

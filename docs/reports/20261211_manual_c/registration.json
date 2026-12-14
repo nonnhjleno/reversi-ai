@@ -1,0 +1,43 @@
+{
+  "configuration_sha256": "c2808fa0f0f387bb6da260c169a0ffd6a304e08ae9002266c64595ed96140af6",
+  "runtime": {
+    "ai_engine.py": "7183233c3f79557f0d83db9cadb1b19d340ca63308f9197a2d781f65b171b35f",
+    "bitboard.py": "5aa2fefe8d633146a45f0109f2ef47deeb661932df2250263f5328171c239925",
+    "manual_evaluation.py": "2d39ec7ea91fb03ea8f2a58d3d027ffe61d7d267c86e208b418896202a08494b",
+    "nn_evaluation.py": "a6c1b97262ff31291a4a02aaf964cb7dfd1d7ff4b2b5941081f98c89b4c93caa",
+    "ntuple.py": "3c7b3b65389fe4ec39c2eb559c0747d04b877a5f446b21e31947dfb8ebcf9ab6",
+    "ntuple_bitboard.py": "a3958572d3fd14a75a492e9f5b76e2678181f8811e5891656ae1d73307176c54",
+    "ntuple_io.py": "04fa92abf71959441336026859d7a285889926404c1aa2c46c915127cf66b3d6",
+    "phase6_player.py": "6e707c6bf1c95ee93f157f0835d4a3c7f8578e7c2157325a9e51b7d77a0c1e46",
+    "response_config.json": "092b2c88fdc3c341c3bbb72e88eb8df853135c882a0f8e0f7bd4535ee28526ef",
+    "reversi.py": "904c57ce7f484bbff2625356fa6570ddd6448678cc8a27723b36b039308f5164",
+    "search_trace.py": "6741d3f7d4e4af3c9c5313a911c26c00207ef0e0cb612a07f0ff0e2d2f8296c1",
+    "timed_search.py": "f1bbe248e427c3dcd5b93b84ba8c153a2248efad65aef4d9e05bbbd4c0673bbe",
+    "web.py": "5ee966cee3af192a588cb5c0393abe2d4e840e6c2b31b37458032a45ccdfc6c9"
+  },
+  "sources": {
+    "harness/__init__.py": "fc1c6fe693d322e53503f124dc30270ab86735ea4c4f327a89dc993ea0e4598d",
+    "harness/analysis.py": "7653721629a8d6e31729254dd2e0ed7d84d202c64e7c252a7ba788298487b9c4",
+    "harness/contracts.py": "556b05f2c62364554da5eb6925fbc150612e6e0b100cc6369847369bb69fe3d3",
+    "harness/evaluate.py": "9122cb67c1150f2c5b4e061387f2837b395fbbbdee095108abf7b3cf3fa13b12",
+    "harness/openings.py": "11d14dc64f4ba2f66475d5f664770ef81ebe6501c339f9c6fafe469b5e88f26f",
+    "harness/protocol.py": "92d44e40e10d647ca6f907ffb2273334559f84e27db92fee207b26c62d8a5685",
+    "harness/referee.py": "e691c07dcf0a0d081a07fea8afbe405728fb35dcdcc7f7e0ac939be6393928cf",
+    "harness/search_budget.py": "5378748a7ccf197ddde165a59b99bed2039a94bb51dcf8566b5617554a26cb3e",
+    "harness/seeded_player.py": "28aff247d165b703e1fbdc2a025121160c141edc1918f6ac85e1ab330e656084",
+    "harness/statistics.py": "faf98ec9d7740518997ac37a35f7f1e09a306607aefc97d7a5ef0ef855d2cf65",
+    "tools/development_pairs.py": "a8202022de1a24082c4741e895823a876db50add10e19b0a37b145a51bbcecf7",
+    "tools/evidence.py": "62cc63ebeecdf9b9c8aa164e29ad11171233e65ac1acecdbc77ce874a1c92a91",
+    "tools/manual_b.py": "3baa692a38c5dd6c8f5f4b0c46e3b49dca06d5e5bf008f1462757693a4be673c",
+    "tools/manual_b_backend.py": "becb8bf51b390e5b9202c7a11c6f36ca3fb2d1af91007ed6faaabd0402e3eb07",
+    "tools/manual_b_report.py": "8b89e96396077ea37b886a7804954073729f384106664e72ddf34cfa9f3c1ce8",
+    "tools/manual_b_state.py": "62046deff0bded083ddcf7ce1ee2987d7d557ce57aa943871da7e1c6e5ac8337",
+    "tools/phase7_longrun_os.py": "300167ee6224485563595402c90544142e7f0a99d2c91c9121d0a026d733f451",
+    "tools/phase9b_compare.py": "ba673cc5f3037dad0ec2e195d1d7360d8d39b93921f2ee296d38e0cc4671960f"
+  },
+  "executable": "C:\\Users\\taaai\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+  "python": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "computer": "LAPTOP-9NCN6GKI",
+  "purpose": "production"
+}

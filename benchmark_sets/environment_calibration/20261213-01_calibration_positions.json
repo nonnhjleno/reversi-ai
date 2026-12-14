@@ -1,0 +1,791 @@
+{
+  "format_version": 1,
+  "experiment": "20261213-01",
+  "purpose": "development",
+  "kind": "calibration",
+  "rules_version": "reversi-8x8-v1",
+  "generator": "harness.openings._play_random_opening",
+  "generator_sha256": "762b57f90983ae7cb8a6a3a05f525f14119f696ae2bc86e9bab4f8f4b100eab6",
+  "base_commit": "f6656df50d957f4c2ba3862dfda40d114c7ff66c",
+  "seed_schedule": [
+    {
+      "purpose": "calibration",
+      "placements": 12,
+      "seed": 20261213121,
+      "attempt": 1
+    },
+    {
+      "purpose": "calibration",
+      "placements": 20,
+      "seed": 20261213201,
+      "attempt": 1
+    },
+    {
+      "purpose": "calibration",
+      "placements": 28,
+      "seed": 20261213281,
+      "attempt": 1
+    },
+    {
+      "purpose": "calibration",
+      "placements": 36,
+      "seed": 20261213361,
+      "attempt": 1
+    }
+  ],
+  "entries": [
+    {
+      "case_id": "23a5e1ae4f2f69672a0aaf53687ecc46510574c4bc84c3e4ec69b56c3c0e67ce",
+      "orbit_id": "fbbac7741d565c6294bb7d08d915d0596ec69ee8cb967c3ff00da4d4e39c6497",
+      "moves": [
+        {
+          "color": "B",
+          "position": [
+            5,
+            4
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            3,
+            5
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            2,
+            4
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            1,
+            3
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            1,
+            4
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            5,
+            3
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            4,
+            2
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            1,
+            5
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            5,
+            5
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            4,
+            1
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            0,
+            6
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            4,
+            5
+          ]
+        }
+      ],
+      "board": [
+        "EEEEEEEE",
+        "EEEEWEEE",
+        "EEEEWEEE",
+        "EWEBWWEE",
+        "EWBBWBEE",
+        "EBEWWBEE",
+        "BEEEEEEE",
+        "EEEEEEEE"
+      ],
+      "to_move": "B",
+      "placements": 12,
+      "generation_attempt": 1,
+      "seed": 20261213121
+    },
+    {
+      "case_id": "3855b35f9267ba397ce2a1d2c4419ac269a3c53f2f62836b44cd07d20449fa3e",
+      "orbit_id": "0324151fb4e95e6fbf9b47a3b3eea1ebebf9a164c19c6ee6a14443e558898d19",
+      "moves": [
+        {
+          "color": "B",
+          "position": [
+            2,
+            3
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            4,
+            2
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            5,
+            1
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            2,
+            2
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            5,
+            4
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            4,
+            5
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            3,
+            2
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            6,
+            4
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            6,
+            5
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            5,
+            2
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            5,
+            3
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            1,
+            2
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            7,
+            5
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            6,
+            1
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            5,
+            5
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            5,
+            0
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            1,
+            3
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            1,
+            4
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            2,
+            4
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            2,
+            5
+          ]
+        }
+      ],
+      "board": [
+        "EEEEEWEE",
+        "EEEEEWWE",
+        "EWWWWWEE",
+        "EWWBWBEE",
+        "EWWWBBBE",
+        "EEWEWBBB",
+        "EEEEEEEE",
+        "EEEEEEEE"
+      ],
+      "to_move": "B",
+      "placements": 20,
+      "generation_attempt": 1,
+      "seed": 20261213201
+    },
+    {
+      "case_id": "f3dd262cd19074b7d6f49ddd5108e9ee84e5cf9b42e24cd8c7619046c5d19a4a",
+      "orbit_id": "8a88c6775543e59d673fcbb6f7b1a0c48335f7249170b1f5ee4f9a140cb4402c",
+      "moves": [
+        {
+          "color": "B",
+          "position": [
+            3,
+            2
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            4,
+            2
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            5,
+            4
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            2,
+            4
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            2,
+            3
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            6,
+            4
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            4,
+            1
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            5,
+            1
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            6,
+            5
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            5,
+            2
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            7,
+            4
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            3,
+            1
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            2,
+            5
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            1,
+            3
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            6,
+            1
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            7,
+            1
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            1,
+            2
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            1,
+            1
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            0,
+            1
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            7,
+            6
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            5,
+            0
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            1,
+            6
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            1,
+            4
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            2,
+            1
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            6,
+            6
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            0,
+            4
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            5,
+            3
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            4,
+            0
+          ]
+        }
+      ],
+      "board": [
+        "EEEEWBEE",
+        "BWWWWBWW",
+        "EBEWWBEE",
+        "EBBBBBEE",
+        "WWWWWWBB",
+        "EEWEEEBE",
+        "EWEEEEBW",
+        "EEEEEEEE"
+      ],
+      "to_move": "B",
+      "placements": 28,
+      "generation_attempt": 1,
+      "seed": 20261213281
+    },
+    {
+      "case_id": "5bb874bec0deaeedc18665a384156ddbb41390ff458a07e1407bdc1ce22426e7",
+      "orbit_id": "91c05f40548a0e07a124f6ce0b8d8b2d20844823f60ee5ec158de49d13636397",
+      "moves": [
+        {
+          "color": "B",
+          "position": [
+            4,
+            5
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            5,
+            5
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            6,
+            5
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            6,
+            6
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            5,
+            4
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            5,
+            3
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            6,
+            4
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            4,
+            6
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            6,
+            7
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            2,
+            3
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            3,
+            6
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            2,
+            6
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            5,
+            2
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            7,
+            5
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            4,
+            2
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            5,
+            7
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            2,
+            5
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            5,
+            1
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            6,
+            1
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            5,
+            6
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            7,
+            6
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            7,
+            0
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            7,
+            4
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            1,
+            6
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            2,
+            7
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            7,
+            3
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            3,
+            2
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            3,
+            1
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            2,
+            2
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            1,
+            3
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            0,
+            3
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            1,
+            2
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            7,
+            2
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            4,
+            7
+          ]
+        },
+        {
+          "color": "B",
+          "position": [
+            0,
+            6
+          ]
+        },
+        {
+          "color": "W",
+          "position": [
+            7,
+            7
+          ]
+        }
+      ],
+      "board": [
+        "EEEEEEEW",
+        "EEEWEWWE",
+        "EWWWWWEB",
+        "BBWBBWEB",
+        "EEEWBBWB",
+        "EEWEBWBB",
+        "BBBBBBWB",
+        "EEBEWWWW"
+      ],
+      "to_move": "B",
+      "placements": 36,
+      "generation_attempt": 1,
+      "seed": 20261213361
+    }
+  ],
+  "sha256": "88f7a22dd92ca5f8ae14f92d23fa197d5ab5f41e1a1f53f6f17d87bbb27ce81b"
+}

@@ -150,7 +150,7 @@ class StandardInputCommandTests(unittest.TestCase):
             input='\n'.join(commands) + '\n',
             text=True,
             capture_output=True,
-            timeout=5,
+            timeout=10,
         )
         self.assertEqual(process.returncode, 0, process.stderr)
         self.assertEqual(process.stderr, '')

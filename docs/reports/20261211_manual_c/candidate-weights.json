@@ -1,0 +1,31 @@
+{
+  "specification": "manual-c:S05:24/49:leaf-occupancy:8-features:black:divisor-5000:existing-clip-terminal",
+  "weights": [
+    100,
+    32,
+    5,
+    -6,
+    25,
+    -35,
+    -12,
+    0,
+    100,
+    32,
+    5,
+    -6,
+    25,
+    -35,
+    -12,
+    0,
+    100,
+    32,
+    5,
+    -6,
+    25,
+    -35,
+    -12,
+    0
+  ],
+  "id": "dac131824510646e6160a68650bf9dd89fa3f81b88df80f6b1040dba6bc9d9f5",
+  "review_required": true
+}

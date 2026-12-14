@@ -1,5 +1,23 @@
 # 品質基盤導入の進捗と検証証拠
 
+## Ranger Manual-Bの品質検証（2026-12-06）
+
+最新版の関連テスト26件、D3とD5各2局の実対局スモーク、CPython 3.7.9のD3とD5起動確認が通過した。保護資産103件のハッシュを照合した。本番対局は開始していない。証拠は共通作業フォルダの `evaluation_results/manual-b/20261206-01/` に保管した。
+
+正式FullはWindowsの直接CPython 3.13.5で実行し、終了コードは0だった。必須11工程、全pytest 2,191件、独立smoke 1件、strict mypy 50ファイルが通過した。検査前・検査後・現在の102ソースのSHA-256と原証拠を照合した。検証対象は `a5fa507`。原証拠は研究worktreeの `evaluation_results/quality-4a1f540683304d6b967dc171f400cd2a/` にある。スモークの追加確認ではD3を2ワーカーで2ペア実行し、全4局の原証拠を再対局せずに再利用できた。[実行手順と事前登録](reports/20261206_manual_b_preregistration.md)・[停止から再開までの記録](QUALITY_BLOCKERS.md)
+
+## Ranger共通開発基盤の品質検証（2026-12-04）
+
+Bitboard高速化の公開コミット `6508cd66409db77c84e4c96e6e6ac6770d0b97c9` を `main` にfast-forwardした。正式Fullは終了値0、必須11工程、pytest 2,146件、独立smoke 1件、strict mypy 46ファイルが通過した。公開時の改行変換も含めて96ソースを照合し、統合前後のソースは一致した。統合では保存済みの正式Fullと原証拠を照合した。
+
+正式Fullは `evaluation_results/quality-b9e59a7679bb4e87a48949027fd48305/` を参照。原証拠14件の保全と公開記録は `evaluation_results/bitboard-kernel/20261204-01/`、共通起点の照合は `evaluation_results/common-research-base/20261204-01/` にある。[Bitboard実行報告](reports/20261204_bitboard_kernel.md)・[共通開発基盤](開発計画.md#共通開発基盤)
+
+## Rangerハーネス改善の品質検証（2026-12-04）
+
+固定D1・D3の開発用並列取得と、完了ペアを検証して再利用する機能を実装した。関連65件が通過し、固定18ペア36局と探索診断1,723件を改善前後で照合した。実対局の中断試験では、再開時に3ペアを再利用し、未確定の1ペアを再取得した。
+
+最初の2回は全pytestが1,800秒で時間切れになった。完了記録がなかった235件は補完試験で全件通過した。速度の回復後に取得した正式Fullは終了コード0、必須11工程、pytest 2,143件、独立smoke 1件が通過した。strict mypyは46ファイル。開始・終了・現在のソース96ファイルと原証拠を照合した。原証拠は `quality-c799a734aec64b6aa3043e1163351e83`。[実行報告](reports/20261203_harness_throughput.md)・[停止と再取得の経緯](QUALITY_BLOCKERS.md)
+
 ## AI開発 Phase 9-Bの品質検証（2026-11-26）
 
 深度5・6の専用34件と、既存の深度境界の16件が成功した。3回目のFull（`quality-3fdf42431f334cc7a222af77ef3c86c1`）はpytestが1,800秒上限に達して終了コード1だった。中断前に1,189件の成功を記録した。終了時のJUnitを取得できず、証拠工程も失敗したため、この時点のG2は未達だった。strict mypyは37ファイル、独立smokeは1件が成功した。対局・計測から最終品質検証までに変わった品質対象は、範囲外入力のテスト2件を修正した `tests/test_ai_phase5.py` だけだった。 [Phase 9-Bの実行報告](reports/20261125_phase9b_depth.md)、[停止と再取得の経緯](QUALITY_BLOCKERS.md)
@@ -1401,6 +1419,17 @@ Phase 1Aの固定5 seedのランダム互換、Phase 1Bの位置重み・(y,x)�
 ## Phase 9-Eの品質状況（2026-11-28）
 
 Windows直接CPython 3.13.5で関連256件を確認した。正式Fullは初回から3回目までpytestの1,800秒上限で失敗し、4回目に成功した。正式Fullは終了値0で11工程を通過した。pytestは2,091件（819.911秒）、strict mypyは39ファイル、独立smokeは1件。対象85ファイルは開始時・終了時・現行のハッシュが一致し、原証拠のpublication検証もエラー0件。証拠は `evaluation_results/quality-9633ef096d774752bb1e2527fbdf47ae/quality.json`。[Phase 9-Eの実行報告](reports/20261128_phase9e_ntuple_bitboard.md)
+## Submission Candidate-A2の品質scope追加（2026-12-13）
+
+`tools/submission_candidate_a2_setup.py` を新設し、既存と同じstrict mypy検査対象に登録した。初回Fullでtyping_scopeが未登録を検出したため、対象へ追加して再検証した。2回目のFullは11工程すべてPASS。pytestは2,224成功・0失敗、独立smokeは1成功。原証拠は `evaluation_results/quality-30d8c65dbed74481a51aff9b5ed25185/quality.json`。AI・ハーネスの評価契約とstrict条件は変更していない。
+
+起動前の回帰修正後にもFullを実行し、11工程すべてPASSした。pytestは2,225成功・0失敗、独立smokeは1成功。原証拠は `evaluation_results/quality-44f9d244ec1e49c48423f4535473bb25/quality.json`、SHA-256は `2d016b5d3558a09d50c04ef513ed956bb4560e3a9262b299e14c412a20018d09`。修正内容は、未作成のペアディレクトリを空のattempt一覧として扱う処理と、その回帰テストの追加である。strict対象と評価契約は変更していない。
+
+## Environment Calibrationのstrict scope追加（2026-12-14）
+
+`tools/environment_calibration_measure.py`を`pyproject.toml`のstrict mypy対象へ追加した。初回Fullでtyping scope未登録が検出されたため、scopeへ登録し、module内のJSON/object境界、Windows API引数型、既存環境関数の明示importをstrict条件のまま整理した。関連6件とCandidate-A runner16件、scope/quality runner回帰8件が成功し、strict mypyは56 sourceで0診断。
+
+Full品質ゲートの初回はscope漏れが原因でpytest 2,241件中16失敗・16errorとなった。設定修正後の2回目Fullは11工程すべてPASS、pytest 2,241成功・0失敗・0error、独立smoke成功。証拠は`evaluation_results/quality-096115cd8dbe42aaab716559f7637e10/quality.json`と同runのJUnit/evidence。校正実験の実行結果・CPU測定・登録の意味は[Environment Calibration報告](reports/environment_calibration/20261214_environment_calibration.md)を参照。評価契約、schema、Candidate-A/A2の判定は変更していない。
 
 ## Phase 10-B提出用ブランチの品質状況（2026-11-30）
 

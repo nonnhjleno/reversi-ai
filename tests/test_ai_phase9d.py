@@ -106,7 +106,46 @@ def test_board_and_every_legal_child_match_both_oracles():
             assert p.to_rows() == rows
 
 
-@pytest.mark.parametrize('depth,expected', [(0, 1), (1, 4), (2, 12), (3, 56), (4, 244)])
+def test_directional_rays_keep_boundaries_and_require_an_own_disc():
+    """8方向で6石を挟む場合と、空きや相手石で止まる場合を照合する。"""
+    endpoints = (((0, 3), (7, 3)), ((3, 0), (3, 7)), ((0, 0), (7, 7)), ((7, 0), (0, 7)))
+    for ends in endpoints:
+        for (x, y), (last_x, last_y) in (ends, ends[::-1]):
+            dx, dy = (last_x - x) // 7, (last_y - y) // 7
+            for color, other in (('B', 'W'), ('W', 'B')):
+                for bracket in (color, other, 'E'):
+                    cells = [['E'] * 8 for _ in range(8)]
+                    for step in range(1, 7):
+                        cells[y + dy * step][x + dx * step] = other
+                    cells[last_y][last_x] = bracket
+                    rows = tuple(''.join(row) for row in cells)
+                    board = bitboard.BitPosition.from_rows(rows)
+                    legal = tuple(referee.legal_moves(rows, color))
+                    assert board.legal_moves(color) == legal
+                    assert board.legal_mask(color) == _mask(legal)
+                    move = (x, y)
+                    assert board.flips(color, move) == _mask(
+                        referee.flipped_cells(rows, color, move)
+                    )
+                    if bracket == color:
+                        assert board.play(color, move).to_rows() == referee.apply_move(
+                            rows, color, move
+                        )
+                    else:
+                        with pytest.raises(ValueError, match='illegal_move'):
+                            board.play(color, move)
+                    assert board.to_rows() == rows
+
+    # ビット番号が連続していても、行末の自石は次行の相手石を挟めない。
+    rows = ('EEEEEEEB', 'WEEEEEEE') + ('EEEEEEEE',) * 6
+    board = bitboard.BitPosition.from_rows(rows)
+    assert not board.legal_mask('B')
+    assert not board.flips('B', (1, 1))
+
+
+@pytest.mark.parametrize(
+    'depth,expected', [(0, 1), (1, 4), (2, 12), (3, 56), (4, 244), (5, 1396), (6, 8200)]
+)
 def test_initial_perft_counts(depth, expected):
     """初期盤面の小深度手順数を独立refereeと既知件数で照合する。"""
     assert _perft(referee.INITIAL_ROWS, 'B', depth, _legal, referee.apply_move) == expected

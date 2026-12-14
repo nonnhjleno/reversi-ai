@@ -20,7 +20,7 @@ from harness.openings import generate_population, load_population, select_entrie
 from harness.protocol import HarnessError, Player, validate_response
 from harness.search_budget import board_sha256, canonical_json, normalize_config, validate_trace
 from harness.referee import INITIAL_ROWS
-from harness.statistics import confidence_interval, estimate_pair_scores
+from harness.statistics import confidence_interval, estimate_pair_scores, pair_scores
 from harness import analysis, contracts, openings, protocol
 from tools.evidence_plugin import record_expectation, record_observation, record_harness_artifacts
 
@@ -1703,7 +1703,12 @@ def test_each_artifact_is_read_once_per_inspection(integrity_report, monkeypatch
 @pytest.fixture(scope='module')
 def smoke_reports():
     """同一seedの本体先後ペアを2回取得し、再現性と比較試験で共有する。"""
-    return [evaluate(SCRIPT, SCRIPT, games=2, seed=31) for _ in range(2)]
+    # 対局記録の再現性を測るため、時間制限付き探索ではなく決定的fixtureを使う。
+    config = {'format_version': 2, 'budget': {'kind': 'nodes', 'limit_nodes': 100},
+              'search': {'deterministic': True, 'counting_definition_id': 'fixture-node-v1'}}
+    return [evaluate(BUDGET_FIXTURE, BUDGET_FIXTURE, games=2, seed=31,
+                     config_a=config, config_b=config, budget_policy='equal-work')
+            for _ in range(2)]
 
 
 @pytest.mark.smoke
@@ -2284,7 +2289,10 @@ def test_protocol_typing_legacy_clock_metadata_remains_unverified():
 def test_evaluation_records_faults_and_continues(monkeypatch, mode):
     """故障局を失敗として記録し、勝率の分母に混ぜず後続legと終了回収を確認する。"""
     monkeypatch.setenv('REVERSI_HARNESS_TEST_FAULT', mode)
-    report = evaluate(FAULT, SCRIPT, games=2, seed=31, genmove_timeout=0.1)
+    config = {'format_version': 2, 'budget': {'kind': 'nodes', 'limit_nodes': 100},
+              'search': {'deterministic': True, 'counting_definition_id': 'fixture-node-v1'}}
+    report = evaluate(FAULT, BUDGET_FIXTURE, games=2, seed=31,
+                      config_b=config, genmove_timeout=1.0)
     assert report['summary']['failed'] == 2
     assert report['summary']['completed'] == 0
     assert report['games'][0]['error']['kind'] == mode
@@ -2304,7 +2312,8 @@ def test_evaluation_records_faults_and_continues(monkeypatch, mode):
 def test_bad_player_is_terminated(monkeypatch, mode, operation, kind):
     """通信違反の種類と、故障後のprocess/thread回収を確認する。"""
     monkeypatch.setenv('REVERSI_HARNESS_TEST_FAULT', mode)
-    player = Player(FAULT, command_timeout=0.1, genmove_timeout=0.1)
+    # 故障分類ではWindowsの短い起動遅延を許容し、20秒待機の故障だけをtimeoutにする。
+    player = Player(FAULT, command_timeout=1.0, genmove_timeout=1.0)
     try:
         with pytest.raises(HarnessError) as failure:
             if operation == 'quit':
@@ -2341,10 +2350,13 @@ def test_failed_games_are_not_used_to_claim_performance_improvement(smoke_report
 def test_genmove_uses_its_longer_deadline(monkeypatch):
     """通常期限を超える応答でも、genmove専用期限内なら成功させる。"""
     monkeypatch.setenv('REVERSI_HARNESS_TEST_FAULT', 'slow_genmove')
-    with Player(FAULT, command_timeout=0.1, genmove_timeout=0.5) as player:
+    player = Player(FAULT, command_timeout=0.1, genmove_timeout=0.5)
+    try:
         assert player.command('genmove B') == ['2 3']
         assert player.commands[-1]['seconds'] > player.command_timeout
         assert player.commands[-1]['seconds'] < player.genmove_timeout
+    finally:
+        player.abort()
 
 
 def test_total_response_time_is_checked_after_validation(monkeypatch):
@@ -2601,6 +2613,62 @@ def test_confirmatory_evaluation_verifies_trace_and_estimates_paired_scores(tmp_
     assert incomplete_statistics['reason'] == 'expected_cases_mismatch'
     truncated_report = {**report, 'games': report['games'][:-2]}
     assert not compare_reports(report, truncated_report)['comparable']
+
+
+def test_time_limited_confirmatory_uses_registered_pair_bootstrap_and_margin(tmp_path):
+    """time方式は固定workと分けてprobe trace・seed固定bootstrap・石差区間を検証する。"""
+    population = generate_population(8, 8, 812, 'held_out')
+    population_path = tmp_path / 'time-held-out.json'
+    population_path.write_text(json.dumps(population), encoding='utf-8')
+    time_config = {
+        'format_version': 2,
+        'budget': {'kind': 'time', 'limit_ns': 5_000_000_000},
+        'search': {'algorithm': 'fixture', 'deterministic': False, 'probe_move_variation': True},
+    }
+    report = evaluate(
+        BUDGET_FIXTURE, BUDGET_FIXTURE, games=4, seed=2040,
+        openings_file=population_path, selection_seed=103,
+        config_a=time_config, config_b=time_config,
+        budget_policy='equal-time', evaluation_profile='confirmatory-time',
+        bootstrap_seed=314159, evidence_dir=tmp_path / 'runs',
+    )
+    assert report['status']['budget'] == 'verified'
+    assert report['statistics']['status'] == 'available'
+    assert report['statistics']['analysis_spec']['method'] == 'paired_bootstrap_percentile_v1'
+    assert report['statistics']['bootstrap_seed'] == 314159
+    assert report['statistics']['bootstrap_replicates'] == 20_000
+    assert report['statistics']['bootstrap_unit'] == 'opening_pair'
+    assert report['statistics']['margin_interval']['method'] == 'paired_bootstrap_percentile_v1'
+    observed_pairs, invalid_pairs = pair_scores(report['games'])
+    assert not invalid_pairs
+    assert report['statistics']['point_rate'] == sum(item['score'] for item in observed_pairs.values()) / len(observed_pairs)
+    assert report['statistics']['interval']['lower'] <= report['statistics']['point_rate'] <= report['statistics']['interval']['upper']
+    assert report['statistics']['margin_interval']['lower'] <= report['statistics']['mean_margin'] <= report['statistics']['margin_interval']['upper']
+    assert all(check['status'] == 'verified' and check['outputs_identical'] is False
+               and check['reproducibility_outcome'] == 'varied'
+               and len(check['trace_artifacts']) == 2
+               for check in report['determinism'].values())
+    assert analysis.assess_evaluation(report)['formal_eligibility'] == 'eligible'
+    paired = analysis.paired(report, report)
+    assert paired['status'] == 'available'
+    assert paired['mean_delta'] == 0
+    assert paired['mean_margin_delta'] == 0
+    comparison = compare_reports(report, report)
+    assert comparison['pair_statistics_available']
+    assert comparison['analysis_spec']['method'] == 'paired_bootstrap_percentile_v1'
+    assert report['status']['decision'] == 'undetermined'
+
+
+def test_time_limited_confirmatory_requires_bootstrap_seed(tmp_path):
+    population = generate_population(4, 8, 813, 'held_out')
+    path = tmp_path / 'time-seed.json'
+    path.write_text(json.dumps(population), encoding='utf-8')
+    config = {'format_version': 2, 'budget': {'kind': 'time', 'limit_ns': 5_000_000_000},
+              'search': {'algorithm': 'fixture'}}
+    with pytest.raises(ValueError, match='bootstrap seed'):
+        evaluate(BUDGET_FIXTURE, BUDGET_FIXTURE, games=2, openings_file=path,
+                 selection_seed=11, config_a=config, config_b=config,
+                 budget_policy='equal-time', evaluation_profile='confirmatory-time')
 
 
 def test_deployment_profile_verifies_equal_time_budget_without_formal_interval(tmp_path):

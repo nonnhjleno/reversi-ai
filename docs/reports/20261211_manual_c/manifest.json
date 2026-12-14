@@ -1,0 +1,101 @@
+{
+  "experiment": "20261211-01",
+  "source_commit": "dacfd94fa68dcc0535c3642830aa269e6c1570e1",
+  "original_root": "evaluation_results/manual-c/20261211-01",
+  "files": 16432,
+  "uncompressed_bytes": 1803853947,
+  "archive_bytes": 98755303,
+  "archives": [
+    {
+      "path": "evidence/raw-01.tar.gz",
+      "bytes": 9378656,
+      "sha256": "b038fc6beb2ac5e807d840193f4c1af47bc19b272fbffa428f253d93c057fade",
+      "files": 3270,
+      "uncompressed_bytes": 166348874
+    },
+    {
+      "path": "evidence/raw-02.tar.gz",
+      "bytes": 9132894,
+      "sha256": "070c07ca680d8123893172fcf17bab96ddc601970c326eaef51619d7d252d044",
+      "files": 1344,
+      "uncompressed_bytes": 167436812
+    },
+    {
+      "path": "evidence/raw-03.tar.gz",
+      "bytes": 9103669,
+      "sha256": "4761914830209afc99c645147c56aa0b77b3e45c9d469b8e3a71e2dbf0288961",
+      "files": 1344,
+      "uncompressed_bytes": 167016670
+    },
+    {
+      "path": "evidence/raw-04.tar.gz",
+      "bytes": 9152607,
+      "sha256": "361c3ba0f0abf1859f9bd0a9d232397bde4fd43b4a54887dedc709a247d03b29",
+      "files": 1344,
+      "uncompressed_bytes": 167741316
+    },
+    {
+      "path": "evidence/raw-05.tar.gz",
+      "bytes": 9119781,
+      "sha256": "bd48519398c422b911f063996846d0c9a8bf80ac86504e8ae8db95d9ca43e6f4",
+      "files": 1344,
+      "uncompressed_bytes": 167085195
+    },
+    {
+      "path": "evidence/raw-06.tar.gz",
+      "bytes": 9120224,
+      "sha256": "239e61bf6d81ddf01d0e025852bb2d0428d25e29cc50b84620db8e79dc64d1ff",
+      "files": 1344,
+      "uncompressed_bytes": 167345757
+    },
+    {
+      "path": "evidence/raw-07.tar.gz",
+      "bytes": 9122398,
+      "sha256": "28078bbd6a14293a2810dfa4fc7edcb0e69a2e5da139c743f34663d47197ad1a",
+      "files": 1344,
+      "uncompressed_bytes": 167225802
+    },
+    {
+      "path": "evidence/raw-08.tar.gz",
+      "bytes": 9151045,
+      "sha256": "7a73b6cf8b5d842db7c0c3f00b064493702451e1f8969af1bbe91e0d9835ac01",
+      "files": 1344,
+      "uncompressed_bytes": 167619915
+    },
+    {
+      "path": "evidence/raw-09.tar.gz",
+      "bytes": 9124961,
+      "sha256": "17d7f9a3502ad884b987b9b9cb917153e2ca53a37668dba224ed78cc2613898b",
+      "files": 1344,
+      "uncompressed_bytes": 167462839
+    },
+    {
+      "path": "evidence/raw-10.tar.gz",
+      "bytes": 9113626,
+      "sha256": "5646c1c0942f81723603f1c73f9f492e5d6c6e188162a657e13cdc9e6d175c0c",
+      "files": 1344,
+      "uncompressed_bytes": 167095350
+    },
+    {
+      "path": "evidence/raw-11.tar.gz",
+      "bytes": 7235442,
+      "sha256": "6f0dc7a9908361f008afbdaffb2fb36da7f90a6febc0035d6a309bad769d3c04",
+      "files": 1066,
+      "uncompressed_bytes": 131475417
+    }
+  ],
+  "inventory": {
+    "path": "evidence/files.jsonl.gz",
+    "bytes": 686704,
+    "sha256": "3fb6af3050ede7cfc23cac8348bfc282846ea9136b214d6834fc3c4ae11b01de"
+  },
+  "results": {
+    "candidate-results.csv": "6fafe166c298cf5b00184f252887f1b17775b717fdcda6abf778bd65b1ccd379",
+    "candidate-weights.json": "da6c83cf67e6b4b82dc6a63b8282f1f5c28cc6dfa6ac2215f5a994c4f1cd0e33",
+    "handoff.json": "7a7154b839bcd264b1ab7a13cbb57d0b0bc2ec87f3d22c377ccbdec5bc6d39ff",
+    "history.jsonl": "432e8759f7b6f1a07772aa1b9a85c18669ab3f34964e9f42a7fe2498c48561d0",
+    "registration.json": "a6ff1b3dfadbe09c5c703bef1adb3c1e14987cbade7f813d8d3ffdbd00c14f91",
+    "report.md": "318464d9d9e6d9ed0d795880df9de40a3e335ab86ab37e8886565f6f8139990c",
+    "summary.json": "3fabc8c73036190e454d0db41a6d1d3b246942de2b6fa617a5e31a0a62479235"
+  }
+}
