@@ -30,3 +30,7 @@
 # Keep the registered Candidate-A configuration and acquisition source bytes portable.
 /benchmark_sets/submission_candidate_a/*.json text eol=lf
 /tools/submission_candidate_a*.py text eol=lf
+/tools/submission_candidate_b.py text eol=lf
+/tools/submission_candidate_b_preflight.py text eol=lf
+/tools/submission_candidate_b_reregister.py text eol=lf
+/benchmark_sets/submission_candidate_b/20261214-02.json text eol=lf

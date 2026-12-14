@@ -15,6 +15,7 @@ from typing import cast
 from harness import openings
 from tools import submission_candidate_b_setup as setup
 from tools import submission_candidate_b as campaign_module
+from tools import submission_candidate_b_reregister as replacement
 
 
 def test_phase7_replay_recovers_the_registered_twelve_placement_orbit() -> None:
@@ -71,6 +72,42 @@ def test_subset_recomputes_population_hash_without_changing_purpose() -> None:
     assert result['population_hash'] == openings.digest(openings._population_content(result))
 
 
+def test_replacement_excludes_cases_and_d4_orbits_before_sampling() -> None:
+    """既使用caseと同じ対称軌道を候補集合から除く。"""
+    population = openings.generate_population(4, 12, 81003, purpose='held_out')
+    first, second, third, fourth = population['entries']
+    remaining = replacement._unused(population['entries'], {first['case_id']}, {second['orbit_id']})
+    assert remaining == [third, fourth]
+
+
+def test_replacement_binds_f_exemption_to_the_verified_launcher(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """凍結Fの予算免除は、登録でハッシュを固定した計測入口だけに適用される。"""
+    campaign = campaign_module.Campaign.__new__(campaign_module.Campaign)
+    campaign.output = tmp_path / 'campaign'
+    adapter = tmp_path / 'adapter.py'
+    adapter.write_bytes(b'# adapter\n')
+    monkeypatch.setattr(campaign_module, 'TRACE_ADAPTER', adapter)
+    launchers = tmp_path / 'launchers'
+    launchers.mkdir()
+    targets = {label: launchers / f'{label}.py' for label in ('MT', 'F')}
+    for label, target in targets.items():
+        target.write_bytes(label.encode('ascii'))
+    hashes = {label: campaign_module.sha(target) for label, target in targets.items()}
+    campaign.config = {
+        'instrumentation': {
+            'adapter_sha256': campaign_module.sha(adapter),
+            'entrypoint_sha256': hashes,
+            'budgets': list(campaign_module._config_pair(hashes['F'])),
+        },
+    }
+    assert campaign._launchers() == targets
+    targets['F'].write_bytes(b'changed')
+    with pytest.raises(ValueError, match='candidate_b_trace_launcher_hash_changed:F'):
+        campaign._launchers()
+
+
 def test_registered_candidate_b_population_selects_exactly_fifty_pairs() -> None:
     """登録manifestと抽出結果を照合し、Smoke序盤を本番から分ける。"""
     campaign = campaign_module.Campaign()
@@ -103,6 +140,34 @@ def test_cpu_ratio_blocker_is_diagnostic_and_never_causes_retry() -> None:
         campaign_module._retry_cause({'blockers': ['cpu_unstable']}, _complete_pair_report())
         is None
     )
+
+
+def test_trace_gate_stops_collection_when_frozen_baseline_lifecycle_is_missing() -> None:
+    """Fの対局予算が免除されても、子のtraceなしでは次ペアへ進まない。"""
+    report = _complete_pair_report()
+    report['determinism'] = {role: {'status': 'verified'} for role in ('A', 'B')}
+    for game in report['games']:
+        game['players'] = {
+            role: {'budget_trace': {'artifact': {'exists': True}}} for role in ('A', 'B')
+        }
+
+    campaign_module._require_trace_after_complete_pair(report)
+    report['games'][0]['players']['B']['budget_trace']['artifact']['exists'] = False
+
+    with pytest.raises(RuntimeError, match='candidate_b_game_trace_missing:B'):
+        campaign_module._require_trace_after_complete_pair(report)
+
+
+def test_trace_gate_keeps_probe_failures_separate_from_failed_games() -> None:
+    """成立ペアのprobe欠損だけを検出し、AI故障の対局は既存の判定に渡す。"""
+    report = _complete_pair_report()
+    report['determinism'] = {'A': {'status': 'failed'}}
+
+    with pytest.raises(RuntimeError, match='candidate_b_probe_failed:A'):
+        campaign_module._require_trace_after_complete_pair(report)
+
+    report['games'][0]['error'] = {'kind': 'timeout'}
+    campaign_module._require_trace_after_complete_pair(report)
 
 
 def test_verified_standby_transition_can_retry_only_without_ai_fault() -> None:
@@ -379,6 +444,7 @@ def test_pause_request_is_cleared_on_resume_at_pair_boundary(
     campaign.pause_file = tmp_path / 'pause-request.json'
     campaign.pairs = tmp_path / 'pairs'
     campaign.smoke = True
+    campaign.experiment = '20261214-01'
     campaign.jobs = {'01-mt-f': {'key': '01-mt-f'}}
     campaign.pause()
     acquired: list[str] = []

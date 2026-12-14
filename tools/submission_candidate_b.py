@@ -36,12 +36,41 @@ if TYPE_CHECKING:
     from harness.openings import _OpeningEntry, _Population
 
 ROOT = SETUP_ROOT
+REPLACEMENT_EXPERIMENT = '20261214-02'
+TRACE_ADAPTER = ROOT / 'tools/submission_candidate_b_preflight.py'
 POWER = environment.PowerPolicy(battery_stop_percent=20)
 LIMITS = {'startup': 5, 'routine': 1, 'genmove': 10, 'target': 7, 'mt_internal': 6.5}
 CAMPAIGN = ASSETS / 'submission-b' / EXPERIMENT / 'campaign'
 # 初回SmokeはRSS採取adapter欠落でfailedとして保全したため、修正後を別領域へ保存する。
 SMOKE_CAMPAIGN = ASSETS / 'submission-b' / EXPERIMENT / 'smoke-runner-fix-06'
 RAW_EVIDENCE = ASSETS / 'sb' / 'candidate-b-runs'
+
+
+def _source_hashes() -> dict[str, str]:
+    """登録と取得・再検証が同じソースを照合するための実バイトhash。"""
+    return {
+        'runner': sha(Path(__file__)),
+        'setup': sha(ROOT / 'tools/submission_candidate_b_setup.py'),
+        'evaluate': sha(ROOT / 'harness/evaluate.py'),
+        'analysis': sha(ROOT / 'harness/analysis.py'),
+        'contracts': sha(ROOT / 'harness/contracts.py'),
+        'statistics': sha(ROOT / 'harness/statistics.py'),
+        'environment': sha(ROOT / 'tools/experiment_environment.py'),
+        'development_pairs': sha(ROOT / 'tools/development_pairs.py'),
+        'referee': sha(ROOT / 'harness/referee.py'),
+    }
+
+
+def _role_records(entries: list[_OpeningEntry], seed: int) -> list[Raw]:
+    """登録順でcaseごとの両role seedと先後交換ペアIDを返す。"""
+    records = []
+    for entry in entries:
+        case_id = entry['case_id']
+        seeds = {role: contracts.seed_for(seed, case_id, role) for role in ('A', 'B')}
+        records.append(
+            {'case_id': case_id, 'pair_id': contracts.pair_id_for(case_id, seeds), **seeds}
+        )
+    return records
 
 
 def _selected(config: Raw) -> list[_OpeningEntry]:
@@ -215,6 +244,25 @@ def _report_eligible(report: Raw, environment_record: Raw) -> tuple[bool, str | 
     return eligible, reason
 
 
+def _require_trace_after_complete_pair(report: Raw) -> None:
+    """対局が成立しても必須の計測が欠けた場合は、その原証拠を残して収集を止める。"""
+    games = report['games']
+    if len(games) != 2 or any(
+        game.get('game_status') != 'complete'
+        or game.get('protocol_status') != 'verified'
+        or game.get('error') is not None
+        for game in games
+    ):
+        return
+    for role in ('A', 'B'):
+        if report.get('determinism', {}).get(role, {}).get('status') != 'verified':
+            raise RuntimeError(f'candidate_b_probe_failed:{role}')
+        for game in games:
+            trace = game['players'][role]['budget_trace'].get('artifact')
+            if not isinstance(trace, dict) or trace.get('exists') is not True:
+                raise RuntimeError(f'candidate_b_game_trace_missing:{role}')
+
+
 def _quantiles(values: list[float]) -> Raw:
     """観測値を変更せず、平均・p50・p95・範囲を返す。"""
     if not values:
@@ -352,6 +400,12 @@ class Campaign:
         self.config_path = config_path.resolve()
         self.config = read(self.config_path)
         self.config_sha = sha(self.config_path)
+        self.experiment = str(self.config['experiment'])
+        if self.experiment not in (EXPERIMENT, REPLACEMENT_EXPERIMENT):
+            raise ValueError('candidate_b_experiment_id_mismatch')
+        self.instrumented = self.experiment == REPLACEMENT_EXPERIMENT
+        if self.instrumented and smoke:
+            raise ValueError('candidate_b_replacement_uses_separate_development_preflight')
         self.smoke = smoke
         self.population_path = ASSETS / str(
             self.config['smoke']['population_path']
@@ -359,7 +413,13 @@ class Campaign:
             else self.config['openings']['population_path']
         )
         self.entries = self._entries()
-        self.output = SMOKE_CAMPAIGN if smoke else CAMPAIGN
+        self.output = (
+            ASSETS / 'submission-b' / self.experiment / 'campaign'
+            if self.instrumented
+            else SMOKE_CAMPAIGN
+            if smoke
+            else CAMPAIGN
+        )
         self.pairs = self.output / 'pairs'
         self.registration = self.output / 'registration.json'
         self.pause_file = self.output / 'pause-request.json'
@@ -425,6 +485,40 @@ class Campaign:
                         stream.write(data)
         return {name: self.frozen / name for name in expected}
 
+    def _launchers(self) -> dict[str, Path]:
+        """事前固定した起動ファイルと計測アダプターの実バイトを照合する。"""
+        binding = self.config['instrumentation']
+        if sha(TRACE_ADAPTER) != binding['adapter_sha256']:
+            raise ValueError('candidate_b_trace_adapter_hash_changed')
+        directory = self.output.parent / 'launchers'
+        launchers = {'MT': directory / 'MT.py', 'F': directory / 'F.py'}
+        for label, path in launchers.items():
+            if sha(path) != binding['entrypoint_sha256'][label]:
+                raise ValueError(f'candidate_b_trace_launcher_hash_changed:{label}')
+        if tuple(binding['budgets']) != _config_pair(sha(launchers['F'])):
+            raise ValueError('candidate_b_trace_budget_binding_changed')
+        return launchers
+
+    def _entrance(self, attempt: Path) -> tuple[dict[str, Path], dict[str, list[Path]]]:
+        """旧試行と新規登録の起動経路を読み分け、実行対象と付属ファイルを返す。"""
+        frozen = self._frozen_members()
+        assets = {
+            'MT': [self.runtime / name for name in read(A2_CONFIG)['depth']['runtime_files']],
+            'F': list(frozen.values()),
+        }
+        if self.instrumented:
+            for paths in assets.values():
+                paths.append(TRACE_ADAPTER)
+            return self._launchers(), assets
+        mt_entry = attempt / 'MT.py'
+        _write_mt_entry(
+            mt_entry,
+            role='A',
+            runtime=self.runtime,
+            search_environment=_mt_search_environment(legacy(ASSETS).depth.SETTINGS),
+        )
+        return {'MT': mt_entry, 'F': frozen['reversi.py']}, assets
+
     def inputs(self) -> Raw:
         """登録、runtime、seed、candidate bytes、制限と環境方針を検証用に固定する。"""
         if (
@@ -433,8 +527,6 @@ class Campaign:
             or sys.prefix != sys.base_prefix
         ):
             raise ValueError('direct Windows CPython 3.13.5 is required')
-        if self.config['experiment'] != EXPERIMENT:
-            raise ValueError('candidate_b_experiment_id_mismatch')
         if not self.smoke and len(self.entries) != PAIR_COUNT:
             raise ValueError('candidate_b_requires_50_registered_pairs')
         if self.smoke and len(self.entries) != 1:
@@ -474,8 +566,8 @@ class Campaign:
         else:
             selection_manifest = self.config['openings']['selection_manifest']
             role_seeds = self.config['role_seeds']
-        return {
-            'experiment': EXPERIMENT,
+        record: Raw = {
+            'experiment': self.experiment,
             'smoke': self.smoke,
             'registration_sha256': self.config_sha,
             'candidate_a2_reference_only': self.config['candidate_a2_reference_only'],
@@ -508,18 +600,18 @@ class Campaign:
                 'computer': platform.node(),
                 'platform': platform.platform(),
             },
-            'source_hashes': {
-                'runner': sha(Path(__file__)),
-                'setup': sha(ROOT / 'tools/submission_candidate_b_setup.py'),
-                'evaluate': sha(ROOT / 'harness/evaluate.py'),
-                'analysis': sha(ROOT / 'harness/analysis.py'),
-                'contracts': sha(ROOT / 'harness/contracts.py'),
-                'statistics': sha(ROOT / 'harness/statistics.py'),
-                'environment': sha(ROOT / 'tools/experiment_environment.py'),
-                'development_pairs': sha(ROOT / 'tools/development_pairs.py'),
-                'referee': sha(ROOT / 'harness/referee.py'),
-            },
+            'source_hashes': _source_hashes(),
         }
+        if self.instrumented:
+            self._launchers()
+            if self.config['source_hashes'] != record['source_hashes']:
+                raise ValueError('candidate_b_preregistered_source_hashes_changed')
+            if sha(ASSETS / str(self.config['audit_path'])) != self.config['audit_sha256']:
+                raise ValueError('candidate_b_replacement_audit_hash_changed')
+            if role_seeds != _role_records(self.entries, int(self.config['match_seed'])):
+                raise ValueError('candidate_b_preregistered_role_seeds_changed')
+            record['instrumentation'] = self.config['instrumentation']
+        return record
 
     def plan(self) -> Raw:
         """書込みなしで候補、序盤、budget policyと予定量を表示する。"""
@@ -563,23 +655,14 @@ class Campaign:
     def _attempt_collect(self, attempt: Path, job: Raw) -> Raw:
         """schema5 confirmatory-timeで先後交換2局を独立refereeから取得する。"""
         attempt.mkdir(parents=True, exist_ok=True)
-        frozen = self._frozen_members()
-        mt_entry = attempt / 'MT.py'
+        entrypoints, assets = self._entrance(attempt)
+        mt_entry, f_entry = entrypoints['MT'], entrypoints['F']
         depth = legacy(ASSETS).depth
-        _write_mt_entry(
-            mt_entry,
-            role='A',
-            runtime=self.runtime,
-            search_environment=_mt_search_environment(depth.SETTINGS),
-        )
-        f_entry = frozen['reversi.py']
         population = setup_population(job['entry'], Path(str(job['population_path'])))
         opening_path = attempt / 'opening.json'
         replace_json(opening_path, population)
         config_a, config_b = _config_pair(sha(f_entry))
-        a2 = read(A2_CONFIG)
-        runtime_assets = [self.runtime / name for name in a2['depth']['runtime_files']]
-        f_assets = list(frozen.values())
+        runtime_assets, f_assets = assets['MT'], assets['F']
         input_record = {
             'job': {
                 key: value for key, value in job.items() if key not in ('entry', 'population_path')
@@ -647,6 +730,11 @@ class Campaign:
         record = read(attempt / 'input.json')
         report = cast('_SourceReport', read(attempt / 'report.json'))
         conditions = report['conditions']
+        entrypoints = (
+            self._launchers()
+            if self.instrumented
+            else {'MT': attempt / 'MT.py', 'F': self.frozen / 'reversi.py'}
+        )
         expected_config_hashes = {
             label: sha256(
                 search_budget.canonical_json(
@@ -661,8 +749,8 @@ class Campaign:
             or sha(attempt / 'opening.json') != record['opening_sha256']
             or read(attempt / 'opening.json')
             != setup_population(job['entry'], Path(str(job['population_path'])))
-            or record['executables']['MT'] != sha(attempt / 'MT.py')
-            or record['executables']['F'] != sha(self.frozen / 'reversi.py')
+            or record['executables']['MT'] != sha(entrypoints['MT'])
+            or record['executables']['F'] != sha(entrypoints['F'])
             or report['targets']['A']['sha256'] != record['executables']['MT']
             or report['targets']['B']['sha256'] != record['executables']['F']
             or conditions['evaluation_profile'] != ('smoke' if self.smoke else 'confirmatory-time')
@@ -925,6 +1013,8 @@ class Campaign:
             row = self._completed_attempt(attempt_root, job)
             if row is None:
                 raise ValueError('candidate_b_completed_attempt_missing')
+            if not self.smoke:
+                _require_trace_after_complete_pair(cast(Raw, row['report']))
             if row.get('eligible'):
                 resolution_attempt = {
                     'attempt_index': attempt_index,
@@ -993,7 +1083,7 @@ class Campaign:
                 resolutions[key] = read(path)
         complete = sum(value.get('status') == 'eligible_final' for value in resolutions.values())
         return {
-            'experiment': EXPERIMENT,
+            'experiment': self.experiment,
             'campaign': str(self.output),
             'registered': self.registration.is_file(),
             'planned_pairs': len(self.jobs),
@@ -1143,7 +1233,7 @@ class Campaign:
         qualified = criterion and not safety_faults and len(inspected_games) == 100
         result: Raw = {
             'format_version': 1,
-            'experiment': EXPERIMENT,
+            'experiment': self.experiment,
             'profile': 'confirmatory-time',
             'source_schema': 5,
             'status': 'qualified_for_independent_evaluation' if qualified else 'not_qualified',
