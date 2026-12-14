@@ -1,10 +1,10 @@
 {
   "format_version": 1,
-  "status": "draft_not_authorized_for_games",
+  "status": "preregistered",
   "experiment": "20261214-01",
   "candidate": "Manual MT vs frozen F; new independent confirmatory-time evaluation",
-  "source_commit": "b8a425fa506b1315395c7079a0b0439cf1ba36dc",
-  "setup_script_sha256": "fc5ce1bb3c7d0b49c15af3a454847d99e3459b25223c3f82e49ea1426c1d2a28",
+  "source_commit": "4f241aef57f370bcb8931c222f43811a4852b2a8",
+  "setup_script_sha256": "54a404e5d29d8fbee50a4cb35393d7cbda7500afac961c759f7fe0828ae493f3",
   "candidate_a2_reference_only": "20261213-01",
   "frozen_f": {
     "source_commit": "bf84ab2030293dd87b350c9f149330680bdfba45",
