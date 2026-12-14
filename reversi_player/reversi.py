@@ -416,7 +416,7 @@ def _research_selector(
 
 
 def main() -> None:
-    """通常経路の入出力を維持し、対応設定では実計測を別JSONLへ保存する。"""
+    """既定では採用済みManual MTを使い、明示設定と計測経路は維持する。"""
     model_path = os.environ.get(search_trace.MODEL_ENV)
     depth_argument = os.environ.get(timed_search.SEARCH_DEPTH_ENV)
     if depth_argument is not None and os.environ.get('REVERSI_EVAL_CONFIG'):
@@ -469,9 +469,30 @@ def main() -> None:
         research_evaluator = _research_evaluator(research_path, research_digest)
     if research_metrics is not None and research_evaluator is None:
         raise ValueError('phase11_metrics_requires_research_model')
+    explicit_profile = any(
+        os.environ.get(name) is not None
+        for name in (
+            'REVERSI_EVAL_CONFIG',
+            search_trace.MODEL_ENV,
+            timed_search.SEARCH_DEPTH_ENV,
+            timed_search.RESEARCH_DEPTH_ENV,
+            ai_engine.TT_CAPACITY_ENV,
+            timed_search.MOVE_ORDERING_ENV,
+            timed_search.BOARD_BACKEND_ENV,
+            search_trace.NTUPLE_BACKEND_ENV,
+            search_trace.MANUAL_EVALUATION_ENV,
+            'REVERSI_PHASE11_MODEL',
+            'REVERSI_PHASE11_MODEL_SHA256',
+        )
+    )
+    if not explicit_profile:
+        research_depth = 'time'
+        move_ordering = 'static'
+        board_backend = 'bitboard'
+        manual_evaluation = 'manual-mobility'
     trace = search_trace.load(_CHILD_ENTRY_NS, legal_moves_for, apply_move)
     model = search_trace.load_search_model(model_path) if model_path is not None else None
-    # unknown＋空searchは従来の固定深度・非計測を維持する。
+    # 明示設定のない通常起動はCandidate-Bで採用した時間優先MTに固定する。
     controller = (
         timed_search.TimedSelector(
             legal_moves_for, apply_move,

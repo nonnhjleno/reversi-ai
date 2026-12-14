@@ -5,7 +5,8 @@ import random
 import pytest
 
 from harness import referee
-from reversi_player import bitboard, manual_evaluation, timed_search
+from reversi_player import ai_engine, bitboard, manual_evaluation, timed_search
+from reversi_player import reversi, search_trace
 from tests.test_ai_phase4 import CASES
 from tests.test_ai_phase8 import _oracle
 
@@ -26,6 +27,60 @@ def _late_position():
 
 
 _EVALUATE = manual_evaluation.evaluator('manual-mobility')
+
+
+def test_unconfigured_player_uses_adopted_manual_mt(monkeypatch):
+    """通常起動の既定をCandidate-Bで採用したManual MTと一致させる。"""
+    names = (
+        'REVERSI_EVAL_CONFIG',
+        search_trace.MODEL_ENV,
+        timed_search.SEARCH_DEPTH_ENV,
+        timed_search.RESEARCH_DEPTH_ENV,
+        ai_engine.TT_CAPACITY_ENV,
+        timed_search.MOVE_ORDERING_ENV,
+        timed_search.BOARD_BACKEND_ENV,
+        search_trace.NTUPLE_BACKEND_ENV,
+        search_trace.MANUAL_EVALUATION_ENV,
+        'REVERSI_PHASE11_MODEL',
+        'REVERSI_PHASE11_MODEL_SHA256',
+    )
+    for name in names:
+        monkeypatch.delenv(name, raising=False)
+
+    observed = {}
+    evaluator = object()
+
+    class Controller:
+        def __init__(self, *_args, **kwargs):
+            observed.update(kwargs)
+            observed['policy'] = _args[2]
+            self.select = lambda *_: None
+
+        def begin(self, _received):
+            return None
+
+    monkeypatch.setattr(search_trace, 'load', lambda *_args: None)
+    monkeypatch.setattr(
+        search_trace,
+        'direct_evaluator',
+        lambda *args, **kwargs: observed.update(evaluator_args=(args, kwargs)) or evaluator,
+    )
+    monkeypatch.setattr(timed_search, 'TimedSelector', Controller)
+    monkeypatch.setattr(reversi, 'Board', lambda **_kwargs: object())
+
+    def end_input():
+        raise EOFError
+
+    monkeypatch.setattr('builtins.input', end_input)
+    reversi.main()
+
+    assert observed['policy'].research_depth == 'time'
+    assert observed['limit_ns'] == timed_search.MAX_TIME_BUDGET_NS
+    assert observed['move_ordering'] == 'static'
+    assert observed['board_backend'] == 'bitboard'
+    assert observed['tt_capacity'] == 0
+    assert observed['bitboard_evaluator'] is evaluator
+    assert observed['evaluator_args'][1]['manual'] == 'manual-mobility'
 
 
 def _search(rows, turn, research_depth, iterations, clock=lambda: 0):

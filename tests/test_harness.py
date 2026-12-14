@@ -1703,7 +1703,12 @@ def test_each_artifact_is_read_once_per_inspection(integrity_report, monkeypatch
 @pytest.fixture(scope='module')
 def smoke_reports():
     """同一seedの本体先後ペアを2回取得し、再現性と比較試験で共有する。"""
-    return [evaluate(SCRIPT, SCRIPT, games=2, seed=31) for _ in range(2)]
+    # 対局記録の再現性を測るため、時間制限付き探索ではなく決定的fixtureを使う。
+    config = {'format_version': 2, 'budget': {'kind': 'nodes', 'limit_nodes': 100},
+              'search': {'deterministic': True, 'counting_definition_id': 'fixture-node-v1'}}
+    return [evaluate(BUDGET_FIXTURE, BUDGET_FIXTURE, games=2, seed=31,
+                     config_a=config, config_b=config, budget_policy='equal-work')
+            for _ in range(2)]
 
 
 @pytest.mark.smoke
@@ -2284,7 +2289,10 @@ def test_protocol_typing_legacy_clock_metadata_remains_unverified():
 def test_evaluation_records_faults_and_continues(monkeypatch, mode):
     """故障局を失敗として記録し、勝率の分母に混ぜず後続legと終了回収を確認する。"""
     monkeypatch.setenv('REVERSI_HARNESS_TEST_FAULT', mode)
-    report = evaluate(FAULT, SCRIPT, games=2, seed=31, genmove_timeout=0.1)
+    config = {'format_version': 2, 'budget': {'kind': 'nodes', 'limit_nodes': 100},
+              'search': {'deterministic': True, 'counting_definition_id': 'fixture-node-v1'}}
+    report = evaluate(FAULT, BUDGET_FIXTURE, games=2, seed=31,
+                      config_b=config, genmove_timeout=1.0)
     assert report['summary']['failed'] == 2
     assert report['summary']['completed'] == 0
     assert report['games'][0]['error']['kind'] == mode
@@ -2342,10 +2350,13 @@ def test_failed_games_are_not_used_to_claim_performance_improvement(smoke_report
 def test_genmove_uses_its_longer_deadline(monkeypatch):
     """通常期限を超える応答でも、genmove専用期限内なら成功させる。"""
     monkeypatch.setenv('REVERSI_HARNESS_TEST_FAULT', 'slow_genmove')
-    with Player(FAULT, command_timeout=0.1, genmove_timeout=0.5) as player:
+    player = Player(FAULT, command_timeout=0.1, genmove_timeout=0.5)
+    try:
         assert player.command('genmove B') == ['2 3']
         assert player.commands[-1]['seconds'] > player.command_timeout
         assert player.commands[-1]['seconds'] < player.genmove_timeout
+    finally:
+        player.abort()
 
 
 def test_total_response_time_is_checked_after_validation(monkeypatch):

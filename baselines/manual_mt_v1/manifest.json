@@ -1,0 +1,109 @@
+{
+  "manifest_version": 1,
+  "baseline_id": "manual_mt_v1",
+  "status": "adopted_research_baseline",
+  "frozen_at": "2026-12-15",
+  "source_commit": "21a7060f8c5f8b6b6471bee34fb994a0a170ad27",
+  "source_runtime": "evaluation_results/depth/20261204-01/runtime/reversi_player",
+  "assets": {
+    "ai_engine.py": "7183233c3f79557f0d83db9cadb1b19d340ca63308f9197a2d781f65b171b35f",
+    "bitboard.py": "5aa2fefe8d633146a45f0109f2ef47deeb661932df2250263f5328171c239925",
+    "manual_evaluation.py": "2d39ec7ea91fb03ea8f2a58d3d027ffe61d7d267c86e208b418896202a08494b",
+    "nn_evaluation.py": "a6c1b97262ff31291a4a02aaf964cb7dfd1d7ff4b2b5941081f98c89b4c93caa",
+    "ntuple.py": "3c7b3b65389fe4ec39c2eb559c0747d04b877a5f446b21e31947dfb8ebcf9ab6",
+    "ntuple_bitboard.py": "a3958572d3fd14a75a492e9f5b76e2678181f8811e5891656ae1d73307176c54",
+    "ntuple_io.py": "04fa92abf71959441336026859d7a285889926404c1aa2c46c915127cf66b3d6",
+    "phase6_player.py": "6e707c6bf1c95ee93f157f0835d4a3c7f8578e7c2157325a9e51b7d77a0c1e46",
+    "response_config.json": "092b2c88fdc3c341c3bbb72e88eb8df853135c882a0f8e0f7bd4535ee28526ef",
+    "reversi.py": "904c57ce7f484bbff2625356fa6570ddd6448678cc8a27723b36b039308f5164",
+    "search_trace.py": "6741d3f7d4e4af3c9c5313a911c26c00207ef0e0cb612a07f0ff0e2d2f8296c1",
+    "timed_search.py": "f1bbe248e427c3dcd5b93b84ba8c153a2248efad65aef4d9e05bbbd4c0673bbe",
+    "web.py": "5ee966cee3af192a588cb5c0393abe2d4e840e6c2b31b37458032a45ccdfc6c9"
+  },
+  "configuration": {
+    "evaluation": "manual-mobility",
+    "weights": [
+      100,
+      32,
+      5,
+      -6,
+      25,
+      -35,
+      -12,
+      0
+    ],
+    "algorithm": "Alpha-Beta",
+    "depth": "time-priority iterative deepening",
+    "move_ordering": "static",
+    "transposition_table_capacity": 0,
+    "board_backend": "bitboard",
+    "response_policy": {
+      "internal_limit_seconds": 6.5,
+      "target_seconds": 7,
+      "external_genmove_seconds": 10,
+      "routine_seconds": 1,
+      "startup_seconds": 5
+    },
+    "runtime": {
+      "python": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+      "executable": "C:\\Users\\taaai\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+      "computer": "LAPTOP-9NCN6GKI",
+      "platform": "Windows-11-10.0.26300-SP0"
+    }
+  },
+  "evaluation": {
+    "experiment": "20261214-02",
+    "profile": "confirmatory-time",
+    "candidate": "MT",
+    "opponent": "frozen F",
+    "results": {
+      "wins": 72,
+      "losses": 25,
+      "draws": 3,
+      "point_rate": 0.735,
+      "point_rate_ci95": [
+        0.66,
+        0.81
+      ],
+      "mean_margin_stones": 16.21,
+      "mean_margin_ci95": [
+        12.27,
+        20.21
+      ],
+      "black": {
+        "wins": 36,
+        "losses": 14,
+        "draws": 0
+      },
+      "white": {
+        "wins": 36,
+        "losses": 11,
+        "draws": 3
+      },
+      "games": 100,
+      "pairs": 50,
+      "timeouts_over_7_seconds": {
+        "MT": 0,
+        "F": 0
+      }
+    },
+    "formal_eligibility": "eligible; all required axes verified",
+    "decision": "adopted after all preregistered conditions passed",
+    "registration_sha256": "299dbe2bc964a78ce19376fb25d48b292208a7c64db94842925dcd07c10467b3",
+    "analysis_sha256": "1f9a39825bb1100cb265a6492e1b7814c93b832c87aba3688a4dc8f7600f318f",
+    "reconstructed_verification_sha256": "0e21293ebeb3893f3eb20e967bd499b3d2dcab3da98bf7e490828ba1924481e2",
+    "frozen_F_zip_sha256": "5f7ab8381d5782149bb2a38e94c10043cc8f7336f00f134c46813b8ca4146196",
+    "raw_evidence_root": "evaluation_results/submission-b/20261214-02/campaign"
+  },
+  "reproduction": {
+    "python": "CPython 3.13.5 (Windows AMD64)",
+    "environment": {
+      "REVERSI_MANUAL_EVALUATION": "manual-mobility",
+      "REVERSI_RESEARCH_DEPTH": "time",
+      "REVERSI_MOVE_ORDERING": "static",
+      "REVERSI_BOARD_BACKEND": "bitboard"
+    },
+    "command": "python -B reversi.py",
+    "comparison_scope": "equal external genmove deadline practical playing strength; not equal nodes or equal CPU time"
+  }
+}
