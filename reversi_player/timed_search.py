@@ -121,6 +121,21 @@ class Iteration:
     move: ai_engine.Move | None
 
 
+@dataclass(frozen=True)
+class RootActionIteration:
+    """1反復内のroot着手別検索結果。値のbound種別と経過時刻を保持する。"""
+
+    depth: int
+    move: ai_engine.Move
+    completed: bool
+    elapsed_ns: int
+    action_elapsed_ns: int
+    nodes: int
+    leaves: int
+    value: float | None
+    bound: str | None
+
+
 @dataclass
 class OrderingDiagnostics:
     """最大深度の診断で、着手順の費用と主変化の利用を実測する。"""
@@ -191,6 +206,7 @@ def search_iterative(
     tt_capacity: int = 0,
     tt_stats: ai_engine.TTDiagnostics | None = None,
     iterations: list[Iteration] | None = None,
+    root_action_trace: list[RootActionIteration] | None = None,
     move_ordering: str = 'static',
     ordering_stats: OrderingDiagnostics | None = None,
     board_backend: str = 'array',
@@ -410,6 +426,11 @@ def search_iterative(
         selected = None
         for index, move in enumerate(sequence):
             _check()
+            root_action = root_action_trace is not None and ply == 0 and known is not None
+            if root_action:
+                action_start_ns = previous
+                action_nodes, action_leaves = nodes, leaves
+                action_alpha, action_beta = alpha, beta
             child: _Snapshot
             if isinstance(snapshot, tuple):
                 child = apply_move(snapshot, turn, move)
@@ -418,10 +439,48 @@ def search_iterative(
                 child = snapshot.play(turn, move)
             _check()
             child_hint = hint[1:] if move == preferred else ()
-            value, _ = _visit(
-                child, other, remaining - 1, alpha, beta, ply=ply + 1, hint=child_hint
-            )
-            _check()
+            try:
+                value, _ = _visit(
+                    child, other, remaining - 1, alpha, beta, ply=ply + 1, hint=child_hint
+                )
+                _check()
+            except _SearchInterrupted:
+                if root_action and root_action_trace is not None:
+                    root_action_trace.append(
+                        RootActionIteration(
+                            remaining,
+                            move,
+                            False,
+                            max(0, previous - command_received_ns),
+                            max(0, previous - action_start_ns),
+                            nodes - action_nodes,
+                            leaves - action_leaves,
+                            None,
+                            None,
+                        )
+                    )
+                raise
+            if root_action and root_action_trace is not None:
+                bound = (
+                    'UPPER'
+                    if value <= action_alpha
+                    else 'LOWER'
+                    if value >= action_beta
+                    else 'EXACT'
+                )
+                root_action_trace.append(
+                    RootActionIteration(
+                        remaining,
+                        move,
+                        True,
+                        max(0, previous - command_received_ns),
+                        max(0, previous - action_start_ns),
+                        nodes - action_nodes,
+                        leaves - action_leaves,
+                        value,
+                        bound,
+                    )
+                )
             if (maximizing and value > best) or (not maximizing and value < best):
                 best, selected = value, move
                 if lines is not None:
