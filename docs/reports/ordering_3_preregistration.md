@@ -91,7 +91,8 @@ Benchmark Set の SHA-256:
 
 ## 6. ソース固定
 
-- コード・設定 commit: `3bce6391f2b8a502119de0740d58439204573a95`
+- コード・設定 commit: `5a49b9b85ae904747ed11ea2a34404d13407dd2b`
+- 先行する実装 commit: `3bce6391f2b8a502119de0740d58439204573a95`
 - メタデータ更新 commit: 本 commit（`target_commit` と本書だけを更新し、ソース bytes は変更しない）
 - 実行時は clean worktree を要求し、`HEAD` が対象 commit の子孫であることを確認する。
 - 実行 worktree: `evaluation_results/worktrees/ordering-3-20261216-01`
@@ -107,7 +108,7 @@ Benchmark Set の SHA-256:
 - `baselines/manual_mt_v1/manifest.json`、`baselines/manual_mt_v1/response_config.json`
 
 Manifest の正規化 JSON に対する SHA-256:
-`013ee3fd4a8a76914706a8c63d4b0edd5ee67ae31e15bf37d2636b9f7efd67be`
+`87919dda8c5af72a7ddc47ff56ebe24eea339594afe8e852521866e401362486`
 
 実行時は設定内の `source_manifest` と現在のファイル bytes を照合し、不一致なら起動しない。
 登録ファイル `registration.json` に実際の `HEAD`、設定 hash、Benchmark Set hash、
