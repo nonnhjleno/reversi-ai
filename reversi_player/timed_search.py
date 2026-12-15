@@ -152,9 +152,18 @@ class OrderingDiagnostics:
 
 def validate_move_ordering(value: object, ordered: bool, tt_capacity: int) -> str:
     """従来順と、内部で完了反復の主変化を使う排他的な実験設定を受け付ける。"""
-    if not isinstance(value, str) or value not in ('static', 'pv'):
+    if not isinstance(value, str) or value not in (
+        'static',
+        'pv',
+        'root-pv',
+        'root-pv-line',
+        'root-rank',
+        'killer',
+        'history',
+        'killer-history',
+    ):
         raise ValueError('invalid_move_ordering')
-    if value == 'pv' and (not ordered or tt_capacity):
+    if value != 'static' and (not ordered or tt_capacity):
         raise ValueError('pv_requires_static_order_and_disabled_tt')
     return value
 
@@ -165,7 +174,7 @@ def validate_board_backend(
     """盤面方式を検証し、Bitboardに他の探索実験を混ぜる設定を拒否する。"""
     if not isinstance(value, str) or value not in ('array', 'bitboard'):
         raise ValueError('invalid_board_backend')
-    if value == 'bitboard' and (not ordered or move_ordering != 'static' or tt_capacity):
+    if value == 'bitboard' and (not ordered or move_ordering == 'pv' or tt_capacity):
         raise ValueError('bitboard_requires_static_order_and_disabled_tt')
     return value
 
@@ -284,8 +293,16 @@ def search_iterative(
 
         root_snapshot = BitPosition.from_rows(rows)
     # パスは連続しない。placement深度の2倍で実際の再帰段数を保持できる。
-    lines: list[_PrincipalLine] | None = [()] * (2 * maximum_depth + 1) if mode == 'pv' else None
+    lines: list[_PrincipalLine] | None = (
+        [()] * (2 * maximum_depth + 1)
+        if mode in ('pv', 'root-pv', 'root-pv-line', 'root-rank')
+        else None
+    )
     prior: _PrincipalLine = ()
+    killers: dict[int, list[ai_engine.Move]] = {}
+    history: dict[tuple[str, ai_engine.Move], int] = {}
+    previous_root: dict[ai_engine.Move, tuple[float, str]] = {}
+    current_root: dict[ai_engine.Move, tuple[float, str]] = {}
 
     def _check() -> int:
         """通常int・単調性を検査し、同じ停止時刻だけを全再帰で使う。"""
@@ -407,10 +424,36 @@ def search_iterative(
                 )
             ),
         )
+        if known is None and mode in ('killer', 'history', 'killer-history'):
+            prior_killers = killers.get(ply, [])
+            sequence.sort(
+                key=lambda m: (
+                    prior_killers.index(m)
+                    if mode in ('killer', 'killer-history') and m in prior_killers
+                    else 2,
+                    -history.get((turn, m), 0) if mode in ('history', 'killer-history') else 0,
+                )
+            )
+        if known is not None and mode == 'root-rank' and prior:
+            # 前回の正確な根値だけを順位付けし、境界値同士は既存順を維持する。
+            sequence.sort(
+                key=lambda m: (
+                    0 if m == prior[0] else 1,
+                    0 if previous_root.get(m, (0.0, 'UNKNOWN'))[1] == 'EXACT' else 1,
+                    -previous_root[m][0]
+                    if m in previous_root and previous_root[m][1] == 'EXACT'
+                    else 0.0,
+                )
+            )
         # 根は行・列順を維持する。旧主変化と一致する内部の合法手だけを優先する。
         preferred = hint[0] if hint else None
         position = -1
-        if known is None and preferred is not None and preferred in sequence:
+        promote = (
+            known is None
+            and mode in ('pv', 'root-pv-line')
+            or (known is not None and mode in ('root-pv', 'root-pv-line'))
+        )
+        if promote and preferred is not None and preferred in sequence:
             position = sequence.index(preferred)
             if position:
                 sequence.insert(0, sequence.pop(position))
@@ -438,12 +481,30 @@ def search_iterative(
             else:
                 child = snapshot.play(turn, move)
             _check()
-            child_hint = hint[1:] if move == preferred else ()
+            child_hint = hint[1:] if move == preferred and mode != 'root-pv' else ()
             try:
                 value, _ = _visit(
                     child, other, remaining - 1, alpha, beta, ply=ply + 1, hint=child_hint
                 )
                 _check()
+                # 根で行・列順が先の候補はfail-low同値を全窓で確定する。
+                if (
+                    known is not None
+                    and mode in ('root-pv', 'root-pv-line', 'root-rank')
+                    and selected is not None
+                    and (move[1], move[0]) < (selected[1], selected[0])
+                    and value == best
+                ):
+                    value, _ = _visit(
+                        child,
+                        other,
+                        remaining - 1,
+                        float('-inf'),
+                        float('inf'),
+                        ply=ply + 1,
+                        hint=child_hint,
+                    )
+                    _check()
             except _SearchInterrupted:
                 if root_action and root_action_trace is not None:
                     root_action_trace.append(
@@ -481,7 +542,22 @@ def search_iterative(
                         bound,
                     )
                 )
-            if (maximizing and value > best) or (not maximizing and value < best):
+            if known is not None and mode == 'root-rank':
+                current_root[move] = (
+                    value,
+                    'UPPER' if value <= alpha else 'LOWER' if value >= beta else 'EXACT',
+                )
+            if (
+                (maximizing and value > best)
+                or (not maximizing and value < best)
+                or (
+                    known is not None
+                    and mode in ('root-pv', 'root-pv-line', 'root-rank')
+                    and value == best
+                    and selected is not None
+                    and (move[1], move[0]) < (selected[1], selected[0])
+                )
+            ):
                 best, selected = value, move
                 if lines is not None:
                     lines[ply] = (move,) + lines[ply + 1]
@@ -491,6 +567,17 @@ def search_iterative(
                 beta = min(beta, best)
             if alpha >= beta and index + 1 < len(sequence):
                 cutoffs += 1
+                if known is None and mode in ('killer', 'killer-history'):
+                    current = killers.setdefault(ply, [])
+                    if move in current:
+                        current.remove(move)
+                    current.insert(0, move)
+                    del current[2:]
+                if known is None and mode in ('history', 'killer-history'):
+                    key_history = (turn, move)
+                    history[key_history] = min(
+                        1_000_000, history.get(key_history, 0) + remaining * remaining
+                    )
                 if ordering_stats is not None:
                     ordering_stats.first_cutoffs += index == 0
                 break
@@ -506,6 +593,7 @@ def search_iterative(
     if root_moves:
         for depth in range(1, maximum_depth + 1):
             used_heuristic = False
+            current_root = {}
             before_nodes, before_leaves = nodes, leaves
             try:
                 if _check() >= start_deadline:
@@ -529,6 +617,8 @@ def search_iterative(
                     reason = 'terminal_depth_completed'
                 if lines is not None:
                     prior = lines[0]
+                    if mode == 'root-rank':
+                        previous_root = current_root.copy()
                     if ordering_stats is not None:
                         ordering_stats.completed_lines.append(prior)
             if iterations is not None and started == depth:

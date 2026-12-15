@@ -1,0 +1,22 @@
+{
+  "experiment": "ordering-1-20261215-01",
+  "source_base_commit": "d02d603c0923fb0fb9e87edfe4f088c29765cfeb",
+  "reference_registration": "benchmark_sets/search_quality/20261215-01/preregistration.json",
+  "population": "benchmark_sets/search_quality/20261215-01/development.json",
+  "candidate_modes": ["static", "root-pv", "root-pv-line", "root-rank", "killer", "history"],
+  "conditional_modes": ["killer-history"],
+  "screen_max_depth": 6,
+  "screen_seconds_per_search": 9.4,
+  "screen_order": "rotate candidate order by position index; serial",
+  "selection": "for candidates with no mismatches, median paired elapsed ratio <= 1 and median paired cumulative node ratio <= 1; ascending elapsed ratio, maximum 3; ties in candidate_modes order",
+  "conditional_combination": "killer-history is evaluated only if both killer and history individually satisfy selection thresholds",
+  "time_limit_seconds": 6.5,
+  "time_repeats": 1,
+  "time_order": "rotate candidates by position index; serial",
+  "power_stop_percent": 20,
+  "cpu_probe": "diagnostic, ratio above 1.20 alone does not exclude or stop",
+  "opening_policy": "only development positions; independent held-out data are never read",
+  "allow_long_matches": false,
+  "data_source_policy": "existing reference values only; D8 incomplete remains unknown",
+  "notes": "candidate measurements may be incomplete on timeout and are retained without imputation"
+}
