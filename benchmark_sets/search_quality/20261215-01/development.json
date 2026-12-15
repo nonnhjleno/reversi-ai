@@ -1,0 +1,3837 @@
+{
+  "format_version": 1,
+  "experiment": "search-quality-20261215-01",
+  "split": "development",
+  "positions": [
+    {
+      "id": "SQ-001",
+      "split": "development",
+      "stratum": "early_mid",
+      "placed": 16,
+      "empties": 44,
+      "board": [
+        "EEEEEEEE",
+        "EEBEEEEE",
+        "BEBEWWWE",
+        "BBWWWEEE",
+        "BEBWWBEE",
+        "EEBBWEEE",
+        "EEEEBEEE",
+        "EEEEEEEE"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          4,
+          1
+        ],
+        [
+          5,
+          1
+        ],
+        [
+          6,
+          1
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          5,
+          3
+        ],
+        [
+          5,
+          5
+        ],
+        [
+          3,
+          6
+        ]
+      ],
+      "d4_key": "00000802046c1038:0020203c18100000",
+      "generation_seed": 14000396502745698357
+    },
+    {
+      "id": "SQ-002",
+      "split": "development",
+      "stratum": "early_mid",
+      "placed": 16,
+      "empties": 44,
+      "board": [
+        "EEEEEEEE",
+        "EEEEEEEE",
+        "EEEBWEEE",
+        "EEBWWWEE",
+        "BBBBBBBE",
+        "EWBBBBEE",
+        "EWEEBEEE",
+        "EEEEEEEE"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          3,
+          1
+        ],
+        [
+          4,
+          1
+        ],
+        [
+          5,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          5,
+          2
+        ],
+        [
+          6,
+          2
+        ],
+        [
+          6,
+          3
+        ],
+        [
+          0,
+          5
+        ],
+        [
+          0,
+          6
+        ],
+        [
+          2,
+          6
+        ],
+        [
+          0,
+          7
+        ],
+        [
+          1,
+          7
+        ]
+      ],
+      "d4_key": "000008047f3c1000:0000103800020200",
+      "generation_seed": 8644578855616257136
+    },
+    {
+      "id": "SQ-003",
+      "split": "development",
+      "stratum": "early_mid",
+      "placed": 16,
+      "empties": 44,
+      "board": [
+        "EEEBEEEE",
+        "EBEBEEEE",
+        "EWBBEWEE",
+        "EEWBWEEE",
+        "EBWBWWEE",
+        "BBEBEWEE",
+        "EEEEEWEE",
+        "EEEEEEEE"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          0,
+          1
+        ],
+        [
+          6,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          5,
+          3
+        ],
+        [
+          6,
+          4
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          6,
+          5
+        ],
+        [
+          6,
+          6
+        ]
+      ],
+      "d4_key": "000000003f043220:0000741800180400",
+      "generation_seed": 15445827732606810450
+    },
+    {
+      "id": "SQ-004",
+      "split": "development",
+      "stratum": "early_mid",
+      "placed": 16,
+      "empties": 44,
+      "board": [
+        "WEBEEEEE",
+        "EWBEEEEE",
+        "EEWEEEEE",
+        "EBBWBBBE",
+        "BBBBWBEE",
+        "EEWEEWEE",
+        "EEWEEEEE",
+        "EEEEEEEE"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          0,
+          1
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          3,
+          5
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          1,
+          6
+        ],
+        [
+          3,
+          6
+        ],
+        [
+          5,
+          6
+        ],
+        [
+          2,
+          7
+        ]
+      ],
+      "d4_key": "0000002f76000404:0004241008040201",
+      "generation_seed": 2440971527687200009
+    },
+    {
+      "id": "SQ-005",
+      "split": "development",
+      "stratum": "early_mid",
+      "placed": 16,
+      "empties": 44,
+      "board": [
+        "EEEEEEEE",
+        "EEEEEEEE",
+        "EBWEEEEE",
+        "EWBWBBEE",
+        "EEWBBEBE",
+        "EEEWWWWW",
+        "EEEWEEWE",
+        "EEEWEWEE"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          1,
+          4
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          2,
+          6
+        ],
+        [
+          4,
+          6
+        ],
+        [
+          5,
+          6
+        ],
+        [
+          6,
+          7
+        ],
+        [
+          7,
+          7
+        ]
+      ],
+      "d4_key": "0000001a2c400000:14121f2050200000",
+      "generation_seed": 7127677365529619952
+    },
+    {
+      "id": "SQ-006",
+      "split": "development",
+      "stratum": "early_mid",
+      "placed": 16,
+      "empties": 44,
+      "board": [
+        "EEWEEEEE",
+        "EBBBBWEE",
+        "EEBBWEWE",
+        "EEEBBWWE",
+        "EEEWWWWE",
+        "EEEWEBEE",
+        "EEEEEEEE",
+        "EEEEEEEE"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          6,
+          0
+        ],
+        [
+          6,
+          1
+        ],
+        [
+          5,
+          2
+        ],
+        [
+          7,
+          3
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          6,
+          5
+        ],
+        [
+          7,
+          5
+        ],
+        [
+          3,
+          6
+        ]
+      ],
+      "d4_key": "0000040018307800:0000101e060a0420",
+      "generation_seed": 11191131275134415015
+    },
+    {
+      "id": "SQ-007",
+      "split": "development",
+      "stratum": "early_mid",
+      "placed": 16,
+      "empties": 44,
+      "board": [
+        "EEEBEEEE",
+        "EBEBWBEE",
+        "EEBWWEBE",
+        "EEEBWWWE",
+        "EBBBBWEE",
+        "EEEBEEWE",
+        "EEEEEEEE",
+        "EEEEEEEE"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          4,
+          0
+        ],
+        [
+          5,
+          2
+        ],
+        [
+          7,
+          3
+        ],
+        [
+          6,
+          4
+        ]
+      ],
+      "d4_key": "0000081e08442a08:0000402070181000",
+      "generation_seed": 13390369883783600787
+    },
+    {
+      "id": "SQ-008",
+      "split": "development",
+      "stratum": "early_mid",
+      "placed": 16,
+      "empties": 44,
+      "board": [
+        "EEEEEEEE",
+        "EEEEEEEE",
+        "EEWEBBBE",
+        "EEBWBBWE",
+        "EEEBBWWW",
+        "EEEEEWEW",
+        "EEEEEWWE",
+        "EEEEEWEB"
+      ],
+      "to_move": "W",
+      "legal_moves": [
+        [
+          3,
+          1
+        ],
+        [
+          4,
+          1
+        ],
+        [
+          5,
+          1
+        ],
+        [
+          6,
+          1
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          2,
+          4
+        ],
+        [
+          3,
+          5
+        ]
+      ],
+      "d4_key": "0000040800f05830:000008101c0c0480",
+      "generation_seed": 14382990949118754025
+    },
+    {
+      "id": "SQ-009",
+      "split": "development",
+      "stratum": "early_mid",
+      "placed": 16,
+      "empties": 44,
+      "board": [
+        "EEEWBEEE",
+        "EEBWEEEE",
+        "EEBWWWWE",
+        "EEBWWWEE",
+        "EBBBBBEE",
+        "EEEBEEEE",
+        "EEEBEEEE",
+        "EEEEEEEE"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          2,
+          0
+        ],
+        [
+          4,
+          1
+        ],
+        [
+          5,
+          1
+        ],
+        [
+          6,
+          1
+        ],
+        [
+          7,
+          1
+        ],
+        [
+          7,
+          2
+        ],
+        [
+          6,
+          3
+        ]
+      ],
+      "d4_key": "000008880e780800:00203030f0000000",
+      "generation_seed": 15448982998060174213
+    },
+    {
+      "id": "SQ-010",
+      "split": "development",
+      "stratum": "early_mid",
+      "placed": 16,
+      "empties": 44,
+      "board": [
+        "EEEEEEEE",
+        "EEEEEEEW",
+        "EEEEBBWE",
+        "EEEWBWWE",
+        "EEEBBWEE",
+        "EEBBBWEE",
+        "EEBBEWEE",
+        "EEEEBWEE"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          7,
+          2
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          7,
+          3
+        ],
+        [
+          2,
+          4
+        ],
+        [
+          6,
+          4
+        ],
+        [
+          7,
+          4
+        ],
+        [
+          6,
+          5
+        ],
+        [
+          6,
+          6
+        ],
+        [
+          6,
+          7
+        ]
+      ],
+      "d4_key": "000004bc70600000:020cf80008000000",
+      "generation_seed": 4086972002958638107
+    },
+    {
+      "id": "SQ-011",
+      "split": "development",
+      "stratum": "early_mid",
+      "placed": 16,
+      "empties": 44,
+      "board": [
+        "BEEEEEEE",
+        "EBBEWWBE",
+        "EEBEEWEE",
+        "EEBBBWWW",
+        "EEEBWWEW",
+        "EEEEWEEW",
+        "EEEEEEEE",
+        "EEEEEEEE"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          3,
+          1
+        ],
+        [
+          6,
+          4
+        ],
+        [
+          5,
+          5
+        ],
+        [
+          6,
+          5
+        ],
+        [
+          4,
+          6
+        ],
+        [
+          5,
+          6
+        ]
+      ],
+      "d4_key": "000000081c044601:000090b0e0203000",
+      "generation_seed": 15832458548781166185
+    },
+    {
+      "id": "SQ-012",
+      "split": "development",
+      "stratum": "early_mid",
+      "placed": 16,
+      "empties": 44,
+      "board": [
+        "EEEEEEEE",
+        "EEEBEEEE",
+        "EWEEBEEE",
+        "EBBBBBEE",
+        "EEBWWBEE",
+        "EEWWWBEE",
+        "EEEWWEEE",
+        "EEEEWBEE"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          1,
+          6
+        ],
+        [
+          2,
+          6
+        ],
+        [
+          5,
+          6
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          3,
+          7
+        ]
+      ],
+      "d4_key": "00001d3050181000:0000000f0e042000",
+      "generation_seed": 2698232660887755420
+    },
+    {
+      "id": "SQ-017",
+      "split": "development",
+      "stratum": "early_mid",
+      "placed": 24,
+      "empties": 36,
+      "board": [
+        "EEBEEEEE",
+        "BEEBEBEE",
+        "EBEWBEEE",
+        "EWBWWEWE",
+        "EBBWWWEE",
+        "BBBBWWEE",
+        "EEWWEWWE",
+        "EWEEEEEE"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          4,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          5,
+          2
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          5,
+          3
+        ],
+        [
+          6,
+          4
+        ],
+        [
+          6,
+          5
+        ],
+        [
+          4,
+          6
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          3,
+          7
+        ],
+        [
+          4,
+          7
+        ],
+        [
+          6,
+          7
+        ]
+      ],
+      "d4_key": "0000020422393422:004870385c408800",
+      "generation_seed": 1203688941053246687
+    },
+    {
+      "id": "SQ-018",
+      "split": "development",
+      "stratum": "early_mid",
+      "placed": 24,
+      "empties": 36,
+      "board": [
+        "EEEEEEBW",
+        "EEEEEEWW",
+        "EEWEWWWB",
+        "BBBBBWBB",
+        "EEEBWEEB",
+        "EBBBBEEE",
+        "EBEBEEEE",
+        "EBBEEEEE"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          5,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          4,
+          1
+        ],
+        [
+          5,
+          1
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          5,
+          4
+        ],
+        [
+          5,
+          5
+        ]
+      ],
+      "d4_key": "020001fb11785060:01032e0408000000",
+      "generation_seed": 3957798564771516168
+    },
+    {
+      "id": "SQ-019",
+      "split": "development",
+      "stratum": "early_mid",
+      "placed": 24,
+      "empties": 36,
+      "board": [
+        "EEEBWEEE",
+        "EBBWEEWE",
+        "EEWWEEWE",
+        "BBBBWWWE",
+        "WWWWWWEE",
+        "EBEBEBEE",
+        "EEBBEEEE",
+        "EEEBEEEE"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          5,
+          0
+        ],
+        [
+          4,
+          1
+        ],
+        [
+          7,
+          1
+        ],
+        [
+          5,
+          2
+        ],
+        [
+          7,
+          3
+        ],
+        [
+          0,
+          5
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          6,
+          5
+        ]
+      ],
+      "d4_key": "0000040097525410:0070189868280808",
+      "generation_seed": 13745138664566935639
+    },
+    {
+      "id": "SQ-020",
+      "split": "development",
+      "stratum": "early_mid",
+      "placed": 24,
+      "empties": 36,
+      "board": [
+        "EEEEEEEE",
+        "EEEEEEEE",
+        "BBBBBBEW",
+        "EEWWBEWE",
+        "EBBBWWWB",
+        "EEEEWWBE",
+        "EEEWWWWB",
+        "EEWEBEEE"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          6,
+          2
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          3,
+          5
+        ],
+        [
+          2,
+          6
+        ],
+        [
+          6,
+          7
+        ],
+        [
+          7,
+          7
+        ]
+      ],
+      "d4_key": "00003f108e408010:0000804c70307804",
+      "generation_seed": 3515563016156134914
+    },
+    {
+      "id": "SQ-021",
+      "split": "development",
+      "stratum": "early_mid",
+      "placed": 24,
+      "empties": 36,
+      "board": [
+        "EEEEWEBB",
+        "EEEEWWEB",
+        "EEWWWEWB",
+        "EEWWBWWB",
+        "EEWBWBEB",
+        "EEEWWWBE",
+        "EEEEEEBE",
+        "EEEEEEBE"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          5,
+          2
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          1,
+          4
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          2,
+          6
+        ],
+        [
+          3,
+          6
+        ],
+        [
+          4,
+          6
+        ],
+        [
+          5,
+          6
+        ]
+      ],
+      "d4_key": "00000008100887f8:00003834ec543000",
+      "generation_seed": 13368781823737831156
+    },
+    {
+      "id": "SQ-022",
+      "split": "development",
+      "stratum": "early_mid",
+      "placed": 24,
+      "empties": 36,
+      "board": [
+        "EEEWEEEE",
+        "EEWWEBEE",
+        "EWWWBBWE",
+        "EEBBBBEE",
+        "WBBBBBEE",
+        "BEEWBEEE",
+        "EEWWEBEE",
+        "EWEEEEBE"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          4,
+          1
+        ],
+        [
+          7,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          7,
+          2
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          7,
+          3
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          4,
+          6
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          3,
+          7
+        ]
+      ],
+      "d4_key": "00017a3c18180804:00200000e6622108",
+      "generation_seed": 10170711210674003330
+    },
+    {
+      "id": "SQ-023",
+      "split": "development",
+      "stratum": "early_mid",
+      "placed": 24,
+      "empties": 36,
+      "board": [
+        "WEEWWWEE",
+        "BWBBBWEE",
+        "EBWBWEEE",
+        "EEEWBEEE",
+        "EEBBWBEE",
+        "EEBBBWBB",
+        "EEBEEEWE",
+        "EEEEEEEE"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          1,
+          0
+        ],
+        [
+          6,
+          0
+        ],
+        [
+          6,
+          1
+        ],
+        [
+          5,
+          2
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          5,
+          3
+        ],
+        [
+          5,
+          6
+        ],
+        [
+          5,
+          7
+        ],
+        [
+          6,
+          7
+        ]
+      ],
+      "d4_key": "0004dc2c100a1d00:0040201008142239",
+      "generation_seed": 12184416151969481115
+    },
+    {
+      "id": "SQ-024",
+      "split": "development",
+      "stratum": "early_mid",
+      "placed": 24,
+      "empties": 36,
+      "board": [
+        "WEWEBEEE",
+        "BBBBWEEE",
+        "EWBWWBEE",
+        "EBWWWEEE",
+        "BWWWWEEE",
+        "EEEWWBEE",
+        "EEWWWEEE",
+        "EEEEEEEE"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          3,
+          0
+        ],
+        [
+          5,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          5,
+          3
+        ],
+        [
+          5,
+          4
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          5,
+          6
+        ],
+        [
+          3,
+          7
+        ],
+        [
+          4,
+          7
+        ],
+        [
+          5,
+          7
+        ]
+      ],
+      "d4_key": "000004804024f008:00381878385808a0",
+      "generation_seed": 10762277986295161127
+    },
+    {
+      "id": "SQ-025",
+      "split": "development",
+      "stratum": "early_mid",
+      "placed": 24,
+      "empties": 36,
+      "board": [
+        "EEWBEEEE",
+        "EWWWWWEE",
+        "EEEBWWEE",
+        "EBBWBEEE",
+        "BBBBBBEE",
+        "EWBWBBEE",
+        "EBEWEEEE",
+        "EEEWEEEE"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          1,
+          0
+        ],
+        [
+          4,
+          0
+        ],
+        [
+          5,
+          0
+        ],
+        [
+          6,
+          0
+        ],
+        [
+          6,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          6,
+          2
+        ],
+        [
+          6,
+          3
+        ],
+        [
+          0,
+          5
+        ],
+        [
+          0,
+          6
+        ],
+        [
+          2,
+          6
+        ],
+        [
+          4,
+          6
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          4,
+          7
+        ]
+      ],
+      "d4_key": "00000c1ca81c1a08:0000606057c04400",
+      "generation_seed": 1073986444764836694
+    },
+    {
+      "id": "SQ-026",
+      "split": "development",
+      "stratum": "early_mid",
+      "placed": 24,
+      "empties": 36,
+      "board": [
+        "EEEEEEEE",
+        "EEWEBEEB",
+        "EWWEBEEB",
+        "BBWBBBWB",
+        "EWBBBBWE",
+        "WEEEWWWE",
+        "EEEWWWEE",
+        "EEEEEEEE"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          0,
+          4
+        ],
+        [
+          7,
+          4
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          7,
+          5
+        ],
+        [
+          6,
+          6
+        ],
+        [
+          7,
+          6
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          3,
+          7
+        ],
+        [
+          4,
+          7
+        ],
+        [
+          5,
+          7
+        ],
+        [
+          6,
+          7
+        ]
+      ],
+      "d4_key": "0000003cbb909000:0038714244060400",
+      "generation_seed": 11806212111302626486
+    },
+    {
+      "id": "SQ-027",
+      "split": "development",
+      "stratum": "early_mid",
+      "placed": 24,
+      "empties": 36,
+      "board": [
+        "EEBWWWEE",
+        "EEEBEWEB",
+        "EBBWBBWE",
+        "EEWWBBEW",
+        "EEWBBWBE",
+        "EEBBEEWE",
+        "EBEBEEEE",
+        "EEEEEEEE"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          6,
+          0
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          7,
+          2
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          1,
+          4
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          5,
+          5
+        ],
+        [
+          6,
+          6
+        ],
+        [
+          7,
+          6
+        ]
+      ],
+      "d4_key": "000a0c5830368804:000040248c482038",
+      "generation_seed": 2433234163674034072
+    },
+    {
+      "id": "SQ-028",
+      "split": "development",
+      "stratum": "early_mid",
+      "placed": 24,
+      "empties": 36,
+      "board": [
+        "EEEEEEEW",
+        "EBEWEWWB",
+        "EEBWEWBE",
+        "EEBBWBBE",
+        "EBBWBEEE",
+        "EEWWWWWW",
+        "EEWEBEEE",
+        "EEEEBEEE"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          3,
+          0
+        ],
+        [
+          4,
+          0
+        ],
+        [
+          5,
+          0
+        ],
+        [
+          6,
+          0
+        ],
+        [
+          4,
+          1
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          6,
+          4
+        ],
+        [
+          3,
+          6
+        ],
+        [
+          5,
+          6
+        ],
+        [
+          6,
+          6
+        ],
+        [
+          1,
+          7
+        ],
+        [
+          2,
+          7
+        ]
+      ],
+      "d4_key": "00121c08d0080c02:0000603628262221",
+      "generation_seed": 17589501494658903759
+    },
+    {
+      "id": "SQ-033",
+      "split": "development",
+      "stratum": "early_mid",
+      "placed": 32,
+      "empties": 28,
+      "board": [
+        "BBBEWEEE",
+        "EBBWEEWE",
+        "EBWBEWEE",
+        "EBWWWWWW",
+        "WBBWWWWE",
+        "EBWEBWEE",
+        "BEWEWWBE",
+        "EEEEEEEB"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          3,
+          0
+        ],
+        [
+          4,
+          1
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          7,
+          2
+        ],
+        [
+          7,
+          4
+        ],
+        [
+          3,
+          5
+        ],
+        [
+          6,
+          5
+        ],
+        [
+          3,
+          6
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          3,
+          7
+        ],
+        [
+          4,
+          7
+        ],
+        [
+          6,
+          7
+        ]
+      ],
+      "d4_key": "0102000420c8fc82:10583e9a58360008",
+      "generation_seed": 10485831026125982302
+    },
+    {
+      "id": "SQ-034",
+      "split": "development",
+      "stratum": "early_mid",
+      "placed": 32,
+      "empties": 28,
+      "board": [
+        "EEWBBBBB",
+        "WWWWBBBB",
+        "EEWBWBEE",
+        "EWWBWWBW",
+        "EWWBBBBB",
+        "EEEBEWBE",
+        "EEEBEEEE",
+        "EEEEEEEE"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          6,
+          2
+        ],
+        [
+          7,
+          2
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          0,
+          4
+        ],
+        [
+          0,
+          5
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          4,
+          6
+        ],
+        [
+          5,
+          6
+        ],
+        [
+          6,
+          6
+        ]
+      ],
+      "d4_key": "0000007d13173b13:021a1f020c280008",
+      "generation_seed": 2386569324267363758
+    },
+    {
+      "id": "SQ-035",
+      "split": "development",
+      "stratum": "early_mid",
+      "placed": 32,
+      "empties": 28,
+      "board": [
+        "EEEEEWEE",
+        "EEEEWEBE",
+        "EEEWBBEB",
+        "EEWBBWBE",
+        "EWBBWBEW",
+        "EWWWWBBB",
+        "BBWWWWEE",
+        "BBBEWEWE"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          3,
+          0
+        ],
+        [
+          4,
+          0
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          6,
+          2
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          7,
+          3
+        ],
+        [
+          0,
+          4
+        ],
+        [
+          6,
+          4
+        ],
+        [
+          0,
+          5
+        ],
+        [
+          6,
+          6
+        ],
+        [
+          3,
+          7
+        ],
+        [
+          5,
+          7
+        ]
+      ],
+      "d4_key": "00020d1a3407c0e0:0408102449783c0a",
+      "generation_seed": 5446282744891173356
+    },
+    {
+      "id": "SQ-036",
+      "split": "development",
+      "stratum": "early_mid",
+      "placed": 32,
+      "empties": 28,
+      "board": [
+        "WWWEEEEE",
+        "WWEBEEEW",
+        "BWBBEEWW",
+        "EBWWBWBE",
+        "WBWBWWBE",
+        "EWWWWWEB",
+        "EBWEEBEE",
+        "EEEEEEBE"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          6,
+          1
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          5,
+          2
+        ],
+        [
+          6,
+          5
+        ],
+        [
+          3,
+          6
+        ],
+        [
+          4,
+          6
+        ],
+        [
+          6,
+          6
+        ],
+        [
+          2,
+          7
+        ]
+      ],
+      "d4_key": "00080d524a802240:0783c22c353e0400",
+      "generation_seed": 4729978538107880475
+    },
+    {
+      "id": "SQ-037",
+      "split": "development",
+      "stratum": "early_mid",
+      "placed": 32,
+      "empties": 28,
+      "board": [
+        "EEEEEEBW",
+        "BWEEBEBE",
+        "EBWBEWBE",
+        "WWWWWWWE",
+        "EBWWWWWE",
+        "EEBWBWBE",
+        "EEBBWBEE",
+        "EEBBBEEE"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          5,
+          1
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          7,
+          2
+        ],
+        [
+          7,
+          3
+        ],
+        [
+          7,
+          4
+        ]
+      ],
+      "d4_key": "002740a2c4e01402:01183c58381c0a08",
+      "generation_seed": 11577775523676478372
+    },
+    {
+      "id": "SQ-038",
+      "split": "development",
+      "stratum": "early_mid",
+      "placed": 32,
+      "empties": 28,
+      "board": [
+        "EBEWWWEE",
+        "EEBWWWEE",
+        "EWWWWWEE",
+        "WWWWWBBB",
+        "EEWWBBBW",
+        "EWWEBWBE",
+        "EWEBEEEB",
+        "WEEEEEEE"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          2,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          6,
+          1
+        ],
+        [
+          1,
+          4
+        ],
+        [
+          7,
+          5
+        ],
+        [
+          2,
+          6
+        ],
+        [
+          4,
+          6
+        ],
+        [
+          5,
+          6
+        ],
+        [
+          6,
+          6
+        ]
+      ],
+      "d4_key": "0001024030183848:886c3c1f0f270010",
+      "generation_seed": 4936878736971799978
+    },
+    {
+      "id": "SQ-039",
+      "split": "development",
+      "stratum": "early_mid",
+      "placed": 32,
+      "empties": 28,
+      "board": [
+        "EEWWWWWE",
+        "EBEWBEEE",
+        "WWWWWEWE",
+        "BWWBBBBB",
+        "EBWWWBWE",
+        "BWEWEWEE",
+        "EEEWWBEE",
+        "EEEWEEEE"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          0,
+          1
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          5,
+          1
+        ],
+        [
+          6,
+          1
+        ],
+        [
+          7,
+          1
+        ],
+        [
+          7,
+          4
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          6,
+          5
+        ],
+        [
+          7,
+          5
+        ],
+        [
+          0,
+          6
+        ],
+        [
+          1,
+          6
+        ],
+        [
+          2,
+          6
+        ],
+        [
+          6,
+          6
+        ]
+      ],
+      "d4_key": "000480449f004800:1018543a60fa103e",
+      "generation_seed": 1666240987759654996
+    },
+    {
+      "id": "SQ-040",
+      "split": "development",
+      "stratum": "early_mid",
+      "placed": 32,
+      "empties": 28,
+      "board": [
+        "EEEBEEEE",
+        "EEEBEEEE",
+        "EBEBBWWW",
+        "EEBBBBEW",
+        "EBBWBBWW",
+        "EEWBWBWB",
+        "EWEEWWWW",
+        "EEWWWWWE"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          5,
+          1
+        ],
+        [
+          6,
+          1
+        ],
+        [
+          7,
+          1
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          2,
+          6
+        ],
+        [
+          3,
+          6
+        ],
+        [
+          0,
+          7
+        ],
+        [
+          7,
+          7
+        ]
+      ],
+      "d4_key": "0000156c3c581010:3e4f2a1301070000",
+      "generation_seed": 9390029941598079440
+    },
+    {
+      "id": "SQ-041",
+      "split": "development",
+      "stratum": "early_mid",
+      "placed": 32,
+      "empties": 28,
+      "board": [
+        "EEEEBWEE",
+        "EEWEBEBE",
+        "BBWWBBBE",
+        "BBWWWBEE",
+        "BWBWBWEE",
+        "BEWWWWWE",
+        "EEWWEWEW",
+        "EEEEEWBE"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ],
+        [
+          6,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          6,
+          4
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          1,
+          6
+        ],
+        [
+          4,
+          6
+        ],
+        [
+          6,
+          6
+        ],
+        [
+          1,
+          7
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          4,
+          7
+        ]
+      ],
+      "d4_key": "006130e80008303c:02048f143e760800",
+      "generation_seed": 16194496212021877786
+    },
+    {
+      "id": "SQ-042",
+      "split": "development",
+      "stratum": "early_mid",
+      "placed": 32,
+      "empties": 28,
+      "board": [
+        "EEEBWWBE",
+        "EBEBWWBE",
+        "EWBWWWBE",
+        "EWWWWWWE",
+        "WEWBWWWW",
+        "EWBBBEWE",
+        "WWEEEEEW",
+        "EEEEEEEE"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          7,
+          2
+        ],
+        [
+          1,
+          4
+        ],
+        [
+          0,
+          5
+        ],
+        [
+          5,
+          5
+        ],
+        [
+          7,
+          5
+        ],
+        [
+          6,
+          6
+        ],
+        [
+          0,
+          7
+        ]
+      ],
+      "d4_key": "00001c0800444a48:008342f57e3a3030",
+      "generation_seed": 15916932215282736764
+    },
+    {
+      "id": "SQ-043",
+      "split": "development",
+      "stratum": "early_mid",
+      "placed": 32,
+      "empties": 28,
+      "board": [
+        "BEEWWWWE",
+        "EBEWEWEE",
+        "BBBWWBEE",
+        "EBEWWBEE",
+        "WBWWBBEE",
+        "EWEBWBEE",
+        "BEWEWBEE",
+        "EEEWBBBE"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          2,
+          0
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          4,
+          1
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          1,
+          6
+        ],
+        [
+          3,
+          6
+        ],
+        [
+          1,
+          7
+        ],
+        [
+          2,
+          7
+        ]
+      ],
+      "d4_key": "00013f09042078a2:0080c0b6f90a0408",
+      "generation_seed": 7699333866552364000
+    },
+    {
+      "id": "SQ-044",
+      "split": "development",
+      "stratum": "early_mid",
+      "placed": 32,
+      "empties": 28,
+      "board": [
+        "WWEEEBEE",
+        "BWWEBEBE",
+        "BWBWEEBE",
+        "EWBBBWBE",
+        "EWBBBWEE",
+        "BWWWWWEE",
+        "EWWWWBEE",
+        "EEEEEEBE"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          5,
+          2
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          0,
+          4
+        ],
+        [
+          6,
+          4
+        ],
+        [
+          6,
+          5
+        ],
+        [
+          0,
+          6
+        ],
+        [
+          6,
+          6
+        ],
+        [
+          0,
+          7
+        ],
+        [
+          1,
+          7
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          3,
+          7
+        ],
+        [
+          4,
+          7
+        ],
+        [
+          5,
+          7
+        ]
+      ],
+      "d4_key": "0071825818380064:00001c062646fe80",
+      "generation_seed": 12533228067451298865
+    },
+    {
+      "id": "SQ-049",
+      "split": "development",
+      "stratum": "early_mid",
+      "placed": 40,
+      "empties": 20,
+      "board": [
+        "EWBEWWWE",
+        "EBBBWWWE",
+        "WWWWWWWE",
+        "WBWBWWWE",
+        "WBBBBEEE",
+        "WEBBBBBE",
+        "EWBEEBBE",
+        "EBWEBEEB"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          0,
+          0
+        ],
+        [
+          7,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          7,
+          1
+        ],
+        [
+          7,
+          3
+        ],
+        [
+          5,
+          4
+        ],
+        [
+          6,
+          4
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          0,
+          6
+        ],
+        [
+          0,
+          7
+        ],
+        [
+          3,
+          7
+        ]
+      ],
+      "d4_key": "0059ce5c0d060601:3ca23120f0f0f000",
+      "generation_seed": 14838215004976658298
+    },
+    {
+      "id": "SQ-050",
+      "split": "development",
+      "stratum": "early_mid",
+      "placed": 40,
+      "empties": 20,
+      "board": [
+        "BBBBBBEE",
+        "WEWBBBBE",
+        "EWBWWWWW",
+        "EEWWWBWW",
+        "EBBWBBWW",
+        "EEBWBWWW",
+        "EEBWWBEE",
+        "EEBWEEEE"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          1,
+          1
+        ],
+        [
+          7,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          6,
+          6
+        ],
+        [
+          7,
+          6
+        ],
+        [
+          4,
+          7
+        ],
+        [
+          5,
+          7
+        ]
+      ],
+      "d4_key": "00025b3303f51101:3c3c244cfc0a0402",
+      "generation_seed": 5390962087208988606
+    },
+    {
+      "id": "SQ-051",
+      "split": "development",
+      "stratum": "early_mid",
+      "placed": 40,
+      "empties": 20,
+      "board": [
+        "EWWWWEWE",
+        "EWWBBWEE",
+        "EWBWWWWW",
+        "BBBWBBEE",
+        "BEBWWBWW",
+        "EBBWWWBE",
+        "EEBWWWBB",
+        "EEEWWEEE"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          0,
+          0
+        ],
+        [
+          5,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          6,
+          1
+        ],
+        [
+          7,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          6,
+          3
+        ],
+        [
+          7,
+          5
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          5,
+          7
+        ],
+        [
+          6,
+          7
+        ]
+      ],
+      "d4_key": "001804372546c400:5e26fa08d8383818",
+      "generation_seed": 5080857507827879777
+    },
+    {
+      "id": "SQ-052",
+      "split": "development",
+      "stratum": "early_mid",
+      "placed": 40,
+      "empties": 20,
+      "board": [
+        "EWEWBEEW",
+        "EEWWEEWW",
+        "EWWWBBWW",
+        "EWWWBWEW",
+        "BWWBBBBW",
+        "EWEBBWEW",
+        "EEBBBBWW",
+        "EBEWEWEW"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          2,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          6,
+          3
+        ],
+        [
+          6,
+          5
+        ],
+        [
+          0,
+          6
+        ]
+      ],
+      "d4_key": "00082abe0e020108:ff621500f178bc00",
+      "generation_seed": 13363690464190578242
+    },
+    {
+      "id": "SQ-053",
+      "split": "development",
+      "stratum": "early_mid",
+      "placed": 40,
+      "empties": 20,
+      "board": [
+        "BEEWBBEW",
+        "EBEWBBBW",
+        "WWWBBWEW",
+        "EEBWWWBW",
+        "EEWBBBWB",
+        "EEWWBBBB",
+        "EEWEBBBB",
+        "EEEEEBBB"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          2,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          6,
+          2
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          1,
+          4
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          1,
+          6
+        ],
+        [
+          3,
+          6
+        ],
+        [
+          1,
+          7
+        ],
+        [
+          2,
+          7
+        ]
+      ],
+      "d4_key": "0102081477f3eaf0:0404742b080c100f",
+      "generation_seed": 12455384318023366601
+    },
+    {
+      "id": "SQ-054",
+      "split": "development",
+      "stratum": "early_mid",
+      "placed": 40,
+      "empties": 20,
+      "board": [
+        "BEBBBEEE",
+        "EBBBBEEE",
+        "WWWBBBBB",
+        "WWWBWWWE",
+        "WEWWBWWW",
+        "EBWWWBEW",
+        "EEEBEWWE",
+        "EBBBEWEB"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          7,
+          3
+        ],
+        [
+          1,
+          4
+        ],
+        [
+          6,
+          5
+        ],
+        [
+          1,
+          6
+        ],
+        [
+          2,
+          6
+        ],
+        [
+          4,
+          6
+        ]
+      ],
+      "d4_key": "01a283cf17240484:1c0c3c3028d85830",
+      "generation_seed": 12505408896732611101
+    },
+    {
+      "id": "SQ-055",
+      "split": "development",
+      "stratum": "early_mid",
+      "placed": 40,
+      "empties": 20,
+      "board": [
+        "WEWWWEEE",
+        "EWWBBWEB",
+        "WWWWWWWW",
+        "WWBBBBWE",
+        "WWWBWWBE",
+        "EEEBBWBB",
+        "EEWBEWBB",
+        "EWEEEWEE"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          1,
+          0
+        ],
+        [
+          5,
+          0
+        ],
+        [
+          6,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          6,
+          1
+        ],
+        [
+          7,
+          3
+        ],
+        [
+          7,
+          4
+        ],
+        [
+          0,
+          5
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          1,
+          6
+        ],
+        [
+          4,
+          6
+        ],
+        [
+          4,
+          7
+        ],
+        [
+          6,
+          7
+        ]
+      ],
+      "d4_key": "0000087a2a087062:1d9e570515f60c04",
+      "generation_seed": 3153160846558882296
+    },
+    {
+      "id": "SQ-056",
+      "split": "development",
+      "stratum": "early_mid",
+      "placed": 40,
+      "empties": 20,
+      "board": [
+        "EWBBBBEE",
+        "EEBBBBEE",
+        "BEBWWBWW",
+        "BBBBWWWW",
+        "BBBWWBWW",
+        "EEWEWWWW",
+        "EWBEWWEW",
+        "EEEEWEBE"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          0,
+          0
+        ],
+        [
+          3,
+          5
+        ],
+        [
+          0,
+          6
+        ],
+        [
+          3,
+          6
+        ],
+        [
+          6,
+          6
+        ],
+        [
+          0,
+          7
+        ],
+        [
+          5,
+          7
+        ]
+      ],
+      "d4_key": "0001e8c0d0fa1838:3e3c163f28048200",
+      "generation_seed": 8223751207481346567
+    },
+    {
+      "id": "SQ-057",
+      "split": "development",
+      "stratum": "early_mid",
+      "placed": 40,
+      "empties": 20,
+      "board": [
+        "EEEWWWBE",
+        "EBWEWWWE",
+        "EEBWBWWE",
+        "BBWBWWWB",
+        "EEWWWWWW",
+        "EBBWWWWE",
+        "EWWBEWEE",
+        "WWWWBEWE"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          2,
+          0
+        ],
+        [
+          7,
+          0
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          7,
+          2
+        ],
+        [
+          7,
+          5
+        ],
+        [
+          0,
+          6
+        ],
+        [
+          4,
+          6
+        ],
+        [
+          6,
+          6
+        ]
+      ],
+      "d4_key": "024028d100601008:1c2e162e3f1e64f2",
+      "generation_seed": 16241202507539333176
+    },
+    {
+      "id": "SQ-058",
+      "split": "development",
+      "stratum": "early_mid",
+      "placed": 40,
+      "empties": 20,
+      "board": [
+        "WBEWEEEE",
+        "WWWWWWEW",
+        "EBBBWWWB",
+        "BBBWBWEE",
+        "WWWWWBWE",
+        "EEBBBWEW",
+        "WWBBEEWE",
+        "BBBBEEEE"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          2,
+          0
+        ],
+        [
+          4,
+          0
+        ],
+        [
+          5,
+          0
+        ],
+        [
+          7,
+          0
+        ],
+        [
+          6,
+          1
+        ],
+        [
+          6,
+          3
+        ],
+        [
+          7,
+          4
+        ],
+        [
+          0,
+          5
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          6,
+          5
+        ],
+        [
+          5,
+          6
+        ],
+        [
+          7,
+          7
+        ]
+      ],
+      "d4_key": "02008e17201c0c0f:09bf70285fa04300",
+      "generation_seed": 14298269926048519666
+    },
+    {
+      "id": "SQ-059",
+      "split": "development",
+      "stratum": "early_mid",
+      "placed": 40,
+      "empties": 20,
+      "board": [
+        "EEWWWWBE",
+        "BEWEWWWW",
+        "BEWWBWBE",
+        "BBWBBBBE",
+        "BWWWBBBE",
+        "WWWEWBWE",
+        "WEEEEBBW",
+        "EEEEBBWE"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          1,
+          0
+        ],
+        [
+          7,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          7,
+          4
+        ],
+        [
+          3,
+          5
+        ],
+        [
+          7,
+          5
+        ],
+        [
+          1,
+          6
+        ],
+        [
+          2,
+          6
+        ],
+        [
+          3,
+          6
+        ],
+        [
+          4,
+          6
+        ],
+        [
+          0,
+          7
+        ],
+        [
+          7,
+          7
+        ]
+      ],
+      "d4_key": "005df89c0800081e:42a20723153f3060",
+      "generation_seed": 5295372298254760692
+    },
+    {
+      "id": "SQ-060",
+      "split": "development",
+      "stratum": "early_mid",
+      "placed": 40,
+      "empties": 20,
+      "board": [
+        "EEBEBWEW",
+        "EEEBBWWE",
+        "EBEBWWWW",
+        "EBBWBWWE",
+        "WBWBBWEE",
+        "WBEWWBBE",
+        "WWWWBBBE",
+        "WWWBBEEE"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          6,
+          0
+        ],
+        [
+          7,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          7,
+          3
+        ],
+        [
+          6,
+          4
+        ],
+        [
+          7,
+          4
+        ],
+        [
+          2,
+          5
+        ]
+      ],
+      "d4_key": "000606db69903c00:a070f824160b030f",
+      "generation_seed": 3374870500033593883
+    },
+    {
+      "id": "SQ-065",
+      "split": "development",
+      "stratum": "endgame",
+      "placed": 54,
+      "empties": 6,
+      "board": [
+        "EWEWWWEE",
+        "BBBBBWBB",
+        "BBBWBBWB",
+        "BBBWWWWW",
+        "BBBWBWWW",
+        "EBWBWBBW",
+        "WWBBBBBW",
+        "WEWWWWWW"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          6,
+          0
+        ],
+        [
+          1,
+          7
+        ]
+      ],
+      "d4_key": "003e56e8e0edfb00:bfc129171f12045c",
+      "generation_seed": 14628984276240765857
+    },
+    {
+      "id": "SQ-066",
+      "split": "development",
+      "stratum": "endgame",
+      "placed": 54,
+      "empties": 6,
+      "board": [
+        "WEBBWWWW",
+        "WWWWWWWW",
+        "BBWBBEWW",
+        "BBBBWWWB",
+        "BBBWWWWB",
+        "WEBWWWWB",
+        "EBWBWWWW",
+        "BWEEBWWW"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          1,
+          0
+        ],
+        [
+          5,
+          2
+        ],
+        [
+          0,
+          6
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          3,
+          7
+        ]
+      ],
+      "d4_key": "0c001b8f87840a11:f1ffc4707879f4e2",
+      "generation_seed": 410051070533368763
+    },
+    {
+      "id": "SQ-067",
+      "split": "development",
+      "stratum": "endgame",
+      "placed": 54,
+      "empties": 6,
+      "board": [
+        "WBEBEBBB",
+        "WWBWBBBB",
+        "WBWBWBWB",
+        "WBBWBWWB",
+        "WBWWBBWB",
+        "EWBWBBWE",
+        "WWWWWWWB",
+        "EWWWWWWE"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          4,
+          0
+        ],
+        [
+          0,
+          5
+        ],
+        [
+          7,
+          5
+        ],
+        [
+          0,
+          7
+        ],
+        [
+          7,
+          7
+        ]
+      ],
+      "d4_key": "00012c4d69552f57:7efe52b296aad080",
+      "generation_seed": 9671726341056661144
+    },
+    {
+      "id": "SQ-068",
+      "split": "development",
+      "stratum": "endgame",
+      "placed": 54,
+      "empties": 6,
+      "board": [
+        "WBBBBBEB",
+        "WBEBEBBW",
+        "WBBBBBWW",
+        "WBWWWWBW",
+        "WBWWWBBW",
+        "WBWWWBEW",
+        "EWWWWWWW",
+        "EWWWWWWW"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          0,
+          7
+        ]
+      ],
+      "d4_key": "00002262423e6abe:fefe9d9dbdc18101",
+      "generation_seed": 105265240316864288
+    },
+    {
+      "id": "SQ-069",
+      "split": "development",
+      "stratum": "endgame",
+      "placed": 54,
+      "empties": 6,
+      "board": [
+        "EWWWWBWE",
+        "BBWWBWWE",
+        "BWWBWWWW",
+        "WWBWWEWW",
+        "EWWBBWWW",
+        "BWWBBWWW",
+        "BWWWWWWW",
+        "WWWWWWWE"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          0,
+          0
+        ],
+        [
+          7,
+          0
+        ],
+        [
+          7,
+          1
+        ],
+        [
+          5,
+          3
+        ],
+        [
+          0,
+          4
+        ],
+        [
+          7,
+          7
+        ]
+      ],
+      "d4_key": "0000013234080266:7cfff6cdcbf7fd88",
+      "generation_seed": 10786835049403070877
+    },
+    {
+      "id": "SQ-070",
+      "split": "development",
+      "stratum": "endgame",
+      "placed": 54,
+      "empties": 6,
+      "board": [
+        "BBBEWBEE",
+        "EWWWWBBB",
+        "BWWWWWWW",
+        "BWBWWBWE",
+        "BWBWWWBW",
+        "BWBBBWWW",
+        "BWBBBWWW",
+        "BEWWBWWW"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          3,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          7,
+          3
+        ],
+        [
+          1,
+          7
+        ]
+      ],
+      "d4_key": "02120be0607901fd:f4ecf41f9e867e00",
+      "generation_seed": 13211531278994511740
+    },
+    {
+      "id": "SQ-071",
+      "split": "development",
+      "stratum": "endgame",
+      "placed": 54,
+      "empties": 6,
+      "board": [
+        "EWBBBBBB",
+        "WWWWWBBB",
+        "BWBWBBBB",
+        "BBWBWBWB",
+        "BBBBBWBB",
+        "BWWBBBWB",
+        "BWEBBWWB",
+        "EWWBWEEE"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          0,
+          0
+        ],
+        [
+          2,
+          6
+        ],
+        [
+          0,
+          7
+        ],
+        [
+          5,
+          7
+        ],
+        [
+          6,
+          7
+        ],
+        [
+          7,
+          7
+        ]
+      ],
+      "d4_key": "0899b9dfabf5e0fc:16624620540a1f02",
+      "generation_seed": 3378267416521670288
+    },
+    {
+      "id": "SQ-072",
+      "split": "development",
+      "stratum": "endgame",
+      "placed": 54,
+      "empties": 6,
+      "board": [
+        "BEWBWWWW",
+        "BBWWEWWB",
+        "BWBBBWBW",
+        "BWBBWBWW",
+        "WWWWBWEW",
+        "WWBBWWWW",
+        "EBWBBBBW",
+        "EBBBBBBE"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          1,
+          0
+        ],
+        [
+          4,
+          1
+        ],
+        [
+          6,
+          4
+        ],
+        [
+          0,
+          6
+        ],
+        [
+          7,
+          7
+        ]
+      ],
+      "d4_key": "02c4c8d4edacc20f:7d2b372912533c30",
+      "generation_seed": 5646357893971661129
+    },
+    {
+      "id": "SQ-073",
+      "split": "development",
+      "stratum": "endgame",
+      "placed": 54,
+      "empties": 6,
+      "board": [
+        "BWWBBBBB",
+        "WWWBBBBB",
+        "WWBBBBBB",
+        "EEWBBBBB",
+        "WWWBBWBB",
+        "BBBWBBWB",
+        "BBEWWWWW",
+        "EEEWWWWW"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          0,
+          3
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          2,
+          6
+        ],
+        [
+          2,
+          7
+        ]
+      ],
+      "d4_key": "0003b7d8f8fcf8f9:f8f8482704030706",
+      "generation_seed": 16550520647723000376
+    },
+    {
+      "id": "SQ-074",
+      "split": "development",
+      "stratum": "endgame",
+      "placed": 54,
+      "empties": 6,
+      "board": [
+        "EWWWWWWE",
+        "EWWWWWBE",
+        "WWBWWEBB",
+        "WWWWWWBW",
+        "WWWBBBBB",
+        "WBWBWBBB",
+        "BWWWBBBB",
+        "EBWBBBBB"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          5,
+          2
+        ],
+        [
+          0,
+          7
+        ]
+      ],
+      "d4_key": "000223021f578f5f:7e7cd8fde0a87020",
+      "generation_seed": 11636295651340704289
+    },
+    {
+      "id": "SQ-075",
+      "split": "development",
+      "stratum": "endgame",
+      "placed": 54,
+      "empties": 6,
+      "board": [
+        "EBEBBWBB",
+        "WBBBWWBB",
+        "EBBWBBWB",
+        "EBBWBWBB",
+        "EBBBWWBB",
+        "BBBWBWBB",
+        "EBWBWBWB",
+        "WWWWWWWW"
+      ],
+      "to_move": "B",
+      "legal_moves": [],
+      "d4_key": "0055eb736b6d735b:ff2a140c14128c04",
+      "generation_seed": 5226227700701156014
+    },
+    {
+      "id": "SQ-076",
+      "split": "development",
+      "stratum": "endgame",
+      "placed": 54,
+      "empties": 6,
+      "board": [
+        "BBBBBBEW",
+        "BBBWEWBW",
+        "WWWBBBBB",
+        "WWWBWBBB",
+        "WWWWWBBB",
+        "BWWBWWBB",
+        "BWWWWWEE",
+        "BBBWEBWE"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          6,
+          0
+        ],
+        [
+          4,
+          1
+        ],
+        [
+          6,
+          6
+        ],
+        [
+          4,
+          7
+        ],
+        [
+          7,
+          7
+        ]
+      ],
+      "d4_key": "2701c9e0e8f8473f:483e361f1707a880",
+      "generation_seed": 9071010488723812235
+    },
+    {
+      "id": "SQ-081",
+      "split": "development",
+      "stratum": "endgame",
+      "placed": 58,
+      "empties": 2,
+      "board": [
+        "WWWWBBBB",
+        "BWWBWBBB",
+        "WWBWBWBW",
+        "WWWWWWWW",
+        "BBWWWWWW",
+        "BBEWWWWW",
+        "BBBBBBWE",
+        "BBBBBBBW"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          2,
+          5
+        ],
+        [
+          7,
+          6
+        ]
+      ],
+      "d4_key": "0387c3c5c2c4f0f2:bc783c3a3d1b0f0d",
+      "generation_seed": 3862798338928013575
+    },
+    {
+      "id": "SQ-082",
+      "split": "development",
+      "stratum": "endgame",
+      "placed": 58,
+      "empties": 2,
+      "board": [
+        "BBBBBBBB",
+        "BWBWWWBW",
+        "BBBBBBBW",
+        "BBBBWWBW",
+        "BBBBBWBW",
+        "BBBWWBWW",
+        "BBBBBBBW",
+        "EWWWWWWE"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          7,
+          7
+        ]
+      ],
+      "d4_key": "007f275f4f7f45ff:7e80d8a0b080ba00",
+      "generation_seed": 4542916328352782208
+    },
+    {
+      "id": "SQ-083",
+      "split": "development",
+      "stratum": "endgame",
+      "placed": 58,
+      "empties": 2,
+      "board": [
+        "WWWWWWEB",
+        "WWWBWWBB",
+        "WWWWBBWW",
+        "WWBWWBWE",
+        "WWBBBWWW",
+        "WWBWBWWW",
+        "WBWBBBBB",
+        "BBBBBBBB"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          6,
+          0
+        ],
+        [
+          7,
+          3
+        ]
+      ],
+      "d4_key": "01031d4b2f3343c3:fefce2b4d0cc3c2c",
+      "generation_seed": 85207201450932235
+    },
+    {
+      "id": "SQ-084",
+      "split": "development",
+      "stratum": "endgame",
+      "placed": 58,
+      "empties": 2,
+      "board": [
+        "EBBBBBBW",
+        "WWWBBBWW",
+        "WEBWBWWB",
+        "WWBBBBBB",
+        "BBWWBBBB",
+        "BBWWWBBB",
+        "BBBWBBBB",
+        "WBBBBBBB"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          2
+        ]
+      ],
+      "d4_key": "0e8fb3d1fbdf9f3f:71504c2e042060c0",
+      "generation_seed": 14824584810507710723
+    },
+    {
+      "id": "SQ-085",
+      "split": "development",
+      "stratum": "endgame",
+      "placed": 58,
+      "empties": 2,
+      "board": [
+        "WBBBEWWB",
+        "WBBBWWWW",
+        "WWWWWBWW",
+        "BWWWBWBW",
+        "BBWBWBBW",
+        "BEBWBBWW",
+        "BBBBWWWW",
+        "BBBBBBBB"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          4,
+          0
+        ]
+      ],
+      "d4_key": "1fcbc7cb152d1981:e03038346ad2e67e",
+      "generation_seed": 13445076328902205940
+    },
+    {
+      "id": "SQ-086",
+      "split": "development",
+      "stratum": "endgame",
+      "placed": 58,
+      "empties": 2,
+      "board": [
+        "BBBWWWWW",
+        "BBBWWWWW",
+        "BBWWBWWW",
+        "BBBBBWBW",
+        "BBWBWBBW",
+        "BWBWBBBW",
+        "BBBBWWBE",
+        "BBBWWWEB"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          6,
+          7
+        ]
+      ],
+      "d4_key": "011e0c341ad7fbff:fce0f3cbe5280400",
+      "generation_seed": 3589715702095762802
+    },
+    {
+      "id": "SQ-087",
+      "split": "development",
+      "stratum": "endgame",
+      "placed": 58,
+      "empties": 2,
+      "board": [
+        "BBBBBBBB",
+        "WBBWBWBW",
+        "EWBBWBWW",
+        "WWBBWBBW",
+        "WWBBWWWW",
+        "WBBWWWWW",
+        "BBBBWWWW",
+        "WWWBEBBW"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          0,
+          2
+        ],
+        [
+          4,
+          7
+        ]
+      ],
+      "d4_key": "018b8d03dd7f6341:fe74727c22809cba",
+      "generation_seed": 5542290368820300022
+    },
+    {
+      "id": "SQ-088",
+      "split": "development",
+      "stratum": "endgame",
+      "placed": 58,
+      "empties": 2,
+      "board": [
+        "WBBBEWEB",
+        "WWBBBBBW",
+        "WBWBBBWW",
+        "WWWWWBWW",
+        "WWBBWWBW",
+        "WBWBWWBW",
+        "WBBWBWWW",
+        "WWWWWWWW"
+      ],
+      "to_move": "B",
+      "legal_moves": [],
+      "d4_key": "00164a4c203a7c8e:ffe9b5b3dfc58321",
+      "generation_seed": 6189951362101028288
+    },
+    {
+      "id": "SQ-089",
+      "split": "development",
+      "stratum": "endgame",
+      "placed": 58,
+      "empties": 2,
+      "board": [
+        "BBBBBBBW",
+        "WWWBWWWW",
+        "WBBBBBWW",
+        "WBBBBBBW",
+        "WBBBWBBW",
+        "WWBBWBWW",
+        "EBWWBWWW",
+        "BEWWWWWW"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          0,
+          6
+        ],
+        [
+          1,
+          7
+        ]
+      ],
+      "d4_key": "00193d4d3f3d5d81:ffe6c2b2c0c2223e",
+      "generation_seed": 14233241958381467580
+    },
+    {
+      "id": "SQ-090",
+      "split": "development",
+      "stratum": "endgame",
+      "placed": 58,
+      "empties": 2,
+      "board": [
+        "EEWWWWWW",
+        "WWWWBBWB",
+        "WWWWWWBB",
+        "WWBBWBBB",
+        "WBWBWBBB",
+        "BBBWWWBW",
+        "BBWWWBWW",
+        "BBBBBBBW"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "d4_key": "000d033757e2c4fe:3ff2fcc8a81d3b01",
+      "generation_seed": 11326188644621990289
+    },
+    {
+      "id": "SQ-091",
+      "split": "development",
+      "stratum": "endgame",
+      "placed": 58,
+      "empties": 2,
+      "board": [
+        "EEBBBBBB",
+        "WWWWWWBB",
+        "WWWWWBWB",
+        "WWWWWBBB",
+        "WWWWWBBB",
+        "WWBWBBBB",
+        "WWBBBWWB",
+        "WBBBBWWB"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "d4_key": "0001878387bcdcff:7f7e787c78432300",
+      "generation_seed": 14479322556923866570
+    },
+    {
+      "id": "SQ-092",
+      "split": "development",
+      "stratum": "endgame",
+      "placed": 58,
+      "empties": 2,
+      "board": [
+        "WBEBWBBB",
+        "BWBBWBBB",
+        "BBWBWWBW",
+        "BBBWWBBW",
+        "BBWBWWBW",
+        "BWBWWWBW",
+        "BWWWWBBW",
+        "BWWWBBBE"
+      ],
+      "to_move": "B",
+      "legal_moves": [
+        [
+          2,
+          0
+        ],
+        [
+          7,
+          7
+        ]
+      ],
+      "d4_key": "03ffcb80172a1dfe:7c00347fe8d4e201",
+      "generation_seed": 13631435157310954417
+    }
+  ]
+}

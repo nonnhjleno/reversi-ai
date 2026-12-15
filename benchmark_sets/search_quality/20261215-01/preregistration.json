@@ -1,0 +1,133 @@
+{
+  "experiment": "search-quality-20261215-01",
+  "seed": 2026121501,
+  "positions": 96,
+  "development": {
+    "early_mid": 48,
+    "endgame": 24
+  },
+  "held_out": {
+    "early_mid": 16,
+    "endgame": 8
+  },
+  "generation": "independent uniform legal-move walks; one registered board per distinct game seed",
+  "excluded_D4_keys": 559918,
+  "prior_protected_D4_keys": 558088,
+  "old_benchmark_files": 8,
+  "historic_opening_files": 3857,
+  "held_out_use": "reference only; candidate quality outputs restricted from development reports",
+  "reference_values_generated": false,
+  "campaign_started": false,
+  "baseline_id": "manual_mt_v1",
+  "baseline_manifest_sha256": "42379466116ce56dd4c44bb6d45b9b50414696a427df72f35f6c2cfaff897a15",
+  "weights": [
+    100,
+    32,
+    5,
+    -6,
+    25,
+    -35,
+    -12,
+    0
+  ],
+  "search": {
+    "algorithm": "Alpha-Beta",
+    "depth": "time-priority iterative deepening",
+    "ordering": "static",
+    "tt_capacity": 0,
+    "backend": "bitboard",
+    "evaluation": "manual-mobility"
+  },
+  "time_budgets_seconds": [
+    0.5,
+    2.0,
+    6.5
+  ],
+  "repeats_per_budget": 2,
+  "fixed_reference_depths": [
+    2,
+    4,
+    6,
+    8
+  ],
+  "exact_endgame_max_empties": 10,
+  "development_fraction": 72,
+  "held_out_fraction": 24,
+  "files": {
+    "development.json": "7d0028b37144827fbf406fe6aaf163fac633c2fe08ac7ed3a264f11763bbda09",
+    "held_out.json": "f407c3b36d6d4cfb90519a9f166158766b4a237c9558e89c63205073cf2f6781"
+  },
+  "audit_evidence_sha256": "c470a16883b88b16e84a355b25c0c80e1ac5732ece11557966b57a28bcc64ceb",
+  "source_commit": "28e7768364e65736fe69aa2589a23861e7997788",
+  "production_reference_started": false,
+  "early_mid_empty_counts": [
+    44,
+    36,
+    28,
+    20
+  ],
+  "endgame_empty_counts": [
+    6,
+    2
+  ],
+  "cross_split_minimum_cell_distance_under_d4_and_turn_normalization": 11,
+  "python": "CPython 3.13.5",
+  "fixed_diagnostic_depths": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "reference_budget": {
+    "fixed_seconds_per_position": 90.0,
+    "fixed_seconds_per_move": 9.5,
+    "exact_seconds": 45.0,
+    "exact_max_nodes": 1500000,
+    "oracle_seconds": 15.0
+  },
+  "classification": {
+    "hidden_best_depths": [
+      2,
+      4
+    ],
+    "hidden_best_min_rank": 4,
+    "hidden_best_strong_top_k": 3,
+    "unstable_depths": [
+      2,
+      6
+    ],
+    "unstable_rank_correlation_max": 0.5,
+    "top_k": [
+      1,
+      2,
+      3,
+      5
+    ],
+    "ties": "competition rank, include all ties at boundary"
+  },
+  "timing_order": "sample without replacement by position generation seed for each repeat",
+  "source_hash_convention": "SHA-256 of source and settings text with LF line endings",
+  "source_sha256": {
+    "tools/search_quality.py": "70fa181f4ba0cc03b7e1bebd6f7043119b407a1c2eff6d6027ef195f950f7923",
+    "tools/search_quality_audit.py": "35cd1e8a095831a092548b6d0c77653ab72a47df7c949851911638fd91e93fa2",
+    "tools/experiment_environment.py": "86221c8103de4f1aa001efa6032d7ce68f3307714f2e0addf99a9d65d594ed79",
+    "tools/development_pairs.py": "651bbb86033c0ab35b9b31feb9fcfaa3905f8ba284311a5461567b0281e69cbe",
+    "tools/phase7_longrun_os.py": "300167ee6224485563595402c90544142e7f0a99d2c91c9121d0a026d733f451",
+    "tools/phase11_data.py": "9badf1a2efea123106625823db1d08c5897ccf91df42df09cbf81237423bd6c6",
+    "harness/referee.py": "e691c07dcf0a0d081a07fea8afbe405728fb35dcdcc7f7e0ac939be6393928cf",
+    "harness/openings.py": "11d14dc64f4ba2f66475d5f664770ef81ebe6501c339f9c6fafe469b5e88f26f",
+    "reversi_player/ai_engine.py": "df79d61597e133d964593bff6bda3452f385cfb4a7438f9b89d3c74f7695c082",
+    "reversi_player/timed_search.py": "85ec1b6dea158cbdeb5ac296841f8074208182d4a913149a4f60857e905655cb",
+    "reversi_player/bitboard.py": "3553a85379c1952b4f038bc09b6f7a5db1b2b528a611ff26059703c3695eda8c",
+    "reversi_player/manual_evaluation.py": "6c980103bb981b7600b0284378609c36fcfa5f078be38888299b50755766cf1e",
+    "reversi_player/response_config.json": "efd6154bd10351fb0d7d95cc61e63d70b05f4a26183d844e3d07cdfbe552643c"
+  },
+  "audit_sha256": "011570946a24d9d3ed5a8a3defdd0ca53de017c1140d481fc177cf83b5690faf",
+  "audited_teacher_games": 1908461,
+  "audited_teacher_boards": 100000,
+  "audit_overlap_count": 0
+}

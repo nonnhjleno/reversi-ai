@@ -36,6 +36,15 @@ Manual-CでW0を維持したため、Depthで選んだManual MT（固定係数W0
 
 ### Ordering
 
+Search Qualityの開発72局面から基準値を得てから着手する。個々の技術は次の4ブロックにまとめる。各方式の検証条件は対応する旧項目を参照する。
+
+| ブロック | 検証する内容 |
+|---|---|
+| Ordering-1 | 反復深化の情報を使う。Root PV、PV Line、前回反復の根着手別評価値を比べる（旧A〜C） |
+| Ordering-2 | 探索中の成功情報を使う。Killer MoveとHistory Heuristicを比べる（旧D・E） |
+| Ordering-3 | 盤面特徴量と浅い探索で着手順を改善する（旧F） |
+| Ordering-4 | 有効な方式を組み合わせ、構成を固定してから独立検証24局面と同一時間の独立棋力評価で検証する（旧G・H） |
+
 最初に、**現行static、Root PV、PV Line** の比較を設計する。根の行・列順と内部の角・位置重み・行列順をstaticの基準とする。Phase 9-CはZero-TD seed 701のD5、内部6.5秒、TT無効を主対照とした。固定深度の値と着手は全168組で一致した。701のD5では71,031ノードから69,593ノードへ約2.0%減ったが、対応時間の中央値は2.3%増加し、10%短縮の基準に届かなかった。実対局には進んでいない。順序付けと候補照合の計測差は約0.60 msで、探索時間の悪化をすべてその費用に帰属させることはできない。原実装は `known is None` のときだけPV手を先頭へ移し、`root_moves` を受け取る根の行・列順を維持していた。[Phase 9-C報告](reports/20261127_phase9c_ordering.md)・[当時の探索設計](phase9c_ordering_design.md)・[現行の時間探索](../reversi_player/timed_search.py)
 
 Depthでは、両反復を完了した同じManual局面の根着手が、D6→D7で73.33%（30件）、D7→D8で75.00%（16件）一致した。PV全体の一致は未測定で、根の候補を一手だけ渡す方式の検証を先に行う。現在は合法手マスクの計測中央値が2.61倍速くなり、Manual MT・Ridge R6の比較元と再開可能な評価基盤もある。管理費用の割合が以前より大きくなる可能性も含め、実測で判断する。[Depthの固定局面評価](reports/20261204_search_depth_evaluation.md)・[Bitboard高速化](reports/20261204_bitboard_kernel.md)

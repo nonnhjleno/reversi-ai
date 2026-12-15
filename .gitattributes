@@ -34,3 +34,13 @@
 /tools/submission_candidate_b_preflight.py text eol=lf
 /tools/submission_candidate_b_reregister.py text eol=lf
 /benchmark_sets/submission_candidate_b/20261214-02.json text eol=lf
+
+# Preserve the adopted baseline and Search Quality registration hashes on checkout.
+/baselines/manual_mt_v1/*.py text eol=crlf
+/baselines/manual_mt_v1/*.json text eol=crlf
+/baselines/manual_mt_v1/reversi.py text eol=lf
+/baselines/manual_mt_v1/timed_search.py text eol=lf
+/benchmark_sets/search_quality/**/*.json text eol=lf
+/benchmark_sets/search_quality/20261215-01/development.json text eol=crlf
+/benchmark_sets/search_quality/20261215-01/held_out.json text eol=crlf
+/evaluation_results/search-quality/**/*.json text eol=lf

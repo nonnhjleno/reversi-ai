@@ -144,3 +144,116 @@ def test_root_action_trace_labels_fail_low_bounds_and_does_not_change_answer():
     assert {event.depth for event in traced} == set(range(1, 7))
     assert all(event.bound in ('EXACT', 'UPPER') for event in traced if event.completed)
     assert all(event.value is None for event in traced if not event.completed)
+
+
+def test_campaign_pause_resume_and_analysis_keep_held_out_private(tmp_path, monkeypatch) -> None:
+    """別の棋譜で全CLIを通し、完了済み証拠と独立側の隔離を確認する。"""
+    import json
+    from contextlib import nullcontext
+
+    from reversi_player.bitboard import BitPosition
+    from tools import search_quality as sq
+    from tools.phase11_data import canonical
+
+    root, output = tmp_path / 'registration', tmp_path / 'campaign'
+    root.mkdir()
+    counts = {}
+    files = {}
+    for seed, split in enumerate(('development', 'held_out'), start=4104):
+        board, turn = _position(4, seed=seed)
+        pos = BitPosition.from_rows(board)
+        a, b = canonical(pos.black, pos.white) if turn == 'B' else canonical(pos.white, pos.black)
+        path = root / f'{split}.json'
+        path.write_text(
+            json.dumps(
+                {
+                    'split': split,
+                    'positions': [
+                        {
+                            'id': f'smoke-{split}',
+                            'split': split,
+                            'stratum': 'endgame',
+                            'board': board,
+                            'to_move': turn,
+                            'd4_key': f'{a:016x}:{b:016x}',
+                            'empties': 4,
+                            'legal_moves': list(referee.legal_moves(board, turn)),
+                            'generation_seed': seed,
+                        }
+                    ],
+                }
+            ),
+            encoding='utf-8',
+        )
+        counts[split] = {'endgame': 1}
+        files[path.name] = sq._sha(path)
+    (root / 'preregistration.json').write_text(
+        json.dumps(
+            {
+                'positions': 2,
+                **counts,
+                'files': files,
+                'baseline_manifest_sha256': sq._sha(sq.BASELINE),
+                'source_sha256': {
+                    'tools/search_quality.py': sq._source_sha(
+                        sq.PROJECT / 'tools/search_quality.py'
+                    )
+                },
+            }
+        ),
+        encoding='utf-8',
+    )
+    monkeypatch.setattr(sq.Environment, 'hold', lambda self: nullcontext())
+    monkeypatch.setattr(
+        sq,
+        '_sample',
+        lambda: {
+            'power': {'source': 'ac', 'power_saver': False, 'read_status': 'ok'},
+            'event_error': None,
+            'events': [],
+            'cpu_median_ns': 100,
+        },
+    )
+    monkeypatch.setattr(sq, '_event_id', lambda sample: 1)
+    compute = sq._campaign_row
+    calls = []
+
+    def compute_and_pause(record, *, measure):
+        calls.append(record['id'])
+        row = compute(record, measure=measure)
+        if measure:
+            assert sq.main(['pause', '--output', str(output)]) == 0
+        return row
+
+    monkeypatch.setattr(sq, '_campaign_row', compute_and_pause)
+    registration = ['--registration', str(root)]
+    destination = ['--output', str(output)]
+    assert sq.main(['plan', *registration]) == 0
+    assert sq.main(['run', *registration, *destination]) == 0
+    assert sq.main(['status', *destination]) == 0
+    assert sq._read_json(output / 'state.json')['status'] == 'paused'
+    dev = output / 'development/smoke-development.json'
+    before, timestamp = dev.read_bytes(), dev.stat().st_mtime_ns
+    assert sq.main(['resume', *registration, *destination]) == 0
+    assert sq.main(['resume', *registration, *destination]) == 0
+    assert calls == ['smoke-development', 'smoke-held_out']
+    assert (dev.read_bytes(), dev.stat().st_mtime_ns) == (before, timestamp)
+    assert sq._read_json(output / 'state.json')['status'] == 'complete'
+    held_out = output / 'held_out/smoke-held_out.json'
+    assert sq._read_json(held_out)['row']['time_measurements'] == []
+    held_out.write_text('deliberately unreadable held-out content', encoding='utf-8')
+    assert sq.main(['analyze', *destination]) == 0
+    report = (output / 'analysis.json').read_text(encoding='utf-8')
+    assert 'smoke-development' in report
+    assert 'smoke-held_out' not in report
+    assert 'deliberately unreadable' not in report
+
+
+def test_pass_endgame_oracle_verifies_final_margin() -> None:
+    """合法手がない手番でもパス後からの確定石差を別実装で照合する。"""
+    # 1空きとし、黒はパス、白は最後の空きへ打てる。
+    board = ('WBEBBBBB',) + ('BBBBBBBB',) * 7
+    assert not referee.legal_moves(board, 'B')
+    assert referee.legal_moves(board, 'W')
+    exact = search_quality.exact_endgame(board, 'B')
+    assert search_quality._bitboard_oracle(board, 'B') == ({}, exact['margin'])
