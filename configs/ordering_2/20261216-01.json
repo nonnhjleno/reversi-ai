@@ -1,0 +1,42 @@
+{
+  "experiment": "ordering-2-20261216-01",
+  "source_base_commit": "b000082e8bde8fd03438a6a06803844f74ac568b",
+  "baseline_manifest": "baselines/manual_mt_v1/manifest.json",
+  "population": "benchmark_sets/search_quality/20261215-01/development.json",
+  "reference_development_dir": "evaluation_results/worktrees/main-integration/evaluation_results/search-quality/20261215-01/development",
+  "endgame_audit": "evaluation_results/worktrees/main-integration/evaluation_results/ordering-1/20261215-01-retry1/endgame/audit.json",
+  "standalone_modes": [
+    "static",
+    "killer",
+    "history",
+    "killer-history",
+    "m1-mobility",
+    "m2-potential",
+    "m3-mob-pot",
+    "m4-light-eval",
+    "m5-w0-eval",
+    "m6-shallow-search"
+  ],
+  "board_info_modes": [
+    "m1-mobility",
+    "m2-potential",
+    "m3-mob-pot",
+    "m4-light-eval",
+    "m5-w0-eval",
+    "m6-shallow-search"
+  ],
+  "screen_max_depth": 6,
+  "screen_seconds_per_search": 9.4,
+  "screen_order": "rotate candidate order by position index; serial",
+  "selection_rule": "mismatches == 0 across comparable depths vs static; median paired D6 elapsed ratio <= 0.95; judge alongside node ratio, per-position degradation, and ordering cost; max 2 board-info modes",
+  "time_limit_seconds": 6.5,
+  "time_repeats": 1,
+  "time_order": "rotate candidates by position index; serial",
+  "max_timed_searches": 360,
+  "power_stop_percent": 20,
+  "cpu_probe": "diagnostic, ratio above 1.20 alone does not exclude or stop",
+  "opening_policy": "only development positions; independent held-out data are never read",
+  "allow_long_matches": false,
+  "data_source_policy": "existing reference values only; D8 incomplete remains unknown",
+  "notes": "candidate measurements may be incomplete on timeout and are retained without imputation"
+}

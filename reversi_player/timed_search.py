@@ -17,6 +17,7 @@ if TYPE_CHECKING:
     BitboardEvaluator: TypeAlias = Callable[[BitPosition, str], float]
     _Snapshot: TypeAlias = ai_engine.BoardRows | BitPosition
     _PrincipalLine: TypeAlias = tuple[ai_engine.Move | None, ...]
+    _BoardMetricKey: TypeAlias = float | tuple[int, int]
 elif __package__:
     from . import ai_engine
 else:
@@ -148,20 +149,155 @@ class OrderingDiagnostics:
     pv_exact_nodes: int = 0
     pv_exact_best: int = 0
     completed_lines: list[_PrincipalLine] = field(default_factory=list)
+    ordering_nodes: int = 0
+    root_ordering_ns: int = 0
+    internal_ordering_ns: int = 0
+    eager_attempts: int = 0
+    eager_cutoffs: int = 0
+    children_reused: int = 0
+    legal_masks_reused: int = 0
+    board_evals: int = 0
+
+
+@dataclass(frozen=True)
+class _OrderingSpec:
+    """着手順方式ごとの盤面評価・履歴・先行探索・適応条件を保持する。"""
+
+    board_metric: str | None = None
+    use_killer: bool = False
+    use_history: bool = False
+    history_before_board: bool = False
+    eager_killer: bool = False
+    min_remaining: int = 1
+    apply_root: bool = True
+    apply_internal: bool = True
+    endgame_static_empties: int = 0
+    reorders_root: bool = False
+
+
+_ORDERING_SPECS: dict[str, _OrderingSpec] = {
+    'static': _OrderingSpec(),
+    'pv': _OrderingSpec(),
+    'root-pv': _OrderingSpec(reorders_root=True),
+    'root-pv-line': _OrderingSpec(reorders_root=True),
+    'root-rank': _OrderingSpec(reorders_root=True),
+    'killer': _OrderingSpec(use_killer=True),
+    'history': _OrderingSpec(use_history=True),
+    'killer-history': _OrderingSpec(use_killer=True, use_history=True),
+    'm1-mobility': _OrderingSpec(board_metric='m1', reorders_root=True),
+    'm2-potential': _OrderingSpec(board_metric='m2', reorders_root=True),
+    'm3-mob-pot': _OrderingSpec(board_metric='m3', reorders_root=True),
+    'm4-light-eval': _OrderingSpec(board_metric='m4', reorders_root=True),
+    'm5-w0-eval': _OrderingSpec(board_metric='m5', reorders_root=True),
+    'm6-shallow-search': _OrderingSpec(
+        board_metric='m6', min_remaining=3, apply_internal=False, reorders_root=True
+    ),
+    'killer-m1': _OrderingSpec(board_metric='m1', use_killer=True, reorders_root=True),
+    'killer-history-m1': _OrderingSpec(
+        board_metric='m1', use_killer=True, use_history=True, reorders_root=True
+    ),
+    'killer-m3': _OrderingSpec(board_metric='m3', use_killer=True, reorders_root=True),
+    'killer-history-m3': _OrderingSpec(
+        board_metric='m3', use_killer=True, use_history=True, reorders_root=True
+    ),
+    'eager-killer-m1': _OrderingSpec(
+        board_metric='m1', use_killer=True, eager_killer=True, reorders_root=True
+    ),
+    'eager-killer-history-m1': _OrderingSpec(
+        board_metric='m1', use_killer=True, use_history=True, eager_killer=True, reorders_root=True
+    ),
+    'eager-killer-m3': _OrderingSpec(
+        board_metric='m3', use_killer=True, eager_killer=True, reorders_root=True
+    ),
+    'eager-killer-history-m3': _OrderingSpec(
+        board_metric='m3', use_killer=True, use_history=True, eager_killer=True, reorders_root=True
+    ),
+    'adap-d3-ekh-m1': _OrderingSpec(
+        board_metric='m1',
+        use_killer=True,
+        use_history=True,
+        eager_killer=True,
+        min_remaining=3,
+        reorders_root=True,
+    ),
+    'adap-d5-ekh-m1': _OrderingSpec(
+        board_metric='m1',
+        use_killer=True,
+        use_history=True,
+        eager_killer=True,
+        min_remaining=5,
+        reorders_root=True,
+    ),
+    'adap-int-ekh-m1': _OrderingSpec(
+        board_metric='m1',
+        use_killer=True,
+        use_history=True,
+        eager_killer=True,
+        apply_root=False,
+        reorders_root=False,
+    ),
+    'adap-histfirst-ekh-m1': _OrderingSpec(
+        board_metric='m1',
+        use_killer=True,
+        use_history=True,
+        history_before_board=True,
+        eager_killer=True,
+        reorders_root=True,
+    ),
+    'adap-end10-ekh-m1': _OrderingSpec(
+        board_metric='m1',
+        use_killer=True,
+        use_history=True,
+        eager_killer=True,
+        endgame_static_empties=10,
+        reorders_root=True,
+    ),
+    'adap-d3-ekh-m3': _OrderingSpec(
+        board_metric='m3',
+        use_killer=True,
+        use_history=True,
+        eager_killer=True,
+        min_remaining=3,
+        reorders_root=True,
+    ),
+    'adap-d5-ekh-m3': _OrderingSpec(
+        board_metric='m3',
+        use_killer=True,
+        use_history=True,
+        eager_killer=True,
+        min_remaining=5,
+        reorders_root=True,
+    ),
+    'adap-int-ekh-m3': _OrderingSpec(
+        board_metric='m3',
+        use_killer=True,
+        use_history=True,
+        eager_killer=True,
+        apply_root=False,
+        reorders_root=False,
+    ),
+    'adap-histfirst-ekh-m3': _OrderingSpec(
+        board_metric='m3',
+        use_killer=True,
+        use_history=True,
+        history_before_board=True,
+        eager_killer=True,
+        reorders_root=True,
+    ),
+    'adap-end10-ekh-m3': _OrderingSpec(
+        board_metric='m3',
+        use_killer=True,
+        use_history=True,
+        eager_killer=True,
+        endgame_static_empties=10,
+        reorders_root=True,
+    ),
+}
 
 
 def validate_move_ordering(value: object, ordered: bool, tt_capacity: int) -> str:
-    """従来順と、内部で完了反復の主変化を使う排他的な実験設定を受け付ける。"""
-    if not isinstance(value, str) or value not in (
-        'static',
-        'pv',
-        'root-pv',
-        'root-pv-line',
-        'root-rank',
-        'killer',
-        'history',
-        'killer-history',
-    ):
+    """従来順と、実験用の着手順設定を受け付ける。"""
+    if not isinstance(value, str) or value not in _ORDERING_SPECS:
         raise ValueError('invalid_move_ordering')
     if value != 'static' and (not ordered or tt_capacity):
         raise ValueError('pv_requires_static_order_and_disabled_tt')
@@ -220,6 +356,7 @@ def search_iterative(
     ordering_stats: OrderingDiagnostics | None = None,
     board_backend: str = 'array',
     bitboard_evaluator: BitboardEvaluator | None = None,
+    reuse_ordering_children: bool = True,
 ) -> TimedResult:
     """全反復で期限を共有し、完全rootが戻った深度だけを採用する。
 
@@ -241,7 +378,11 @@ def search_iterative(
         type(limit_ns) is not int or not MIN_TIME_BUDGET_NS <= limit_ns <= MAX_TIME_BUDGET_NS
     ):
         raise ValueError('unsupported_time_budget')
-    if type(ordered) is not bool or (clock is not None and not callable(clock)):
+    if (
+        type(ordered) is not bool
+        or type(reuse_ordering_children) is not bool
+        or (clock is not None and not callable(clock))
+    ):
         raise ValueError('invalid_search_order_or_clock')
     now = clock if clock is not None else time.perf_counter_ns
     previous = now()
@@ -267,6 +408,7 @@ def search_iterative(
     capacity = ai_engine.validate_tt_capacity(tt_capacity)
     table: ai_engine._TranspositionTable | None = None
     mode = validate_move_ordering(move_ordering, ordered, capacity)
+    spec = _ORDERING_SPECS[mode]
     backend = validate_board_backend(board_backend, ordered, mode, capacity)
     if bitboard_evaluator is not None and (
         backend != 'bitboard' or not callable(bitboard_evaluator)
@@ -283,15 +425,23 @@ def search_iterative(
     elif isinstance(research_depth, int):
         maximum_depth = research_depth
     used_heuristic = False
-    root_snapshot: _Snapshot = rows
-    if backend == 'bitboard' and root_moves:
+    if TYPE_CHECKING or __package__:
+        from reversi_player import bitboard as bb_mod
+        from reversi_player import manual_evaluation as me_mod
+    elif (
+        (backend == 'bitboard' and root_moves)
+        or spec.board_metric is not None
+        or spec.endgame_static_empties > 0
+    ):
         # 既存の配布物もarrayを使用できるよう、依存の読込は明示設定時に限る。
-        if TYPE_CHECKING or __package__:
-            from reversi_player.bitboard import BitPosition
-        else:
-            from bitboard import BitPosition
-
-        root_snapshot = BitPosition.from_rows(rows)
+        import bitboard as bb_mod
+        import manual_evaluation as me_mod
+    else:
+        bb_mod = None
+        me_mod = None
+    root_snapshot: _Snapshot = (
+        bb_mod.BitPosition.from_rows(rows) if backend == 'bitboard' and root_moves else rows
+    )
     # パスは連続しない。placement深度の2倍で実際の再帰段数を保持できる。
     lines: list[_PrincipalLine] | None = (
         [()] * (2 * maximum_depth + 1)
@@ -327,6 +477,76 @@ def search_iterative(
         _check()
         return moves
 
+    def _child_snapshot(snapshot: _Snapshot, turn: str, move: ai_engine.Move) -> _Snapshot:
+        """盤面表現に応じて合法手を適用した子盤面を生成する。"""
+        if isinstance(snapshot, tuple):
+            child = apply_move(snapshot, turn, move)
+            ai_engine.validate_position(child, turn)
+            return child
+        return snapshot.play(turn, move)
+
+    def _board_metric_for(
+        child: _Snapshot,
+        turn: str,
+        other: str,
+        ply: int,
+        metric: str,
+    ) -> tuple[_BoardMetricKey, int | None]:
+        """Ordering用の盤面指標を着手側視点（小さいほど優先）で計算し、再利用可能な合法手マスクも返す。"""
+        nonlocal used_heuristic
+        assert bb_mod is not None and me_mod is not None
+        if metric == 'm1':
+            if not isinstance(child, tuple):
+                opp_mask = child.legal_mask(other)
+                return float(me_mod._count(opp_mask)), opp_mask
+            return float(len(_legal(child, other))), None
+        if metric == 'm2':
+            child_pos = bb_mod.BitPosition.from_rows(child) if isinstance(child, tuple) else child
+            return float(me_mod.opponent_potential_mobility(child_pos, turn)), None
+        if metric == 'm3':
+            if not isinstance(child, tuple):
+                opp_mask = child.legal_mask(other)
+                return (
+                    me_mod._count(opp_mask),
+                    me_mod.opponent_potential_mobility(child, turn),
+                ), opp_mask
+            opp_moves = _legal(child, other)
+            child_pos = bb_mod.BitPosition.from_rows(child)
+            return (len(opp_moves), me_mod.opponent_potential_mobility(child_pos, turn)), None
+        if metric == 'm4':
+            child_pos = bb_mod.BitPosition.from_rows(child) if isinstance(child, tuple) else child
+            opp_mask = child_pos.legal_mask(other)
+            own_mask = child_pos.legal_mask(turn)
+            score = me_mod.light_ordering_score(child_pos, turn, own_mask, opp_mask)
+            return float(-score), None if isinstance(child, tuple) else opp_mask
+        if metric == 'm5':
+            if not isinstance(child, tuple):
+                opp_mask = child.legal_mask(other)
+                if opp_mask == 0 and child.legal_mask(turn) == 0:
+                    val = ai_engine._terminal_score(child.disc_difference(turn))
+                elif bitboard_evaluator is not None:
+                    b_val = bitboard_evaluator(child, other)
+                    if not -1.0 <= b_val <= 1.0:
+                        raise ValueError('invalid_leaf_value')
+                    val = b_val if turn == 'B' else -b_val
+                else:
+                    b_val = me_mod._mobility_value(child, other)
+                    val = b_val if turn == 'B' else -b_val
+                return -val, opp_mask
+            opp_moves = _legal(child, other)
+            if leaf_evaluator is not None:
+                val = ai_engine._evaluate_leaf(
+                    child, other, turn, opp_moves, turn, _legal, leaf_evaluator
+                )
+            else:
+                val = ai_engine.evaluate_position(child, turn, _legal)
+            return -val, None
+        # m6: 1手分の追加探索（子盤面を残り深度1で探索）
+        saved_heuristic = used_heuristic
+        val, _ = _visit(child, other, 1, float('-inf'), float('inf'), ply=ply + 1)
+        used_heuristic = saved_heuristic
+        return (-val if turn == color else val), None
+
     def _visit(
         snapshot: _Snapshot,
         turn: str,
@@ -336,6 +556,7 @@ def search_iterative(
         known: ai_engine.LegalMoves | None = None,
         ply: int = 0,
         hint: _PrincipalLine = (),
+        precomputed_moves: ai_engine.LegalMoves | None = None,
     ) -> tuple[float, ai_engine.Move | None]:
         """root順と厳密改善を保つAlpha-Beta。実呼出しを中断前に計数する。"""
         nonlocal nodes, leaves, passes, cutoffs, used_heuristic
@@ -354,7 +575,13 @@ def search_iterative(
             if cached is not None:
                 return cached, None
             window = (alpha, beta)
-        moves = _legal(snapshot, turn) if known is None else known
+        moves = (
+            known
+            if known is not None
+            else precomputed_moves
+            if precomputed_moves is not None
+            else _legal(snapshot, turn)
+        )
         other = 'W' if turn == 'B' else 'B'
         if remaining == 0 or (not moves and not _legal(snapshot, other)):
             _check()
@@ -408,89 +635,103 @@ def search_iterative(
                 table.store(index_slot, key, remaining, value, window)
                 _check()
             return value, None
-        order_started = time.perf_counter_ns() if ordering_stats is not None else 0
-        sequence = sorted(
-            moves,
-            key=(
-                (lambda m: (m[1], m[0]))
-                if known is not None or not ordered
-                else (
-                    lambda m: (
-                        m not in _CORNERS,
-                        -ai_engine.POSITION_WEIGHTS[m[1]][m[0]],
-                        m[1],
-                        m[0],
-                    )
-                )
-            ),
+
+        is_root = known is not None
+        endgame_static = False
+        if spec.endgame_static_empties > 0:
+            if isinstance(snapshot, tuple):
+                empties_left = sum(row.count('E') for row in snapshot)
+            else:
+                assert me_mod is not None
+                empties_left = 64 - me_mod._count(snapshot.black | snapshot.white)
+            endgame_static = empties_left <= spec.endgame_static_empties
+        apply_board = (
+            ordered
+            and not endgame_static
+            and spec.board_metric is not None
+            and remaining >= spec.min_remaining
+            and ((is_root and spec.apply_root) or (not is_root and spec.apply_internal))
         )
-        if known is None and mode in ('killer', 'history', 'killer-history'):
-            prior_killers = killers.get(ply, [])
-            sequence.sort(
-                key=lambda m: (
-                    prior_killers.index(m)
-                    if mode in ('killer', 'killer-history') and m in prior_killers
-                    else 2,
-                    -history.get((turn, m), 0) if mode in ('history', 'killer-history') else 0,
-                )
-            )
-        if known is not None and mode == 'root-rank' and prior:
-            # 前回の正確な根値だけを順位付けし、境界値同士は既存順を維持する。
-            sequence.sort(
-                key=lambda m: (
-                    0 if m == prior[0] else 1,
-                    0 if previous_root.get(m, (0.0, 'UNKNOWN'))[1] == 'EXACT' else 1,
-                    -previous_root[m][0]
-                    if m in previous_root and previous_root[m][1] == 'EXACT'
-                    else 0.0,
-                )
-            )
-        # 根は行・列順を維持する。旧主変化と一致する内部の合法手だけを優先する。
-        preferred = hint[0] if hint else None
-        position = -1
-        promote = (
-            known is None
-            and mode in ('pv', 'root-pv-line')
-            or (known is not None and mode in ('root-pv', 'root-pv-line'))
+        prior_killers = (
+            killers.get(ply, [])
+            if ordered and not is_root and not endgame_static and spec.use_killer
+            else []
         )
-        if promote and preferred is not None and preferred in sequence:
-            position = sequence.index(preferred)
-            if position:
-                sequence.insert(0, sequence.pop(position))
-        if ordering_stats is not None:
-            ordering_stats.ordering_ns += time.perf_counter_ns() - order_started
-            ordering_stats.pv_candidates += known is None and preferred is not None
-            ordering_stats.pv_legal += position >= 0
-            ordering_stats.pv_promoted += position > 0
-        _check()
         entry_alpha, entry_beta = alpha, beta
         maximizing = turn == color
         best = float('-inf') if maximizing else float('inf')
-        selected = None
-        for index, move in enumerate(sequence):
+        selected: ai_engine.Move | None = None
+        preferred = hint[0] if hint else None
+        position = -1
+        total_moves = len(moves)
+
+        def _record_cutoff(move: ai_engine.Move, index: int, *, eager: bool) -> None:
+            """βカット時の統計・Killer・Historyを更新する。"""
+            nonlocal cutoffs
+            cutoffs += 1
+            if not is_root and not endgame_static:
+                if spec.use_killer:
+                    current = killers.setdefault(ply, [])
+                    if move in current:
+                        current.remove(move)
+                    current.insert(0, move)
+                    del current[2:]
+                if spec.use_history:
+                    key_history = (turn, move)
+                    history[key_history] = min(
+                        1_000_000, history.get(key_history, 0) + remaining * remaining
+                    )
+            if ordering_stats is not None:
+                ordering_stats.first_cutoffs += index == 0
+                if eager:
+                    ordering_stats.eager_cutoffs += 1
+
+        def _explore_one(
+            index: int,
+            move: ai_engine.Move,
+            pre_child: _Snapshot | None,
+            pre_mask: int | None,
+            *,
+            eager: bool = False,
+        ) -> bool:
+            """1手を探索し、根同点再探索・診断更新を行い、カット時はTrueを返す。"""
+            nonlocal alpha, beta, best, selected
             _check()
-            root_action = root_action_trace is not None and ply == 0 and known is not None
+            root_action = root_action_trace is not None and ply == 0 and is_root
             if root_action:
                 action_start_ns = previous
                 action_nodes, action_leaves = nodes, leaves
                 action_alpha, action_beta = alpha, beta
-            child: _Snapshot
-            if isinstance(snapshot, tuple):
-                child = apply_move(snapshot, turn, move)
-                ai_engine.validate_position(child, turn)
+            if pre_child is not None and reuse_ordering_children:
+                child = pre_child
+                if ordering_stats is not None:
+                    ordering_stats.children_reused += 1
             else:
-                child = snapshot.play(turn, move)
+                child = _child_snapshot(snapshot, turn, move)
             _check()
+            pre_moves: ai_engine.LegalMoves | None = None
+            if pre_mask is not None and reuse_ordering_children:
+                pre_moves = bb_mod.legal_moves_from_mask(pre_mask)
+                if ordering_stats is not None:
+                    ordering_stats.legal_masks_reused += 1
             child_hint = hint[1:] if move == preferred and mode != 'root-pv' else ()
             try:
                 value, _ = _visit(
-                    child, other, remaining - 1, alpha, beta, ply=ply + 1, hint=child_hint
+                    child,
+                    other,
+                    remaining - 1,
+                    alpha,
+                    beta,
+                    ply=ply + 1,
+                    hint=child_hint,
+                    precomputed_moves=pre_moves,
                 )
                 _check()
                 # 根で行・列順が先の候補はfail-low同値を全窓で確定する。
                 if (
-                    known is not None
-                    and mode in ('root-pv', 'root-pv-line', 'root-rank')
+                    is_root
+                    and spec.reorders_root
+                    and remaining > 1
                     and selected is not None
                     and (move[1], move[0]) < (selected[1], selected[0])
                     and value == best
@@ -503,6 +744,7 @@ def search_iterative(
                         float('inf'),
                         ply=ply + 1,
                         hint=child_hint,
+                        precomputed_moves=pre_moves,
                     )
                     _check()
             except _SearchInterrupted:
@@ -542,7 +784,7 @@ def search_iterative(
                         bound,
                     )
                 )
-            if known is not None and mode == 'root-rank':
+            if is_root and mode == 'root-rank':
                 current_root[move] = (
                     value,
                     'UPPER' if value <= alpha else 'LOWER' if value >= beta else 'EXACT',
@@ -551,8 +793,8 @@ def search_iterative(
                 (maximizing and value > best)
                 or (not maximizing and value < best)
                 or (
-                    known is not None
-                    and mode in ('root-pv', 'root-pv-line', 'root-rank')
+                    is_root
+                    and spec.reorders_root
                     and value == best
                     and selected is not None
                     and (move[1], move[0]) < (selected[1], selected[0])
@@ -565,22 +807,133 @@ def search_iterative(
                 alpha = max(alpha, best)
             else:
                 beta = min(beta, best)
-            if alpha >= beta and index + 1 < len(sequence):
-                cutoffs += 1
-                if known is None and mode in ('killer', 'killer-history'):
-                    current = killers.setdefault(ply, [])
-                    if move in current:
-                        current.remove(move)
-                    current.insert(0, move)
-                    del current[2:]
-                if known is None and mode in ('history', 'killer-history'):
-                    key_history = (turn, move)
-                    history[key_history] = min(
-                        1_000_000, history.get(key_history, 0) + remaining * remaining
-                    )
+            if alpha >= beta and index + 1 < total_moves:
+                _record_cutoff(move, index, eager=eager)
+                return True
+            return False
+
+        eager_moves: tuple[ai_engine.Move, ...] = ()
+        if spec.eager_killer and prior_killers:
+            eager_list = [k for k in prior_killers if k in moves]
+            if eager_list:
+                eager_moves = tuple(eager_list)
                 if ordering_stats is not None:
-                    ordering_stats.first_cutoffs += index == 0
-                break
+                    ordering_stats.eager_attempts += 1
+                for eager_idx, eager_move in enumerate(eager_moves):
+                    if _explore_one(eager_idx, eager_move, None, None, eager=True):
+                        _check()
+                        if table is not None and key is not None:
+                            table.store(index_slot, key, remaining, best, window)
+                            _check()
+                        return best, selected
+
+        remaining_moves: ai_engine.LegalMoves = (
+            tuple(m for m in moves if m not in eager_moves) if eager_moves else moves
+        )
+        if remaining_moves:
+            order_started = time.perf_counter_ns() if ordering_stats is not None else 0
+            sequence = sorted(
+                remaining_moves,
+                key=(
+                    (lambda m: (m[1], m[0]))
+                    if is_root or not ordered
+                    else (
+                        lambda m: (
+                            m not in _CORNERS,
+                            -ai_engine.POSITION_WEIGHTS[m[1]][m[0]],
+                            m[1],
+                            m[0],
+                        )
+                    )
+                ),
+            )
+            ordered_entries: list[tuple[ai_engine.Move, _Snapshot | None, int | None]]
+            if apply_board and spec.board_metric is not None:
+                scored_entries: list[
+                    tuple[
+                        tuple[int, int | _BoardMetricKey, int | _BoardMetricKey, int],
+                        ai_engine.Move,
+                        _Snapshot,
+                        int | None,
+                    ]
+                ] = []
+                for static_idx, move in enumerate(sequence):
+                    _check()
+                    child = _child_snapshot(snapshot, turn, move)
+                    _check()
+                    metric_key, opp_mask = _board_metric_for(
+                        child, turn, other, ply, spec.board_metric
+                    )
+                    if ordering_stats is not None:
+                        ordering_stats.board_evals += 1
+                    killer_rank = (
+                        prior_killers.index(move) if prior_killers and move in prior_killers else 2
+                    )
+                    hist_rank = (
+                        -history.get((turn, move), 0)
+                        if not is_root and not endgame_static and spec.use_history
+                        else 0
+                    )
+                    sort_key: tuple[int, int | _BoardMetricKey, int | _BoardMetricKey, int] = (
+                        (killer_rank, hist_rank, metric_key, static_idx)
+                        if spec.history_before_board
+                        else (killer_rank, metric_key, hist_rank, static_idx)
+                    )
+                    scored_entries.append((sort_key, move, child, opp_mask))
+                scored_entries.sort(key=lambda item: item[0])
+                ordered_entries = [(item[1], item[2], item[3]) for item in scored_entries]
+            else:
+                if (
+                    ordered
+                    and not is_root
+                    and not endgame_static
+                    and (prior_killers or spec.use_history)
+                ):
+                    sequence.sort(
+                        key=lambda m: (
+                            prior_killers.index(m) if prior_killers and m in prior_killers else 2,
+                            -history.get((turn, m), 0) if spec.use_history else 0,
+                        )
+                    )
+                if is_root and mode == 'root-rank' and prior:
+                    # 前回の正確な根値だけを順位付けし、境界値同士は既存順を維持する。
+                    sequence.sort(
+                        key=lambda m: (
+                            0 if m == prior[0] else 1,
+                            0 if previous_root.get(m, (0.0, 'UNKNOWN'))[1] == 'EXACT' else 1,
+                            -previous_root[m][0]
+                            if m in previous_root and previous_root[m][1] == 'EXACT'
+                            else 0.0,
+                        )
+                    )
+                # 根は行・列順を維持する。旧主変化と一致する内部の合法手だけを優先する。
+                promote = (
+                    not is_root
+                    and mode in ('pv', 'root-pv-line')
+                    or (is_root and mode in ('root-pv', 'root-pv-line'))
+                )
+                if promote and preferred is not None and preferred in sequence:
+                    position = sequence.index(preferred)
+                    if position:
+                        sequence.insert(0, sequence.pop(position))
+                ordered_entries = [(m, None, None) for m in sequence]
+
+            if ordering_stats is not None:
+                delta_ns = time.perf_counter_ns() - order_started
+                ordering_stats.ordering_ns += delta_ns
+                ordering_stats.ordering_nodes += 1
+                if is_root:
+                    ordering_stats.root_ordering_ns += delta_ns
+                else:
+                    ordering_stats.internal_ordering_ns += delta_ns
+                ordering_stats.pv_candidates += not is_root and preferred is not None
+                ordering_stats.pv_legal += position >= 0
+                ordering_stats.pv_promoted += position > 0
+            _check()
+            offset = len(eager_moves)
+            for rel_index, (move, pre_child, pre_mask) in enumerate(ordered_entries):
+                if _explore_one(offset + rel_index, move, pre_child, pre_mask):
+                    break
         if ordering_stats is not None and position >= 0 and entry_alpha < best < entry_beta:
             ordering_stats.pv_exact_nodes += 1
             ordering_stats.pv_exact_best += selected == preferred

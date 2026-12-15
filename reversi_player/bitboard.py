@@ -41,6 +41,16 @@ _RAYS = tuple(
 )
 
 
+def legal_moves_from_mask(mask: int) -> ai_engine.LegalMoves:
+    """合法手ビット集合を下位ビットから走査し、行・列順の座標列へ変換する。"""
+    moves = []
+    while mask:
+        bit = mask & -mask
+        moves.append(_COORDINATES[bit.bit_length() - 1])
+        mask ^= bit
+    return tuple(moves)
+
+
 def _move_bit(move: ai_engine.Move) -> int:
     """妥当な(x,y)をビットへ変換し、範囲外やboolを拒否する。"""
     if type(move) is not tuple or len(move) != 2:
@@ -131,13 +141,7 @@ class BitPosition:
 
     def legal_moves(self, color: str) -> ai_engine.LegalMoves:
         """合法手を下位ビットから走査し、行・列順に返す。"""
-        mask = self.legal_mask(color)
-        moves = []
-        while mask:
-            bit = mask & -mask
-            moves.append(_COORDINATES[bit.bit_length() - 1])
-            mask ^= bit
-        return tuple(moves)
+        return legal_moves_from_mask(self.legal_mask(color))
 
     def _flips(self, own: int, opponent: int, start: int) -> int:
         """着手ビットから、自色で閉じた相手石の集合を返す。"""

@@ -196,6 +196,52 @@ _EVALUATORS = {
 }
 
 
+def opponent_potential_mobility(position: BitPosition, mover_color: str) -> int:
+    """着手後盤面で、着手側の石に8近傍で隣接する空きマスの個数を返す。
+
+    同一の空きマスはビット和集合により重複計上しない。
+    """
+    if mover_color == 'B':
+        own = position.black
+    elif mover_color == 'W':
+        own = position.white
+    else:
+        raise ValueError('invalid_color')
+    empty = _FULL ^ (position.black | position.white)
+    return _count(_neighbors(own) & empty)
+
+
+def light_ordering_score(
+    position: BitPosition,
+    mover_color: str,
+    own_mask: int,
+    opp_mask: int,
+) -> int:
+    """着手後盤面の角・Mobility・潜在Mobilityを着手側視点で軽量採点する。
+
+    既存W0の中盤係数（角100、Mobility 32、潜在Mobility 5）を用いる。
+    両者合法手なしの終局時は確定石差から非終局範囲外の値を返し、パスは非終局として扱う。
+    """
+    if mover_color == 'B':
+        own, opp = position.black, position.white
+    elif mover_color == 'W':
+        own, opp = position.white, position.black
+    else:
+        raise ValueError('invalid_color')
+    if opp_mask == 0 and own_mask == 0:
+        diff = _count(own) - _count(opp)
+        if diff > 0:
+            return 5_000_000 + 5000 * diff
+        if diff < 0:
+            return -5_000_000 + 5000 * diff
+        return 0
+    empty = _FULL ^ (own | opp)
+    corners = _count(own & _CORNERS) - _count(opp & _CORNERS)
+    mobility = _count(own_mask) - _count(opp_mask)
+    potential = _count(_neighbors(opp) & empty) - _count(_neighbors(own) & empty)
+    return 100 * corners + 32 * mobility + 5 * potential
+
+
 def evaluator(name: str) -> Callable[[BitPosition, str], float]:
     """実験名を非終局Bitboard評価に結び付ける。"""
     try:
