@@ -1,0 +1,204 @@
+{
+  "format_version": 1,
+  "kind": "ordering-game-development",
+  "status": "preregistered",
+  "experiment": "20261216-01",
+  "smoke_experiment": "20261216-02",
+  "target_commit": "6c99ccbae1db4fee3307330c966788d4e3f0a3dd",
+  "workers": 1,
+  "fixed": {
+    "evaluation": "manual-mobility",
+    "weights": [
+      100,
+      32,
+      5,
+      -6,
+      25,
+      -35,
+      -12,
+      0
+    ],
+    "board_backend": "bitboard",
+    "algorithm": "Alpha-Beta",
+    "tt_capacity": 0,
+    "internal_limit_ns": 6500000000,
+    "target_ns": 7000000000,
+    "external_genmove_s": 10,
+    "startup_s": 5,
+    "routine_s": 1,
+    "depth_policy": "time-priority iterative deepening",
+    "legs_per_pair": 2,
+    "color_swap": true,
+    "opening_placements": 12
+  },
+  "variants": [
+    "static",
+    "killer",
+    "killer-history",
+    "adap-int-ekh-m1",
+    "adap-d3-ekh-m1"
+  ],
+  "matchups": [
+    {
+      "key": "s1",
+      "a": "static",
+      "b": "killer",
+      "label": "静的順序 vs Killer"
+    },
+    {
+      "key": "s2",
+      "a": "static",
+      "b": "killer-history",
+      "label": "静的順序 vs Killer+History"
+    },
+    {
+      "key": "s3",
+      "a": "static",
+      "b": "adap-int-ekh-m1",
+      "label": "静的順序 vs 適応・内部ノード限定 EKH M1"
+    },
+    {
+      "key": "s4",
+      "a": "static",
+      "b": "adap-d3-ekh-m1",
+      "label": "静的順序 vs 適応・残り深度3以上 EKH M1"
+    },
+    {
+      "key": "s5",
+      "a": "adap-int-ekh-m1",
+      "b": "adap-d3-ekh-m1",
+      "label": "適応・内部ノード限定 EKH M1 vs 適応・残り深度3以上 EKH M1"
+    }
+  ],
+  "pairs_per_matchup": 12,
+  "seeds": {
+    "generation": 202612160501,
+    "selection": 202612160511,
+    "match": 202612160531,
+    "harness_selection": 202612160532,
+    "bootstrap": 202612160533
+  },
+  "statistics": {
+    "method": "paired_bootstrap_percentile_v1",
+    "replicates": 20000,
+    "confidence": 0.95,
+    "unit": "opening pair (two color-swapped games)",
+    "interval": "percentile bootstrap over eligible pairs",
+    "seed": 202612160533
+  },
+  "openings": {
+    "benchmark_set": "benchmark_sets/ordering_3/20261216-01.json",
+    "benchmark_set_sha256": "81952abbb0f20714cc7d518e0ad7730f0654ce33968bc443807252058b27f7e8",
+    "placements": 12,
+    "production": 12,
+    "smoke": 1,
+    "generation_seed": 202612160501,
+    "selection_seed": 202612160511
+  },
+  "execution": {
+    "mode": "pair-major, one worker; matchup order rotated by opening index",
+    "scheduled_pairs": 60,
+    "scheduled_games": 120,
+    "smoke_pairs": 2,
+    "smoke_games": 4,
+    "pair_definition": "same opening, colors swapped; each leg is a complete game",
+    "pause_boundary": "between pairs only; a pair in progress is not split",
+    "resume_policy": "reuse completed verified attempts; preserve rejected/failed attempts",
+    "duplicate_launch_prevention": "OS byte-range run.lock plus launch.json PID/identity check",
+    "output_root": "evaluation_results/ordering-3"
+  },
+  "acceptance": {
+    "primary_endpoint": "mean focus point rate per eligible opening pair (win=1, draw=0.5, loss=0)",
+    "eligible_pair": "report integrity errors empty; gameplay and coverage verified; both legs complete/verified; colors swapped; no abnormal exit",
+    "decision_labels": {
+      "focus_superiority_supported": "95% CI lower bound > 0.5",
+      "focus_inferiority_supported": "95% CI upper bound < 0.5",
+      "focus_noninferiority_supported": "95% CI lower bound > 0.45",
+      "undetermined": "otherwise",
+      "undetermined_no_eligible_pairs": "no eligible pairs"
+    },
+    "adoption": "none; this is development screening only. Formal Candidate-C adoption requires a separate independent preregistered evaluation.",
+    "diagnostic_pairs": "preserved and excluded from the primary estimate; not retried automatically"
+  },
+  "supplemental_checks": [
+    "external response > 7s count must be zero for an eligible pair",
+    "internal search > 6.5s and stop deadline offsets are reported",
+    "mean completed depth, nodes, leaves, search seconds, and stop reasons are reported",
+    "black/white balance and color-swapped leg scores are reported",
+    "gameplay, coverage, integrity, protocol, and exit-code failures are reported"
+  ],
+  "abnormal_handling": {
+    "protocol_or_exit_failure": "pair is diagnostic; all evidence is preserved; no automatic retry",
+    "environment_stop": "run pauses or stops with environment evidence; no game is fabricated or rewritten",
+    "resume": "new attempt only for an incomplete pair; completed pairs are reverified and reused",
+    "interrupted_attempt": "attempt and error.json are preserved; it is never counted as a completed pair"
+  },
+  "pause_resume": {
+    "request_file": "pause.request",
+    "ack_files": "pause-ack.json and pause-ack-*.json",
+    "state_file": "run-state.json",
+    "resume_command": "python -B -m tools.ordering_3 resume --config configs/ordering_3/20261216-01.json --mode production"
+  },
+  "aggregation": {
+    "script": "tools/ordering_3.py analyze",
+    "outputs": [
+      "analysis.json",
+      "analysis.md"
+    ],
+    "unit": "opening pair; one point per pair; two color-swapped games averaged",
+    "confidence": 0.95,
+    "bootstrap_replicates": 20000,
+    "matchup_seed_offsets": "bootstrap seed plus matchup index; margin uses seed plus 100 plus index"
+  },
+  "compute_environment": {
+    "machine": "LAPTOP-9NCN6GKI",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.13.5",
+    "executable": "C:\\Users\\taaai\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+    "workers": 1,
+    "battery_stop_percent": 20,
+    "cpu_ratio_limit": 1.2,
+    "power_policy": "AC connected; battery >= 20%; process-scoped sleep hold"
+  },
+  "source_preservation": {
+    "target_commit": "6c99ccbae1db4fee3307330c966788d4e3f0a3dd",
+    "clean_worktree_required": true,
+    "source_manifest_sha256": "013ee3fd4a8a76914706a8c63d4b0edd5ee67ae31e15bf37d2636b9f7efd67be",
+    "worktree": "evaluation_results/worktrees/ordering-3-20261216-01",
+    "source_manifest_file_count": 31,
+    "manifest_serialization": "sha256 of canonical JSON (sort_keys, UTF-8, no whitespace)"
+  },
+  "source_manifest": {
+    "harness/__init__.py": "fc1c6fe693d322e53503f124dc30270ab86735ea4c4f327a89dc993ea0e4598d",
+    "harness/analysis.py": "8bd78a6c05f97f7849cf874b568602748476002e747e2297666ec4ed2871388f",
+    "harness/contracts.py": "cda6adec7f0c08285b94724b02c76dbc9d6e70026ae75b8342e97b96ee075a29",
+    "harness/evaluate.py": "e50ba0a5df609ed1b7608ce8c34c7e560b9c731f907fc8af7a8299878d726591",
+    "harness/openings.py": "11d14dc64f4ba2f66475d5f664770ef81ebe6501c339f9c6fafe469b5e88f26f",
+    "harness/protocol.py": "92d44e40e10d647ca6f907ffb2273334559f84e27db92fee207b26c62d8a5685",
+    "harness/referee.py": "e691c07dcf0a0d081a07fea8afbe405728fb35dcdcc7f7e0ac939be6393928cf",
+    "harness/search_budget.py": "5378748a7ccf197ddde165a59b99bed2039a94bb51dcf8566b5617554a26cb3e",
+    "harness/seeded_player.py": "28aff247d165b703e1fbdc2a025121160c141edc1918f6ac85e1ab330e656084",
+    "harness/statistics.py": "8ee5bba24d7d6fa8fa5ab0f558896efb264327bcbb64d1453e25e2d47fef4e00",
+    "reversi_player/ai_engine.py": "7183233c3f79557f0d83db9cadb1b19d340ca63308f9197a2d781f65b171b35f",
+    "reversi_player/bitboard.py": "5c18c1943194a29734d4c8791f19155604fb2cb6b1e40c7f87d62891507b7b4b",
+    "reversi_player/manual_evaluation.py": "26e77140c35fa67e51f76154a20d14a0f5384c9106c83dc0d32b4c8336f12011",
+    "reversi_player/nn_evaluation.py": "a6c1b97262ff31291a4a02aaf964cb7dfd1d7ff4b2b5941081f98c89b4c93caa",
+    "reversi_player/ntuple.py": "3c7b3b65389fe4ec39c2eb559c0747d04b877a5f446b21e31947dfb8ebcf9ab6",
+    "reversi_player/ntuple_bitboard.py": "a3958572d3fd14a75a492e9f5b76e2678181f8811e5891656ae1d73307176c54",
+    "reversi_player/ntuple_io.py": "04fa92abf71959441336026859d7a285889926404c1aa2c46c915127cf66b3d6",
+    "reversi_player/phase6_player.py": "6e707c6bf1c95ee93f157f0835d4a3c7f8578e7c2157325a9e51b7d77a0c1e46",
+    "reversi_player/reversi.py": "03873e319c9d604c7be02530f28a7ee786db5c0f2f3afd86f2503efb564d0ddc",
+    "reversi_player/search_trace.py": "6741d3f7d4e4af3c9c5313a911c26c00207ef0e0cb612a07f0ff0e2d2f8296c1",
+    "reversi_player/timed_search.py": "880a81dd53c44732566809fb74e6df3d5d25aa3165ce59cdeeac61f7048b43a2",
+    "reversi_player/web.py": "5ee966cee3af192a588cb5c0393abe2d4e840e6c2b31b37458032a45ccdfc6c9",
+    "reversi_player/response_config.json": "092b2c88fdc3c341c3bbb72e88eb8df853135c882a0f8e0f7bd4535ee28526ef",
+    "tools/__init__.py": "02a3c2071adedd371b1d2c6cf32eeb7c619082ba1e8b3895639c0a4094e3559d",
+    "tools/ordering_3.py": "ed717b420fb063f24e1535904100c497e8af3b783f53624815e737f9e62141e5",
+    "tools/development_pairs.py": "cf4b41825c399b3e3e81d75f2312a84a32b215f391b1e416c1bc0145fe775552",
+    "tools/experiment_environment.py": "3c5fa666f16505ae361b0337e3286e347fcc6686d2c29ada72320691d2918979",
+    "tools/manual_b_backend.py": "07709a46575bb5b83c29763f15243d3060d281e1ef6f70111115026ff2118de8",
+    "tools/phase7_longrun_os.py": "300167ee6224485563595402c90544142e7f0a99d2c91c9121d0a026d733f451",
+    "baselines/manual_mt_v1/manifest.json": "42379466116ce56dd4c44bb6d45b9b50414696a427df72f35f6c2cfaff897a15",
+    "baselines/manual_mt_v1/response_config.json": "092b2c88fdc3c341c3bbb72e88eb8df853135c882a0f8e0f7bd4535ee28526ef"
+  }
+}
