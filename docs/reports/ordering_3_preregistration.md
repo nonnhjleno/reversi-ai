@@ -95,7 +95,11 @@ Benchmark Set の SHA-256:
 - 先行する実装 commit: `3bce6391f2b8a502119de0740d58439204573a95`
 - メタデータ更新 commit: 本 commit（`target_commit` と本書だけを更新し、ソース bytes は変更しない）
 - 実行時は clean worktree を要求し、`HEAD` が対象 commit の子孫であることを確認する。
-- 実行 worktree: `evaluation_results/worktrees/ordering-3-20261216-01`
+- 実行ディレクトリ: リポジトリルート `C:\School\2026\後期\00_授業資料\情報学演習Ｂ`
+- 専用 worktree `evaluation_results/worktrees/ordering-3-20261216-01` は起動前に削除した。
+  Windows の `core.autocrlf=true` により worktree 展開時の改行変換で `source_manifest` と
+  bytes が一致しなかったためである。本番は clean なリポジトリルートから実行し、
+  起動時に 31 ファイルの SHA-256 を再検証する（起動前の実行環境修正）。
 - 実行ファイル: `C:\Users\taaai\AppData\Local\Programs\Python\Python313\python.exe`
 - 実行時 Python: 3.13.5
 

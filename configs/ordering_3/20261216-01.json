@@ -164,11 +164,13 @@
     "target_commit": "5a49b9b85ae904747ed11ea2a34404d13407dd2b",
     "clean_worktree_required": true,
     "source_manifest_sha256": "87919dda8c5af72a7ddc47ff56ebe24eea339594afe8e852521866e401362486",
-    "worktree": "evaluation_results/worktrees/ordering-3-20261216-01",
+    "worktree": ".",
     "source_manifest_file_count": 31,
     "manifest_serialization": "sha256 of canonical JSON (sort_keys, UTF-8, no whitespace)",
     "code_commit": "5a49b9b85ae904747ed11ea2a34404d13407dd2b",
-    "metadata_commit_note": "The final metadata-only commit updates target_commit and the preregistration document; source files are unchanged from the code commit."
+    "metadata_commit_note": "The final metadata-only commit updates target_commit and the preregistration document; source files are unchanged from the code commit.",
+    "execution_directory": "C:\\School\\2026\\後期\\00_授業資料\\情報学演習Ｂ",
+    "worktree_note": "The dedicated worktree was removed before launch because Windows core.autocrlf converted source bytes during checkout, so the source_manifest did not match. Production runs from the clean repository root, whose bytes match source_manifest."
   },
   "source_manifest": {
     "harness/__init__.py": "fc1c6fe693d322e53503f124dc30270ab86735ea4c4f327a89dc993ea0e4598d",
