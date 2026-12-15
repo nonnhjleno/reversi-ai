@@ -8,6 +8,7 @@ import json
 import math
 import os
 import platform
+import subprocess
 import sys
 import tempfile
 import uuid
@@ -870,6 +871,23 @@ def _evaluate(script_a: _Path, script_b: _Path, games: int | None = None, seed: 
     return report
 
 
+def _game_quality_after(report: _SourceReport) -> None:
+    """完了済み原証拠を補助評価へ渡す。失敗は正式評価に反映しない。"""
+    evidence = Path(report['evidence']['root'])
+    project = Path(__file__).resolve().parents[1]
+    try:
+        outcome = subprocess.run(
+            [sys.executable, '-B', '-m', 'tools.game_quality', 'analyze',
+             '--source', str(evidence / 'run-state.json'),
+             '--output', str(evidence / 'game_quality')],
+            cwd=project, stdout=subprocess.DEVNULL, check=False,
+        )
+        if outcome.returncode:
+            print(f'Game Quality stopped: {outcome.returncode} ({evidence})', file=sys.stderr)
+    except (OSError, KeyboardInterrupt) as error:
+        print(f'Game Quality stopped: {error} ({evidence})', file=sys.stderr)
+
+
 def evaluate(script_a: _Path, script_b: _Path, games: int | None = None, seed: int = 20261009,
               startup_timeout: float = 5.0, command_timeout: float = 1.0, genmove_timeout: float = 10.0,
               assets_a: Iterable[_Path] = (), assets_b: Iterable[_Path] = (),
@@ -877,11 +895,11 @@ def evaluate(script_a: _Path, script_b: _Path, games: int | None = None, seed: i
               config_a: object = None, config_b: object = None, budget_policy: str = 'descriptive',
               evaluation_profile: str = 'descriptive', require_budget_verification: bool = False,
               confidence: float = 0.95, evidence_dir: _Path | None = None,
-              bootstrap_seed: int | None = None) -> _SourceReport:
+              bootstrap_seed: int | None = None, *, game_quality: bool | None = None) -> _SourceReport:
     """取得API。preflight不正は元例外、開始後のI/O/保存障害は運用例外で区別する。"""
     operation: _Operation = {'started': False, 'phase': 'preflight', 'operation_id': None, 'path': evidence_dir}
     try:
-        return _evaluate(
+        report = _evaluate(
             script_a, script_b, games, seed, startup_timeout, command_timeout, genmove_timeout,
             assets_a, assets_b, openings_file, selection_seed, config_a, config_b, budget_policy,
             evaluation_profile, require_budget_verification, confidence, evidence_dir, operation,
@@ -894,6 +912,11 @@ def evaluate(script_a: _Path, script_b: _Path, games: int | None = None, seed: i
             raise contracts.ArtifactWriteError(operation['phase'], getattr(error, 'filename', None) or operation['path'],
                                                operation['operation_id'], error) from error
         raise
+    if game_quality is True or (
+        game_quality is None and evaluation_profile != 'smoke' and _game_checkpoint.get() is None
+    ):
+        _game_quality_after(report)
+    return report
 
 
 
@@ -933,6 +956,7 @@ def main() -> int:
     parser.add_argument('--bootstrap-seed', type=int)
     parser.add_argument('--budget-policy', choices=('descriptive', 'equal-time', 'equal-work', 'baseline-asymmetric'), default='descriptive')
     parser.add_argument('--evaluation-profile', choices=('smoke', 'descriptive', 'confirmatory', 'confirmatory-time', 'deployment'), default='descriptive')
+    parser.add_argument('--game-quality', choices=('gq0', 'gq1'))
     parser.add_argument('--require-budget-verification', action='store_true')
     parser.add_argument('--confidence', type=float, default=0.95)
     parser.add_argument('--ci-method', choices=('finite-population-bound',), default='finite-population-bound')
@@ -975,6 +999,7 @@ def main() -> int:
                 confidence=arguments.confidence,
                 evidence_dir=evidence_dir,
                 bootstrap_seed=arguments.bootstrap_seed,
+                game_quality=None if arguments.game_quality is None else arguments.game_quality == 'gq1',
             )
             operation_started = True
             success = analysis.assess_evaluation(

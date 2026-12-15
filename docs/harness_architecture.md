@@ -723,3 +723,7 @@ flowchart LR
  T -->|上限内かつexit0かつerrorなし| P[PASS候補 / 既存証拠検査へ]
  T -->|終了値や回収に失敗| F
 ```
+## Game Qualityの依存と保存
+
+`harness.evaluate` の取得終了後に、保存済み `run-state.json` を渡して `tools.game_quality` を別プロセスで呼ぶ。補助評価は `referee` と `tools.search_quality` の参照探索を使う。取得中の局面には介入せず、正式評価の戻り値は補助処理の成否と独立する。解析済み対局は入力・profileハッシュとともに局単位で保存し、再開時に照合する。
+
