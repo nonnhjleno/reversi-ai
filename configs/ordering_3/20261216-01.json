@@ -2,7 +2,7 @@
   "format_version": 1,
   "kind": "ordering-game-development",
   "status": "preregistered",
-  "experiment": "20261216-01",
+  "experiment": "20261216-03",
   "smoke_experiment": "20261216-02",
   "target_commit": "5a49b9b85ae904747ed11ea2a34404d13407dd2b",
   "workers": 1,
@@ -204,5 +204,15 @@
     "tools/phase7_longrun_os.py": "300167ee6224485563595402c90544142e7f0a99d2c91c9121d0a026d733f451",
     "baselines/manual_mt_v1/manifest.json": "42379466116ce56dd4c44bb6d45b9b50414696a427df72f35f6c2cfaff897a15",
     "baselines/manual_mt_v1/response_config.json": "092b2c88fdc3c341c3bbb72e88eb8df853135c882a0f8e0f7bd4535ee28526ef"
+  },
+  "amendment": {
+    "date": "2026-12-16",
+    "reason": "The first production launch (20261216-01) produced one diagnostic pair because the startup name probe for player A exceeded the 4.855 s startup deadline (4.877 s); no eligible pair was recorded.",
+    "action": "Relaunched the unchanged design under experiment 20261216-03 after pre-warming the player imports. The diagnostic launch is preserved under evaluation_results/ordering-3/20261216-01 and is excluded from analysis.",
+    "conditions_changed": false,
+    "search_or_ordering_changed": false,
+    "first_launch_output": "evaluation_results/ordering-3/20261216-01",
+    "first_launch_pid": 30764,
+    "first_launch_started_at": "2026-12-15T21:24:23.565112+00:00"
   }
 }

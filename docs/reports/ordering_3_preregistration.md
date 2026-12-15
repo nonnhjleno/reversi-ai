@@ -1,11 +1,12 @@
 # Ordering-3 開発用対局実験 事前登録
 
-- 状態: `preregistered`
+- 状態: `preregistered`（初回起動の技術的障害を 1.1 に記録）
 - 種別: 開発用の記述的比較（正式な Candidate-C 独立評価ではない）
-- 本番実験 ID: `20261216-01`
+- 本番実験 ID: `20261216-03`
 - Smoke 実験 ID: `20261216-02`
 - 本番設定: `configs/ordering_3/20261216-01.json`
-- 本番出力: `evaluation_results/ordering-3/20261216-01`
+- 本番出力: `evaluation_results/ordering-3/20261216-03`
+- 初回起動: `20261216-01`（診断 1 ペアのみ、解析対象外）
 - Smoke 出力: `evaluation_results/ordering-3/20261216-02`
 - 実装: `tools/ordering_3.py`
 - 固定 Benchmark Set: `benchmark_sets/ordering_3/20261216-01.json`
@@ -21,6 +22,17 @@
 本実験の結果だけを根拠に候補を正式採用しない。正式採用には、別の独立した事前登録・
 独立開局・独立 seed による評価が必要である。本実験の開局・seed・結果を、その独立評価に
 流用しない。
+
+### 1.1 初回起動の診断と再登録
+
+2026-12-16 06:24 JST の初回起動 `20261216-01` は、最初のペア `01-s1` で
+プレイヤー A の起動 `name` 応答が 4.877 秒となり、起動期限 4.855 秒を超えた。
+探索・順序付けは開始されておらず、対局は 0 局、診断 1 ペアのみである。
+証拠は `evaluation_results/ordering-3/20261216-01` に保全し、解析対象外とする。
+
+設計・固定条件・開局・seed・対局数は変更せず、OS のファイルキャッシュを温めた後、
+本番実験 ID `20261216-03` として再起動した。`20261216-01` の診断ペアは
+再試行・流用せず、`20261216-03` の 60 ペアを本番解析に使う。
 
 ## 2. 固定条件
 
@@ -96,10 +108,10 @@ Benchmark Set の SHA-256:
 - メタデータ更新 commit: 本 commit（`target_commit` と本書だけを更新し、ソース bytes は変更しない）
 - 実行時は clean worktree を要求し、`HEAD` が対象 commit の子孫であることを確認する。
 - 実行ディレクトリ: リポジトリルート `C:\School\2026\後期\00_授業資料\情報学演習Ｂ`
-- 専用 worktree `evaluation_results/worktrees/ordering-3-20261216-01` は起動前に削除した。
-  Windows の `core.autocrlf=true` により worktree 展開時の改行変換で `source_manifest` と
-  bytes が一致しなかったためである。本番は clean なリポジトリルートから実行し、
-  起動時に 31 ファイルの SHA-256 を再検証する（起動前の実行環境修正）。
+- 専用 worktree は起動前に削除した。Windows の `core.autocrlf=true` により
+  worktree 展開時の改行変換で `source_manifest` と bytes が一致しなかったためである。
+  本番は clean なリポジトリルートから実行し、起動時に 31 ファイルの SHA-256 を
+  再検証する（起動前の実行環境修正）。
 - 実行ファイル: `C:\Users\taaai\AppData\Local\Programs\Python\Python313\python.exe`
 - 実行時 Python: 3.13.5
 
@@ -175,9 +187,9 @@ Manifest の正規化 JSON に対する SHA-256:
 
 出力:
 
-- `evaluation_results/ordering-3/20261216-01/analysis.json`
-- `evaluation_results/ordering-3/20261216-01/analysis.md`
-- `evaluation_results/ordering-3/20261216-01/status.json`
+- `evaluation_results/ordering-3/20261216-03/analysis.json`
+- `evaluation_results/ordering-3/20261216-03/analysis.md`
+- `evaluation_results/ordering-3/20261216-03/status.json`
 
 比較ごとに `scheduled_pairs`、`eligible_pairs`、`diagnostic_pairs`、`games`、
 勝点率と区間、平均石差と区間、over-7 秒、over-6.5 秒、faults、error_count、深さ指標を含める。
