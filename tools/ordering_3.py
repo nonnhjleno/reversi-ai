@@ -936,9 +936,19 @@ def _ensure_registration(
         if _load(schedule) != schedule_payload:
             raise ValueError('schedule differs from the current registration')
         return existing
-    if output.exists() and any(output.iterdir()):
-        raise ValueError('new run requires an empty output directory')
     output.mkdir(parents=True, exist_ok=True)
+    if not resume:
+        allowed = {
+            'logs',
+            'launch.json',
+            'launch.lock',
+            'run.lock',
+            'status.json',
+            'pause.request',
+        }
+        unexpected = sorted(item.name for item in output.iterdir() if item.name not in allowed)
+        if unexpected:
+            raise ValueError(f'new run output contains unexpected entries: {unexpected}')
     _write_new_json(path, payload)
     _write_new_json(schedule, schedule_payload)
     return payload
@@ -1183,8 +1193,6 @@ def _launch(config_path: Path, mode: str, *, resume: bool) -> int:
     else:
         _schedule(config, production_pools)
     output = _output(config, mode)
-    if not resume and output.exists() and any(output.iterdir()):
-        raise ValueError('new run requires an empty output directory')
     output.mkdir(parents=True, exist_ok=True)
     with development_pairs._lease(output / 'launch.lock'):
         if (output / 'launch.json').is_file():
@@ -1193,6 +1201,18 @@ def _launch(config_path: Path, mode: str, *, resume: bool) -> int:
                 current = identity(previous['pid'])
                 if current is not None and current.get('created') == previous.get('created'):
                     raise ValueError('a live run already exists')
+        if not resume:
+            allowed = {
+                'logs',
+                'launch.json',
+                'launch.lock',
+                'run.lock',
+                'status.json',
+                'pause.request',
+            }
+            unexpected = sorted(item.name for item in output.iterdir() if item.name not in allowed)
+            if unexpected:
+                raise ValueError(f'new run requires an empty output directory; found: {unexpected}')
         state_path = output / 'run-state.json'
         if resume and state_path.is_file() and _load(state_path).get('status') == 'completed':
             raise ValueError('the registered run is already complete')

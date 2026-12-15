@@ -163,7 +163,7 @@
   "source_preservation": {
     "target_commit": "3bce6391f2b8a502119de0740d58439204573a95",
     "clean_worktree_required": true,
-    "source_manifest_sha256": "013ee3fd4a8a76914706a8c63d4b0edd5ee67ae31e15bf37d2636b9f7efd67be",
+    "source_manifest_sha256": "87919dda8c5af72a7ddc47ff56ebe24eea339594afe8e852521866e401362486",
     "worktree": "evaluation_results/worktrees/ordering-3-20261216-01",
     "source_manifest_file_count": 31,
     "manifest_serialization": "sha256 of canonical JSON (sort_keys, UTF-8, no whitespace)",
@@ -195,7 +195,7 @@
     "reversi_player/web.py": "5ee966cee3af192a588cb5c0393abe2d4e840e6c2b31b37458032a45ccdfc6c9",
     "reversi_player/response_config.json": "092b2c88fdc3c341c3bbb72e88eb8df853135c882a0f8e0f7bd4535ee28526ef",
     "tools/__init__.py": "02a3c2071adedd371b1d2c6cf32eeb7c619082ba1e8b3895639c0a4094e3559d",
-    "tools/ordering_3.py": "ed717b420fb063f24e1535904100c497e8af3b783f53624815e737f9e62141e5",
+    "tools/ordering_3.py": "d3d3eb43c7e469dae924be7c717aeae43f838a7e20965ceda6be9989cede4512",
     "tools/development_pairs.py": "cf4b41825c399b3e3e81d75f2312a84a32b215f391b1e416c1bc0145fe775552",
     "tools/experiment_environment.py": "3c5fa666f16505ae361b0337e3286e347fcc6686d2c29ada72320691d2918979",
     "tools/manual_b_backend.py": "07709a46575bb5b83c29763f15243d3060d281e1ef6f70111115026ff2118de8",
