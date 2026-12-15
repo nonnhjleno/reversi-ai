@@ -4,7 +4,7 @@
   "status": "preregistered",
   "experiment": "20261216-01",
   "smoke_experiment": "20261216-02",
-  "target_commit": "6c99ccbae1db4fee3307330c966788d4e3f0a3dd",
+  "target_commit": "3bce6391f2b8a502119de0740d58439204573a95",
   "workers": 1,
   "fixed": {
     "evaluation": "manual-mobility",
@@ -161,12 +161,14 @@
     "power_policy": "AC connected; battery >= 20%; process-scoped sleep hold"
   },
   "source_preservation": {
-    "target_commit": "6c99ccbae1db4fee3307330c966788d4e3f0a3dd",
+    "target_commit": "3bce6391f2b8a502119de0740d58439204573a95",
     "clean_worktree_required": true,
     "source_manifest_sha256": "013ee3fd4a8a76914706a8c63d4b0edd5ee67ae31e15bf37d2636b9f7efd67be",
     "worktree": "evaluation_results/worktrees/ordering-3-20261216-01",
     "source_manifest_file_count": 31,
-    "manifest_serialization": "sha256 of canonical JSON (sort_keys, UTF-8, no whitespace)"
+    "manifest_serialization": "sha256 of canonical JSON (sort_keys, UTF-8, no whitespace)",
+    "code_commit": "3bce6391f2b8a502119de0740d58439204573a95",
+    "metadata_commit_note": "The final metadata-only commit updates target_commit and the preregistration document; source files are unchanged from the code commit."
   },
   "source_manifest": {
     "harness/__init__.py": "fc1c6fe693d322e53503f124dc30270ab86735ea4c4f327a89dc993ea0e4598d",

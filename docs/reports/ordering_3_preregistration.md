@@ -91,7 +91,8 @@ Benchmark Set の SHA-256:
 
 ## 6. ソース固定
 
-- 対象コード commit: 本事前登録コミット（`source_preservation.target_commit` に記録）
+- コード・設定 commit: `3bce6391f2b8a502119de0740d58439204573a95`
+- メタデータ更新 commit: 本 commit（`target_commit` と本書だけを更新し、ソース bytes は変更しない）
 - 実行時は clean worktree を要求し、`HEAD` が対象 commit の子孫であることを確認する。
 - 実行 worktree: `evaluation_results/worktrees/ordering-3-20261216-01`
 - 実行ファイル: `C:\Users\taaai\AppData\Local\Programs\Python\Python313\python.exe`
