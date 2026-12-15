@@ -1,0 +1,83 @@
+{
+  "artifact": "ranger-candidate-b-manual-mt-9s-20261216.zip",
+  "source_branch": "fix/server-python-compatibility",
+  "base_commit": "411c157abf3fd9458d02178a7f0543849d5c83d0",
+  "base_zip": "ranger-candidate-b-manual-mt-20261215-655adc5.zip",
+  "base_zip_sha256": "9053fb214b79a64bb7ccfee23d146b6d2023c97e05dc0950d39904f6a8db9a26",
+  "zip_sha256": "52f882c48e0a299a3cf3be532be22da9b3d42a9dab5643af092940f0c834d1b2",
+  "zip_size_bytes": 31694,
+  "research_baseline": "manual_mt_v1",
+  "comparison_scope": "Only response target and time-budget cap; same W0, Bitboard, Alpha-Beta, static ordering, no TT.",
+  "configuration": {
+    "evaluation": "manual-mobility",
+    "weights": [
+      100,
+      32,
+      5,
+      -6,
+      25,
+      -35,
+      -12,
+      0
+    ],
+    "algorithm": "Alpha-Beta",
+    "depth": "time-priority iterative deepening",
+    "move_ordering": "static",
+    "transposition_table_capacity": 0,
+    "board_backend": "bitboard",
+    "response_target_seconds": 9.5,
+    "policy_stop_margin_seconds": 0.5,
+    "new_depth_margin_seconds": 1.0,
+    "explicit_limit_ns": 9473684210,
+    "explicit_limit_reserve_ns": 473684210,
+    "command_stop_deadline_seconds": 9.0,
+    "explicit_limit_new_depth_seconds": 7.578947368,
+    "external_genmove_seconds": 10,
+    "routine_seconds": 1,
+    "startup_seconds": 5
+  },
+  "members": {
+    "ai_engine.py": "7183233c3f79557f0d83db9cadb1b19d340ca63308f9197a2d781f65b171b35f",
+    "bitboard.py": "5aa2fefe8d633146a45f0109f2ef47deeb661932df2250263f5328171c239925",
+    "manual_evaluation.py": "2d39ec7ea91fb03ea8f2a58d3d027ffe61d7d267c86e208b418896202a08494b",
+    "response_config.json": "e4b1ce74961101271d91902b70eb34d0bf704741cb4d08900a6b8afe314c9963",
+    "reversi.py": "03873e319c9d604c7be02530f28a7ee786db5c0f2f3afd86f2503efb564d0ddc",
+    "search_trace.py": "6741d3f7d4e4af3c9c5313a911c26c00207ef0e0cb612a07f0ff0e2d2f8296c1",
+    "timed_search.py": "dc46bfdf2820ca47fe1f27c18465b42d41dea1c850ba203257e822be02c7a837"
+  },
+  "changed_members": [
+    "response_config.json",
+    "timed_search.py"
+  ],
+  "verification": {
+    "python_versions": [
+      "CPython 3.13.5",
+      "CPython 3.7.9 Windows embeddable isolated"
+    ],
+    "standalone": true,
+    "normal_genmove_samples": 8,
+    "mean_genmove_seconds": 9.0004713875,
+    "max_genmove_seconds": 9.0008211,
+    "above_9_5_seconds": 0,
+    "above_10_seconds": 0,
+    "startup_max_seconds": 0.2315292,
+    "routine_max_seconds": 0.000407,
+    "internal_instrumented_samples": 2,
+    "last_completed_iteration_preserved": true,
+    "python37_initial_measurements_invalid_reason": "old frozen package path in original embedded Python _pth; isolated runtime used for final samples",
+    "quality_full": {
+      "status": "passed",
+      "pytest_passed": 2268,
+      "pytest_failed": 0,
+      "smoke": "passed",
+      "source_tracked_files_identical": 374,
+      "new_artifact_files_identical": 7,
+      "initial_submission_worktree_attempt": "failed: existing untracked evidence scripts and stale tests/missing historical package links; one new duplicated Python override was replaced by a patch",
+      "retest": "isolated worktree with source bytes matched and six previously published phase5 assets copied from main as test dependencies"
+    }
+  },
+  "evidence_file": "ranger-candidate-b-manual-mt-9s-20261216.evidence.tar.gz",
+  "evidence_sha256": "fca9019d7150a2961cee89ee6044e56008a0735702b33e4324c6ae530530dc03",
+  "quality_evidence_file": "ranger-candidate-b-manual-mt-9s-20261216.quality-evidence.tar.gz",
+  "quality_evidence_sha256": "dbeefe666637e170cfb8689f8dd9ac6410f2711f3b42197ce6b239eef6cc778f"
+}

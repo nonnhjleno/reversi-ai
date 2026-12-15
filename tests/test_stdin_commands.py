@@ -85,8 +85,6 @@ def submission_script(tmp_path):
         'manual_evaluation.py', 'bitboard.py', 'response_config.json',
     ):
         shutil.copyfile(SCRIPT.with_name(name), app / name)
-    profile = SCRIPT.parents[1] / 'submissions/phase10b/submission_config.json'
-    shutil.copyfile(profile, app / profile.name)
     return app / SCRIPT.name
 
 
@@ -105,7 +103,8 @@ import timed_search
 original = timed_search.TimedSelector
 
 def checked(legal, apply, policy, **kwargs):
-    assert policy.max_depth == 6
+    assert policy.max_depth == 4
+    assert policy.research_depth == 'time'
     assert policy.target_ns == 7000000000
     assert kwargs['limit_ns'] == 6500000000
     assert kwargs['board_backend'] == 'bitboard'
@@ -121,7 +120,6 @@ runpy.run_path(str(entry), run_name='__main__')
 assert checked.used
 """
     env = {key: value for key, value in os.environ.items() if not key.startswith('REVERSI_')}
-    env['REVERSI_EVAL_CONFIG'] = 'missing-experiment-config.json'
     result = subprocess.run(
         [sys.executable, '-B', '-c', code, str(submission_script)],
         input=b'name\n', capture_output=True, cwd=tmp_path, env=env, timeout=5,
@@ -131,16 +129,16 @@ assert checked.used
     assert result.stderr == b''
 
 
-def test_submission_rejects_invalid_profile(submission_script, tmp_path):
-    """破損した提出設定は名前応答より前に検出する。"""
-    submission_script.with_name('submission_config.json').write_text('{}', encoding='utf-8')
+def test_submission_rejects_invalid_response_config(submission_script, tmp_path):
+    """破損した応答時間設定は名前応答より前に検出する。"""
+    submission_script.with_name('response_config.json').write_text('{}', encoding='utf-8')
     result = subprocess.run(
         [sys.executable, '-B', str(submission_script)],
         input=b'name\n', capture_output=True, cwd=tmp_path, timeout=5,
     )
     assert result.returncode != 0
     assert result.stdout == b''
-    assert b'invalid_submission_profile' in result.stderr
+    assert b'invalid_response_config' in result.stderr
 
 
 class StandardInputCommandTests(unittest.TestCase):

@@ -1,0 +1,5 @@
+--- timed_search.py
++++ timed_search.py
+@@ -35 +35 @@
+-MAX_TIME_BUDGET_NS = 6_500_000_000
++MAX_TIME_BUDGET_NS = 9_473_684_210
