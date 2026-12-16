@@ -106,6 +106,61 @@ def test_asset_root_checks_only_the_requested_series_markers(
     assert research_assets.asset_root(('candidate-b/population.json',)) == mirror
 
 
+def test_root_hint_does_not_require_all_core_markers_in_one_root(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """CORE_MARKERSが複数rootに分散していても出力先候補を選べる。"""
+    markers = research_assets.CORE_MARKERS
+    split = len(markers) // 2
+    first, second = markers[:split], markers[split:]
+    external = tmp_path / 'external'
+    mirror = tmp_path / 'mirror'
+    for root, values in ((external, first), (mirror, second)):
+        for marker in values:
+            path = root / marker
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b'fixture')
+    monkeypatch.delenv(research_assets.ROOT_ENV, raising=False)
+    monkeypatch.setattr(research_assets, 'EXTERNAL_ROOT', external)
+    monkeypatch.setattr(research_assets, 'MIRROR_ROOT', mirror)
+
+    expected = external if len(first) >= len(second) else mirror
+    assert research_assets.root_hint() == expected
+
+
+def test_core_markers_resolve_independently_across_synthetic_roots(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """全seriesのmarkerを合成資産で別rootへ分け、個別hash照合できる。"""
+    external = tmp_path / 'external'
+    mirror = tmp_path / 'mirror'
+    requirements = []
+    expected = {}
+    markers = research_assets.CORE_MARKERS
+    for index, marker in enumerate(markers):
+        root = external if index % 2 == 0 else mirror
+        path = root / marker
+        path.parent.mkdir(parents=True, exist_ok=True)
+        content = f'synthetic-marker-{index}'.encode('ascii')
+        path.write_bytes(content)
+        asset_id = f'marker-{index}'
+        requirements.append(
+            research_assets.AssetRequirement(
+                asset_id,
+                marker,
+                sha256(content).hexdigest(),
+                'synthetic marker resolution test',
+                'synthetic unit-test fixture',
+            )
+        )
+        expected[asset_id] = path
+    monkeypatch.delenv(research_assets.ROOT_ENV, raising=False)
+    monkeypatch.setattr(research_assets, 'EXTERNAL_ROOT', external)
+    monkeypatch.setattr(research_assets, 'MIRROR_ROOT', mirror)
+
+    assert research_assets.preflight_assets(requirements) == expected
+
+
 def test_manifest_preflight_works_with_clean_asset_root(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -137,6 +192,89 @@ def test_manifest_preflight_works_with_clean_asset_root(
     monkeypatch.setenv(research_assets.ROOT_ENV, str(asset_root))
 
     assert research_assets.preflight_group('ci', manifest_path) == {'frozen-fixture': asset}
+
+
+def test_research_suite_preflight_uses_explicit_per_test_assets(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """clean checkout外の各test資産だけをhash照合し、suite要件を記録する。"""
+    asset_root = tmp_path / 'supplied-assets'
+    assets = {
+        'series-a': ('a/data.json', b'a'),
+        'series-b': ('b/data.json', b'b'),
+    }
+    entries = {}
+    for asset_id, (relative, content) in assets.items():
+        path = asset_root / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content)
+        entries[asset_id] = {
+            'path': relative,
+            'sha256': sha256(content).hexdigest(),
+            'purpose': f'{asset_id} fixture',
+            'provenance': 'synthetic unit-test fixture',
+        }
+    first_test = 'research_tests/test_assets.py::test_a'
+    second_test = 'research_tests/test_assets.py::test_b'
+    manifest_path = tmp_path / 'research_assets.json'
+    manifest_path.write_text(
+        json.dumps(
+            {
+                'format_version': 1,
+                'assets': entries,
+                'groups': {'research': ['series-a', 'series-b']},
+                'test_requirements': {
+                    first_test: ['series-a'],
+                    second_test: ['series-b'],
+                },
+                'research_suites': {'research': [first_test, second_test]},
+            }
+        ),
+        encoding='utf-8',
+    )
+    monkeypatch.setenv(research_assets.ROOT_ENV, str(asset_root))
+
+    manifest = research_assets.read_manifest(manifest_path)
+    resolved = research_assets.preflight_suite('research', manifest_path)
+
+    assert research_assets.research_suite_tests('research', manifest) == (
+        first_test,
+        second_test,
+    )
+    assert resolved == {
+        'series-a': asset_root / 'a/data.json',
+        'series-b': asset_root / 'b/data.json',
+    }
+
+
+def test_research_suite_rejects_unmapped_test_or_asset(
+    tmp_path: Path,
+) -> None:
+    """suiteのtest要件欠落やgroup内未使用資産をmanifest不備として拒否する。"""
+    manifest_path = tmp_path / 'research_assets.json'
+    manifest_path.write_text(
+        json.dumps(
+            {
+                'format_version': 1,
+                'assets': {
+                    asset_id: {
+                        'path': f'{asset_id}.json',
+                        'sha256': '0' * 64,
+                        'purpose': 'synthetic fixture',
+                        'provenance': 'test registration',
+                    }
+                    for asset_id in ('required', 'unused')
+                },
+                'groups': {'research': ['required', 'unused']},
+                'test_requirements': {'research_tests/test_assets.py::test_a': ['required']},
+                'research_suites': {'research': ['research_tests/test_assets.py::test_a']},
+            }
+        ),
+        encoding='utf-8',
+    )
+
+    with pytest.raises(research_assets.AssetManifestError, match='research_suite_assets_mismatch'):
+        research_assets.read_manifest(manifest_path)
 
 
 def test_preflight_rejects_hash_mismatch_without_falling_back(

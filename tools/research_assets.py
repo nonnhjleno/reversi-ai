@@ -84,6 +84,7 @@ class AssetManifest:
     assets: Mapping[str, AssetRequirement]
     groups: Mapping[str, tuple[str, ...]]
     test_requirements: Mapping[str, tuple[str, ...]]
+    research_suites: Mapping[str, tuple[str, ...]]
 
 
 def roots() -> tuple[Path, ...]:
@@ -151,10 +152,12 @@ def read_manifest(path: Path = MANIFEST_PATH) -> AssetManifest:
     raw_assets = raw.get('assets')
     raw_groups = raw.get('groups')
     raw_tests = raw.get('test_requirements')
+    raw_suites = raw.get('research_suites', {})
     if (
         not isinstance(raw_assets, dict)
         or not isinstance(raw_groups, dict)
         or not isinstance(raw_tests, dict)
+        or not isinstance(raw_suites, dict)
     ):
         raise AssetManifestError(f'incomplete_asset_manifest:{path}')
 
@@ -194,7 +197,29 @@ def read_manifest(path: Path = MANIFEST_PATH) -> AssetManifest:
     test_requirements = {
         name: references(value, f'test:{name}') for name, value in raw_tests.items()
     }
-    return AssetManifest(assets=assets, groups=groups, test_requirements=test_requirements)
+    research_suites: dict[str, tuple[str, ...]] = {}
+    for name, value in raw_suites.items():
+        if (
+            not isinstance(name, str)
+            or not isinstance(value, list)
+            or not all(isinstance(test_id, str) for test_id in value)
+        ):
+            raise AssetManifestError(f'invalid_research_suite:{name}')
+        research_suites[name] = tuple(value)
+    for group, test_ids in research_suites.items():
+        if group not in groups or not test_ids or len(test_ids) != len(set(test_ids)):
+            raise AssetManifestError(f'invalid_research_suite:{group}')
+        if any(test_id not in test_requirements for test_id in test_ids):
+            raise AssetManifestError(f'research_suite_test_requirements_missing:{group}')
+        suite_assets = {asset_id for test_id in test_ids for asset_id in test_requirements[test_id]}
+        if suite_assets != set(groups[group]):
+            raise AssetManifestError(f'research_suite_assets_mismatch:{group}')
+    return AssetManifest(
+        assets=assets,
+        groups=groups,
+        test_requirements=test_requirements,
+        research_suites=research_suites,
+    )
 
 
 def requirements_for_test(test_id: str, manifest: AssetManifest) -> tuple[AssetRequirement, ...]:
@@ -239,22 +264,42 @@ def preflight_test(test_id: str, manifest_path: Path = MANIFEST_PATH) -> dict[st
     return preflight_assets(requirements_for_test(test_id, manifest))
 
 
+def research_suite_tests(group: str, manifest: AssetManifest) -> tuple[str, ...]:
+    """研究groupに登録された、資産要件を明示したtest IDを返す。"""
+    try:
+        return manifest.research_suites[group]
+    except KeyError as error:
+        raise AssetManifestError(f'research_suite_not_found:{group}') from error
+
+
+def preflight_suite(group: str, manifest_path: Path = MANIFEST_PATH) -> dict[str, Path]:
+    """研究suiteの各test要件を個別に照合し、必要資産を解決する。"""
+    manifest = read_manifest(manifest_path)
+    test_ids = research_suite_tests(group, manifest)
+    asset_ids = dict.fromkeys(
+        asset_id for test_id in test_ids for asset_id in manifest.test_requirements[test_id]
+    )
+    requirements = tuple(manifest.assets[asset_id] for asset_id in asset_ids)
+    return preflight_assets(requirements)
+
+
 def main(argv: list[str] | None = None) -> int:
     """manifestに登録された資産群を検査し、結果を標準出力へ出す。"""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('command', choices=('preflight',))
-    parser.add_argument('--group')
-    parser.add_argument('--test-id')
+    selection = parser.add_mutually_exclusive_group(required=True)
+    selection.add_argument('--group')
+    selection.add_argument('--test-id')
+    selection.add_argument('--suite')
     parser.add_argument('--manifest', type=Path, default=MANIFEST_PATH)
     args = parser.parse_args(argv)
-    if (args.group is None) == (args.test_id is None):
-        parser.error('specify exactly one of --group or --test-id')
     try:
-        resolved = (
-            preflight_group(args.group, args.manifest)
-            if args.group is not None
-            else preflight_test(args.test_id, args.manifest)
-        )
+        if args.group is not None:
+            resolved = preflight_group(args.group, args.manifest)
+        elif args.test_id is not None:
+            resolved = preflight_test(args.test_id, args.manifest)
+        else:
+            resolved = preflight_suite(args.suite, args.manifest)
     except (AssetManifestError, AssetResolutionError) as error:
         print(f'research-assets: {error}', file=sys.stderr)
         return 1

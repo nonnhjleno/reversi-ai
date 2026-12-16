@@ -5,10 +5,19 @@ from __future__ import annotations
 from tools import research_assets, submission_candidate_b as campaign_module
 
 
-def test_all_registered_historical_markers_resolve_independently() -> None:
-    """複数seriesのmarkerを一つのrootに固定せず個別に解決する。"""
-    for marker in research_assets.CORE_MARKERS:
-        assert research_assets.resolve_asset(marker).is_file()
+def test_candidate_b_research_suite_assets_resolve_independently() -> None:
+    """Candidate-B suiteが明示した資産だけを個別に解決する。"""
+    manifest = research_assets.read_manifest()
+    test_ids = research_assets.research_suite_tests('research-candidate-b', manifest)
+    resolved = research_assets.preflight_suite('research-candidate-b')
+
+    assert set(resolved) == set(manifest.groups['research-candidate-b'])
+    assert set(test_ids) == {
+        'research_tests/test_historical_assets.py::'
+        'test_candidate_b_research_suite_assets_resolve_independently',
+        'research_tests/test_historical_assets.py::'
+        'test_registered_candidate_b_campaign_uses_registered_assets',
+    }
 
 
 def test_registered_candidate_b_campaign_uses_registered_assets() -> None:

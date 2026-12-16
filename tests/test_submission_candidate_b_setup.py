@@ -18,6 +18,55 @@ from tools import submission_candidate_b as campaign_module
 from tools import submission_candidate_b_reregister as replacement
 
 
+def test_candidate_b_run_rejects_missing_research_full_before_registration(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Research Full証拠が無いrun/resumeは登録・起動前に拒否する。"""
+    campaign = campaign_module.Campaign.__new__(campaign_module.Campaign)
+    campaign.quality_report = None
+    monkeypatch.setattr(
+        campaign,
+        '_register',
+        lambda **_kwargs: pytest.fail('品質証拠なしで登録へ進んだ'),
+    )
+
+    with pytest.raises(ValueError, match='candidate_b_research_full_quality_evidence_required'):
+        campaign.run()
+
+
+def test_candidate_b_uses_research_full_scope_and_group_for_quality_evidence(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Candidate-Bは通常Fullでなく専用research scopeを照合する。"""
+    campaign = campaign_module.Campaign.__new__(campaign_module.Campaign)
+    campaign.quality_report = tmp_path / 'quality-run'
+    observed = {}
+
+    def verify(path, root, *, required_scope, research_group):
+        observed.update(
+            path=path,
+            root=root,
+            required_scope=required_scope,
+            research_group=research_group,
+        )
+        return {'scope': required_scope, 'research_group': research_group}
+
+    monkeypatch.setattr(campaign_module.quality, 'verify_quality_report', verify)
+
+    result = campaign._quality_evidence(required=True)
+
+    assert result == {
+        'scope': 'research-full',
+        'research_group': 'research-candidate-b',
+    }
+    assert observed == {
+        'path': campaign.quality_report,
+        'root': campaign_module.ROOT,
+        'required_scope': 'research-full',
+        'research_group': 'research-candidate-b',
+    }
+
+
 def test_phase7_replay_recovers_the_registered_twelve_placement_orbit() -> None:
     """safe decoderから得た座標を独立refereeで再生し、同じD4 IDを得る。"""
     (population_entry,) = openings.generate_population(1, 12, 81001)['entries']
@@ -472,6 +521,7 @@ def test_pause_request_is_cleared_on_resume_at_pair_boundary(
     campaign.pause()
     acquired: list[str] = []
     monkeypatch.setattr(campaign, '_register', lambda *, resume: None)
+    monkeypatch.setattr(campaign, '_quality_evidence', lambda *, required: {})
     monkeypatch.setattr(campaign, '_run_one', lambda job: acquired.append(str(job['key'])))
     monkeypatch.setattr(campaign, 'status', lambda: {'status': 'resumed'})
 

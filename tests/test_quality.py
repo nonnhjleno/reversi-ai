@@ -135,6 +135,63 @@ def _fake_result(step: quality.Step, log: Path, code: int) -> quality.StepResult
     }
 
 
+def test_research_full_is_an_additional_explicit_quality_scope(tmp_path: Path) -> None:
+    """通常FullだけではResearch Fullを満たさず、対象testと資産を登録から選ぶ。"""
+    report_dir = tmp_path / 'evaluation_results' / 'quality-full-only'
+    report_dir.mkdir(parents=True)
+    (report_dir / 'quality.json').write_text(
+        json.dumps(
+            {
+                'report_kind': 'quality_gate',
+                'format_version': 1,
+                'passed': True,
+                'scope': 'full',
+            }
+        ),
+        encoding='utf-8',
+    )
+    with pytest.raises(ValueError, match='research-full quality evidence is required'):
+        quality.verify_quality_report(
+            report_dir,
+            tmp_path,
+            required_scope='research-full',
+            research_group='research-candidate-b',
+        )
+
+    output = tmp_path / 'quality-output'
+    steps = quality.required_steps(ROOT, output, research_group='research-candidate-b')
+    asset_step = next(step for step in steps if step.name == 'research_assets')
+    research_tests_step = next(step for step in steps if step.name == 'research_pytest')
+    suite = quality._research_scope_plan(ROOT, 'research-candidate-b')
+    expected_ids = [item['test_id'] for item in suite['tests']]
+
+    assert asset_step.command[asset_step.command.index('--suite') + 1] == ('research-candidate-b')
+    assert [
+        argument
+        for argument in research_tests_step.command
+        if argument.startswith('research_tests/')
+    ] == expected_ids
+    assert suite['group'] == 'research-candidate-b'
+    assert {item['asset_id'] for item in suite['assets']} == {
+        'phase10b-frozen-candidate',
+        'candidate-a2-runtime-entrypoint',
+        'candidate-b-held-out-population',
+        'candidate-b-smoke-population',
+    }
+
+
+def test_research_tests_are_linted_and_fingerprinted_without_expanding_strict_scope() -> None:
+    """research_testsをテストコードとして分類し、lint/hash対象から外さない。"""
+    research_test = ROOT / 'research_tests/test_historical_assets.py'
+    inventory = {path.relative_to(ROOT).as_posix() for path in quality.python_inventory(ROOT)}
+    hashes = quality._source_hashes(ROOT)
+
+    assert research_test.is_file()
+    assert 'research_tests/test_historical_assets.py' not in inventory
+    assert 'research_tests/test_historical_assets.py' in hashes
+    assert quality.validate_scope(ROOT) == []
+
+
 def test_documentation_file_links_resolve():
     """現行資料と履歴のローカルリンク先を検査する。外部URLや見出しの存在は検査しない。"""
     documents = [ROOT / 'README.md', ROOT / 'AGENTS.md', *sorted((ROOT / 'docs').rglob('*.md'))]
@@ -452,13 +509,13 @@ def test_taskkill_unavailable_still_collects_direct_child_and_reports_failure(
 
 
 def test_gate_main_propagates_output_failure(monkeypatch, tmp_path):
-    def fail_output(root, output):
+    def fail_output(root, output, *, research_group=None):
         """保存不能を注入し、必須検査が成功したという仮定でもCLI0を返さない。"""
         raise PermissionError('output denied')
 
     monkeypatch.setattr(quality, 'ROOT', tmp_path)
     monkeypatch.setattr(quality, 'run_gate', fail_output)
-    assert quality.main() == 1
+    assert quality.main([]) == 1
 
 
 def test_real_quality_cli_rejects_intentional_lint_type_and_test_failures(tmp_path):
@@ -926,14 +983,14 @@ def test_evidence_real_fsync_failure_at_public_cli_cannot_leave_positive_marker(
         """旧検査の成功はそのまま保存する。"""
         return _fake_result(step, log, 0)
 
-    def gate(root, output):
+    def gate(root, output, *, research_group=None):
         """実公開集約と最終保存を使う。外部検査だけを模擬する。"""
-        return original_gate(ROOT, output, runner)
+        return original_gate(ROOT, output, runner, research_group=research_group)
 
     monkeypatch.setattr(evidence, 'save_new', save)
     monkeypatch.setattr(quality, 'run_gate', gate)
     monkeypatch.setattr(quality, 'ROOT', tmp_path)
-    assert quality.main() == 1
+    assert quality.main([]) == 1
     output = next((tmp_path / 'evaluation_results').glob('quality-*'))
     assert not (output / 'quality.json').exists()
     assert evidence.verify_publication(output)
@@ -1141,13 +1198,13 @@ def test_evidence_journal_lifecycle_failure_reaches_cli(tmp_path, monkeypatch, m
             _mutate_journal(log.parent / 'pytest/events.jsonl', mutation)
         return result
 
-    def gate(root, output):
+    def gate(root, output, *, research_group=None):
         """実際のモデル/環境照合と集約を保ち、保存先のみ一時領域にする。"""
-        return original_gate(ROOT, output, runner)
+        return original_gate(ROOT, output, runner, research_group=research_group)
 
     monkeypatch.setattr(quality, 'ROOT', tmp_path)
     monkeypatch.setattr(quality, 'run_gate', gate)
-    assert quality.main() == 1
+    assert quality.main([]) == 1
     output = next((tmp_path / 'evaluation_results').glob('quality-*'))
     assert not json.loads((output / 'quality.json').read_text(encoding='utf-8'))['passed']
 

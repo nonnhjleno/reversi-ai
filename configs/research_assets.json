@@ -49,6 +49,18 @@
       "candidate-a2-runtime-entrypoint",
       "candidate-b-held-out-population",
       "candidate-b-smoke-population"
+    ],
+    "research_tests/test_historical_assets.py::test_candidate_b_research_suite_assets_resolve_independently": [
+      "phase10b-frozen-candidate",
+      "candidate-a2-runtime-entrypoint",
+      "candidate-b-held-out-population",
+      "candidate-b-smoke-population"
+    ]
+  },
+  "research_suites": {
+    "research-candidate-b": [
+      "research_tests/test_historical_assets.py::test_candidate_b_research_suite_assets_resolve_independently",
+      "research_tests/test_historical_assets.py::test_registered_candidate_b_campaign_uses_registered_assets"
     ]
   }
 }

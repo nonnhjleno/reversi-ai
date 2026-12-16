@@ -19,7 +19,7 @@ from uuid import uuid4
 from zipfile import ZipFile
 
 from harness import analysis, contracts, evaluate, openings, search_budget, statistics
-from tools import development_pairs, experiment_environment as environment, research_assets
+from tools import development_pairs, experiment_environment as environment, quality, research_assets
 from tools.manual_b_backend import Raw, legacy, read, sha
 from tools.phase7_longrun_os import replace_json
 from tools.submission_candidate_b_setup import (
@@ -399,10 +399,17 @@ def _diagnostics(rows: list[Raw]) -> Raw:
 class Campaign:
     """50序盤pairの原報告・環境観測・採用attemptを再検証できる形で管理する。"""
 
-    def __init__(self, config_path: Path = CONFIG, *, smoke: bool = False) -> None:
+    def __init__(
+        self,
+        config_path: Path = CONFIG,
+        *,
+        smoke: bool = False,
+        quality_report: Path | None = None,
+    ) -> None:
         self.config_path = config_path.resolve()
         self.config = read(self.config_path)
         self.config_sha = sha(self.config_path)
+        self.quality_report = None if quality_report is None else quality_report.resolve()
         self.experiment = str(self.config['experiment'])
         if self.experiment not in (EXPERIMENT, REPLACEMENT_EXPERIMENT):
             raise ValueError('candidate_b_experiment_id_mismatch')
@@ -617,6 +624,7 @@ class Campaign:
                 'platform': platform.platform(),
             },
             'source_hashes': _source_hashes(),
+            'quality_evidence': self._quality_evidence(required=False),
         }
         if self.instrumented:
             self._launchers()
@@ -636,6 +644,19 @@ class Campaign:
                 raise ValueError('candidate_b_preregistered_role_seeds_changed')
             record['instrumentation'] = self.config['instrumentation']
         return record
+
+    def _quality_evidence(self, *, required: bool) -> Raw | None:
+        """run/resumeに必要なResearch Fullのscope・資産・source証拠を検証する。"""
+        if self.quality_report is None:
+            if required:
+                raise ValueError('candidate_b_research_full_quality_evidence_required')
+            return None
+        return quality.verify_quality_report(
+            self.quality_report,
+            ROOT,
+            required_scope='research-full',
+            research_group='research-candidate-b',
+        )
 
     def plan(self) -> Raw:
         """書込みなしで候補、序盤、budget policyと予定量を表示する。"""
@@ -1088,6 +1109,7 @@ class Campaign:
 
     def run(self, *, resume: bool = False) -> Raw:
         """sleep hold内でpair境界停止を守り、1 workerで登録順に進める。"""
+        self._quality_evidence(required=True)
         self._register(resume=resume)
         guard = environment.Environment(
             self.output, POWER, stage='candidate-b-smoke' if self.smoke else 'candidate-b'
@@ -1350,11 +1372,16 @@ def main() -> int:
     parser.add_argument('--config', type=Path, default=CONFIG)
     parser.add_argument('--smoke', action='store_true')
     parser.add_argument(
+        '--quality-report',
+        type=Path,
+        help='Research Fullのevaluation_results/quality-* directory（run/resume必須）',
+    )
+    parser.add_argument(
         'command', choices=('plan', 'run', 'status', 'pause', 'resume', 'analyze', 'verify')
     )
     args = parser.parse_args()
     try:
-        campaign = Campaign(args.config, smoke=args.smoke)
+        campaign = Campaign(args.config, smoke=args.smoke, quality_report=args.quality_report)
         if args.command == 'plan':
             result = campaign.plan()
         elif args.command == 'status':
