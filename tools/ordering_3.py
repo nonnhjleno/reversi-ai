@@ -35,7 +35,7 @@ from tools.phase7_longrun_os import (
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / 'configs/ordering_3/20261216-01.json'
-POWER = environment.PowerPolicy(battery_stop_percent=20)
+POWER = environment.PowerPolicy(battery_stop_percent=20, require_ac=True)
 LIMITS = {'startup': 5, 'routine': 1, 'genmove': 10}
 INTERNAL_LIMIT_NS = 6_500_000_000
 TARGET_NS = 7_000_000_000
@@ -1086,11 +1086,47 @@ def _verify_pair(
     pools: list[Raw],
 ) -> Raw:
     population = pools[job['opening_index']]
-    checked = _pair_result(attempt, job, config, population, config_sha)
+    checked = _classify_pair_environment(
+        attempt, _pair_result(attempt, job, config, population, config_sha)
+    )
     saved = _load(attempt / 'pair-result.json')
     if saved != checked:
         raise ValueError('saved pair result differs from re-verification')
     return checked
+
+
+def _classify_pair_environment(attempt: Path, result: Raw) -> Raw:
+    """登録済みAC条件の逸脱を完了ペアのdiagnostic分類へ反映する。"""
+    path = attempt / 'environment.json'
+    if not path.is_file():
+        return result
+    observation = _load(path)
+    if observation.get('require_ac') is not True:
+        return result
+    reason = observation.get('stop_reason')
+    if reason is None:
+        return result
+    if not isinstance(reason, str):
+        raise ValueError('pair_environment_stop_reason_invalid')
+    faults = result.get('faults')
+    if not isinstance(faults, list):
+        raise ValueError('pair_environment_result_faults_invalid')
+    fault = (
+        'ac_power_violation' if reason == 'ac_power_required' else (f'environment_stop:{reason}')
+    )
+    updated = {**result, 'status': 'diagnostic', 'faults': [*faults, fault]}
+    return updated
+
+
+def _finalize_pair_environment(
+    attempt: Path, result: Raw, observation: environment.PairObservation
+) -> Raw:
+    """完了receiptを作る前に環境違反をpair-resultへ記録する。"""
+    updated = _classify_pair_environment(attempt, result)
+    if updated.get('status') != 'diagnostic':
+        raise ValueError('pair_environment_stop_not_classified')
+    replace_json(attempt / 'pair-result.json', updated)
+    return updated
 
 
 def _output(config: Raw, mode: str) -> Path:
@@ -1311,6 +1347,7 @@ def _run(
                         environment=POWER,
                         workers=1,
                         reuse_completed=lambda attempt, value: True,
+                        finalize_environment=_finalize_pair_environment,
                     )
                     completed.append(job['key'])
                     state.update(
@@ -1322,6 +1359,13 @@ def _run(
                     _update_state(output, state)
         except environment.EnvironmentStop as error:
             reason = str(error)
+            current_pair = state.get('current_pair')
+            if (
+                error.pair_complete
+                and isinstance(current_pair, str)
+                and current_pair not in completed
+            ):
+                completed.append(current_pair)
             paused = (
                 reason.startswith('user requested')
                 or reason.startswith('performance_degraded')
@@ -1331,11 +1375,18 @@ def _run(
                 status='paused' if paused else 'stopped',
                 current_pair=None,
                 stop_reason=reason,
+                completed_pairs=list(completed),
             )
             _update_state(output, state)
             replace_json(
                 output / ('pause-ack.json' if paused else 'stopped.json'),
-                {'reason': reason, 'completed_pairs': completed, 'at': _now()},
+                {
+                    'reason': reason,
+                    'pair': current_pair,
+                    'pair_complete': error.pair_complete,
+                    'completed_pairs': completed,
+                    'at': _now(),
+                },
             )
             return 0 if paused else 2
         except BaseException as error:

@@ -11,6 +11,7 @@ import pytest
 from harness import evaluate
 from tools import development_pairs
 from tools import experiment_environment as env
+from tools import ordering_3
 from tools.manual_b_backend import _performance_metrics, eligible
 
 PLAYER = Path(__file__).resolve().parents[1] / 'baselines/random_v0/reversi.py'
@@ -45,6 +46,7 @@ def test_power_read_failure_is_not_no_battery(monkeypatch):
     assert power['error'] == 123
     assert power['source'] == 'unknown'
     assert env.stop_reason(power, env.PowerPolicy()) == 'power_status_unavailable'
+    assert env.stop_reason(power, env.PowerPolicy(require_ac=True)) == 'power_status_unavailable'
 
 
 def test_configurable_threshold():
@@ -54,6 +56,224 @@ def test_configurable_threshold():
     for value in (-1, 101, True, 20.5):
         with pytest.raises(ValueError, match='battery_stop_percent'):
             env.PowerPolicy(value)
+
+
+def test_ac_requirement_rejects_battery_and_unconfirmed_power() -> None:
+    """AC必須時は十分な残量やバッテリー非搭載をAC接続の代わりにしない。"""
+    policy = env.PowerPolicy(require_ac=True)
+    assert env.stop_reason(env._decode_power(1, 1, 80, 0), policy) is None
+    assert env.stop_reason(env._decode_power(0, 1, 80, 0), policy) == 'ac_power_required'
+    assert env.stop_reason(env._decode_power(0, 128, 255, 0), policy) == 'ac_power_required'
+    assert env.stop_reason(env._decode_power(255, 255, 255, 0), policy) == 'power_source_unknown'
+
+
+def test_ac_requirement_rejects_startup_and_records_snapshot(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """起動時にAC未接続ならsleep holdを解除し、実測状態を証拠へ保存する。"""
+    calls = []
+    monkeypatch.setattr(
+        env,
+        '_KERNEL',
+        SimpleNamespace(SetThreadExecutionState=lambda flags: calls.append(flags) or 1),
+    )
+    battery = env._decode_power(0, 1, 80, 0)
+    monkeypatch.setattr(env, 'read_power', lambda: battery)
+    monkeypatch.setattr(env, '_memory', lambda: None)
+    monkeypatch.setattr(env, '_system', lambda _argv: {'exit_code': 0})
+    guard = env.Environment(tmp_path, env.PowerPolicy(require_ac=True), stage='test')
+
+    with pytest.raises(env.EnvironmentStop, match='ac_power_required'):
+        with guard.hold():
+            pytest.fail('AC未接続で実行本体へ進んだ')
+
+    (snapshot,) = (tmp_path / 'environment').glob('test-*-machine.json')
+    record = json.loads(snapshot.read_bytes())
+    assert record['power'] == battery
+    assert record['require_ac'] is True
+    assert record['stop_reason'] == 'ac_power_required'
+    assert calls == [0x80000003, 0x80000000]
+
+
+def test_ac_requirement_rejects_pair_before_collection_and_saves_diagnostic(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ペア開始時のAC逸脱を対局前に止め、pairと取得状態を保存する。"""
+    battery = env._decode_power(0, 1, 80, 0)
+    monkeypatch.setattr(env, '_sample', lambda: _sample(battery, 100))
+
+    def unexpected(_attempt, _task):
+        pytest.fail('AC未接続でpair collectionを開始した')
+
+    pairs_root = tmp_path / 'pairs'
+    pairs_root.mkdir()
+    with pytest.raises(env.EnvironmentStop, match='ac_power_required'):
+        development_pairs._pair(
+            ('01-test', None),
+            root=pairs_root,
+            collect=unexpected,
+            verify=lambda _attempt, _task: None,
+            environment=env.PowerPolicy(require_ac=True),
+            workers=1,
+        )
+
+    (record_path,) = (tmp_path / 'pairs' / '01-test').glob('*/environment.json')
+    record = json.loads(record_path.read_bytes())
+    assert record['pair'] == '01-test'
+    assert record['require_ac'] is True
+    assert record['stop_reason'] == 'ac_power_required'
+    assert record['stop']['point'] == 'before'
+    assert record['stop']['power'] == battery
+    assert list((tmp_path / 'pairs' / '01-test').glob('*/error.json'))
+
+
+def test_ac_requirement_stops_during_game_boundary_and_records_state(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """対局中のturn境界でAC切断を検出し、局と取得時刻を保存する。"""
+    ac = env._decode_power(1, 1, 80, 0)
+    battery = env._decode_power(0, 1, 80, 0)
+    monkeypatch.setattr(env, '_sample', lambda: _sample(ac, 100))
+    monkeypatch.setattr(env, 'read_power', lambda: battery)
+    attempt = tmp_path / '01-test' / 'attempt'
+    attempt.mkdir(parents=True)
+
+    with pytest.raises(env.EnvironmentStop, match='ac_power_required'):
+        with env.observe_pair(attempt, env.PowerPolicy(require_ac=True)):
+            checkpoint = evaluate._game_checkpoint.get()
+            assert checkpoint is not None
+            checkpoint(0, 'turn')
+
+    record = json.loads((attempt / 'environment.json').read_bytes())
+    assert record['stop']['reason'] == 'ac_power_required'
+    assert record['stop']['leg'] == 0
+    assert record['stop']['point'] == 'turn'
+    assert record['stop']['at']
+    assert record['stop']['power'] == battery
+    assert 'ac_power_violation' in record['blockers']
+
+
+def test_ac_violation_on_partial_pair_blocks_automatic_replay(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """対局中のAC逸脱を記録した不完了pairはresumeで再実行しない。"""
+    ac = env._decode_power(1, 1, 80, 0)
+    battery = env._decode_power(0, 1, 80, 0)
+    monkeypatch.setattr(env, '_sample', lambda: _sample(ac, 100))
+    readings = iter([ac, battery])
+    monkeypatch.setattr(env, 'read_power', lambda: next(readings))
+    root = tmp_path / 'pairs'
+    root.mkdir()
+    policy = env.PowerPolicy(require_ac=True)
+
+    def interrupted(attempt, _task):
+        checkpoint = evaluate._game_checkpoint.get()
+        assert checkpoint is not None
+        checkpoint(0, 'start')
+        checkpoint(0, 'turn')
+
+    with pytest.raises(env.EnvironmentStop, match='ac_power_required'):
+        development_pairs._pair(
+            ('01-test', None),
+            root=root,
+            collect=interrupted,
+            verify=lambda _attempt, _task: None,
+            environment=policy,
+            workers=1,
+        )
+
+    attempts = [path for path in (root / '01-test').iterdir() if path.is_dir()]
+    assert len(attempts) == 1
+    environment_record = json.loads((attempts[0] / 'environment.json').read_bytes())
+    assert environment_record['stop']['point'] == 'turn'
+    assert (attempts[0] / 'error.json').is_file()
+    monkeypatch.setattr(env, 'read_power', lambda: ac)
+
+    with pytest.raises(env.EnvironmentStop, match='ac_power_required') as resumed:
+        development_pairs._pair(
+            ('01-test', None),
+            root=root,
+            collect=lambda _attempt, _task: pytest.fail('AC-violating pair was replayed'),
+            verify=lambda _attempt, _task: None,
+            environment=policy,
+            workers=1,
+        )
+
+    assert resumed.value.pair_complete is False
+    assert [path for path in (root / '01-test').iterdir() if path.is_dir()] == attempts
+
+
+def test_ac_requirement_is_rechecked_at_resume_boundary(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """resume時のpair境界でもバッテリー状態を適格として通さない。"""
+    battery = env._decode_power(0, 1, 80, 0)
+    monkeypatch.setattr(env, '_sample', lambda: _sample(battery, 100))
+    guard = env.Environment(tmp_path, env.PowerPolicy(require_ac=True), stage='resume')
+    guard.root.mkdir()
+
+    with pytest.raises(env.EnvironmentStop, match='ac_power_required'):
+        guard.boundary('resume:pair:01-test')
+
+    (record_path,) = (tmp_path / 'environment').glob('resume-*.json')
+    record = json.loads(record_path.read_bytes())
+    assert record['boundary'] == 'resume:pair:01-test'
+    assert record['require_ac'] is True
+    assert record['pause'] == 'ac_power_required'
+
+
+def test_completed_pair_violation_is_diagnostic_before_receipt(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """終局境界で検出したAC逸脱を完了receipt前に診断分類し、再開でも停止する。"""
+    ac = env._decode_power(1, 1, 80, 0)
+    battery = env._decode_power(0, 1, 80, 0)
+    samples = iter([_sample(ac, 100), _sample(battery, 100)])
+    monkeypatch.setattr(env, '_sample', lambda: next(samples))
+    readings = iter([ac, ac, ac, ac, battery])
+    monkeypatch.setattr(env, 'read_power', lambda: next(readings))
+    root = tmp_path / 'pairs'
+    root.mkdir()
+
+    def collect(attempt, _task):
+        checkpoint = evaluate._game_checkpoint.get()
+        assert checkpoint is not None
+        checkpoint(0, 'start')
+        checkpoint(0, 'end')
+        checkpoint(1, 'start')
+        checkpoint(1, 'end')
+        result = {'status': 'eligible', 'faults': []}
+        (attempt / 'pair-result.json').write_text(json.dumps(result), encoding='utf-8')
+        return result
+
+    with pytest.raises(env.EnvironmentStop) as failure:
+        development_pairs._pair(
+            ('01-test', None),
+            root=root,
+            collect=collect,
+            verify=lambda _attempt, _task: None,
+            environment=env.PowerPolicy(require_ac=True),
+            workers=1,
+            finalize_environment=ordering_3._finalize_pair_environment,
+        )
+
+    assert failure.value.pair_complete is True
+    (attempt,) = [path for path in (root / '01-test').iterdir() if path.is_dir()]
+    result = json.loads((attempt / 'pair-result.json').read_bytes())
+    receipt = json.loads((attempt / 'complete.json').read_bytes())
+    assert result['status'] == 'diagnostic'
+    assert result['faults'] == ['ac_power_violation']
+    assert receipt['pair-result.json'] == development_pairs._inventory(attempt)['pair-result.json']
+    with pytest.raises(env.EnvironmentStop, match='ac_power_required') as resumed:
+        development_pairs._pair(
+            ('01-test', None),
+            root=root,
+            collect=lambda _attempt, _task: pytest.fail('completed pair was replayed'),
+            verify=lambda path, _task: json.loads((path / 'pair-result.json').read_bytes()),
+            environment=env.PowerPolicy(require_ac=True),
+            workers=1,
+        )
+    assert resumed.value.pair_complete is True
 
 
 def test_environment_sample_keeps_process_cpu_snapshot(monkeypatch):
