@@ -38,10 +38,10 @@
     ]
   },
   "test_requirements": {
-    "research_tests/test_historical_assets.py::test_fixed_worker_matches_candidates_on_distinct_smoke_position": [
+    "tests/test_environment_calibration_measure.py::test_fixed_depth_search_matches_candidates_on_distinct_smoke_position": [
       "phase10b-frozen-candidate"
     ],
-    "research_tests/test_historical_assets.py::test_actual_genmove_smoke_runs_both_candidates_in_separate_processes": [
+    "tests/test_environment_calibration_measure.py::test_actual_genmove_smoke_runs_both_candidates_in_separate_processes": [
       "phase10b-frozen-candidate"
     ],
     "research_tests/test_historical_assets.py::test_registered_candidate_b_campaign_uses_registered_assets": [
