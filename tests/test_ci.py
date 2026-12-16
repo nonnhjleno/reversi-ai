@@ -44,11 +44,25 @@ def _assert_ci_contract(document):
     assert document['permissions'] == {'contents': 'read'}
     assert set(document['jobs']) == {'quality'}
     job = document['jobs']['quality']
-    assert set(job) == {'runs-on', 'timeout-minutes', 'steps'}
+    assert set(job) == {'runs-on', 'timeout-minutes', 'env', 'steps'}
     assert job['runs-on'] == 'windows-latest'
     assert job['timeout-minutes'] == '45'
+    assert job['env'] == {
+        'REVERSI_RESEARCH_ASSETS': '${{ github.workspace }}/evaluation_results/ci-assets'
+    }
     assert job['steps'] == [
         {'uses': 'actions/checkout@v7', 'with': {'persist-credentials': 'false'}},
+        {
+            'name': 'Checkout published frozen candidate asset',
+            'uses': 'actions/checkout@v7',
+            'with': {
+                'ref': 'fb908332e51645cc20bd6bfc476d93632674ef84',
+                'path': 'evaluation_results/ci-assets/sb',
+                'sparse-checkout': 'submissions/phase10b',
+                'sparse-checkout-cone-mode': 'false',
+                'persist-credentials': 'false',
+            },
+        },
         {
             'uses': 'actions/setup-python@v7',
             'with': {'python-version': '3.13.5', 'architecture': 'x64'},
@@ -56,6 +70,10 @@ def _assert_ci_contract(document):
         {
             'name': 'Install development dependencies',
             'run': 'python -m pip install -r requirements-dev.txt',
+        },
+        {
+            'name': 'Preflight required research assets',
+            'run': 'python -B -m tools.research_assets preflight --group ci',
         },
         {'name': 'Run required quality gate', 'run': 'python -B tools/quality.py'},
         {
@@ -123,9 +141,9 @@ def test_ci_guard_rejects_required_check_bypasses(mutation):
     elif mutation == 'head_checkout':
         job['steps'][0]['with']['ref'] = '${{ github.event.pull_request.head.sha }}'
     elif mutation == 'quick':
-        job['steps'][3]['run'] = 'python -B -m tools.feedback --profile quick'
+        job['steps'][5]['run'] = 'python -B -m tools.feedback --profile quick'
     elif mutation == 'ignore_exit':
-        job['steps'][3]['continue-on-error'] = 'true'
+        job['steps'][5]['continue-on-error'] = 'true'
     elif mutation == 'parallel':
         job['strategy'] = {'matrix': {'worker': ['1', '2']}}
     elif mutation == 'cancel':

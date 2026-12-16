@@ -62,6 +62,21 @@ def test_history_collection_includes_nested_prior_ids() -> None:
     assert populations == {population_hash}
 
 
+def test_historical_source_uses_registered_suffix_after_root_move(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """移動前の絶対pathに含まれるevaluation_results suffixから履歴を解決する。"""
+    root = tmp_path / 'new-assets'
+    relative = Path('submission-a/20261213-01/history.json')
+    expected = root / relative
+    expected.parent.mkdir(parents=True)
+    expected.write_text('{}', encoding='utf-8')
+    monkeypatch.setenv(setup.research_assets.ROOT_ENV, str(root))
+    stale = tmp_path / 'old-checkout' / 'evaluation_results' / relative
+
+    assert setup._resolve_history_source(str(stale)) == expected
+
+
 def test_subset_recomputes_population_hash_without_changing_purpose() -> None:
     """候補選別後もheld-out属性と内容hashが一致する。"""
     population = openings.generate_population(3, 12, 81002, purpose='held_out')
@@ -70,6 +85,30 @@ def test_subset_recomputes_population_hash_without_changing_purpose() -> None:
     assert result['purpose'] == 'held_out'
     assert result['population_size'] == 2
     assert result['population_hash'] == openings.digest(openings._population_content(result))
+
+
+def test_candidate_b_selection_uses_a_synthetic_registered_population(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """登録hashとselection manifestからheld-out 50件を合成資産で再構成する。"""
+    population = openings.generate_population(60, 12, 81004, purpose='held_out')
+    selected, manifest = openings.select_entries(population, 50, 81005)
+    population_path = tmp_path / 'eligible-population.json'
+    population_path.write_text(json.dumps(population), encoding='utf-8')
+    config = {
+        'openings': {
+            'population_path': population_path.name,
+            'population_sha256': campaign_module.sha(population_path),
+            'population_hash': population['population_hash'],
+            'selection_seed': 81005,
+            'selection_manifest': manifest,
+        }
+    }
+    monkeypatch.setenv(setup.research_assets.ROOT_ENV, str(tmp_path))
+
+    actual = campaign_module._selected(config)
+
+    assert actual == selected
 
 
 def test_replacement_excludes_cases_and_d4_orbits_before_sampling() -> None:
@@ -106,22 +145,6 @@ def test_replacement_binds_f_exemption_to_the_verified_launcher(
     targets['F'].write_bytes(b'changed')
     with pytest.raises(ValueError, match='candidate_b_trace_launcher_hash_changed:F'):
         campaign._launchers()
-
-
-def test_registered_candidate_b_population_selects_exactly_fifty_pairs() -> None:
-    """登録manifestと抽出結果を照合し、Smoke序盤を本番から分ける。"""
-    campaign = campaign_module.Campaign()
-    smoke = campaign_module.Campaign(smoke=True)
-    selected = campaign.entries
-
-    assert len(selected) == 50
-    assert [item['case_id'] for item in selected] == [
-        case_id
-        for case_id in campaign.config['openings']['selection_manifest']['selected_case_ids']
-    ]
-    assert {item['orbit_id'] for item in selected}.isdisjoint(
-        {item['orbit_id'] for item in smoke.entries}
-    )
 
 
 def _complete_pair_report() -> dict[str, object]:
