@@ -132,31 +132,13 @@ pause要求は2026-12-16 06:06:54 UTC（15:06:54 JST）に保存され、`pause-
 
 ## 6. 本番起動と監視
 
-本番は2026-12-16 06:15:49 UTC（15:15:49 JST）に、`python -B -m tools.ordering_3 launch --config configs/ordering_3/20261216-04.json --mode production` で独立プロセスとして起動した。起動PIDは20580、出力は `evaluation_results/ordering-3/20261216-04`、ログは `logs/run-20261216-151549-8e5c25.log`、precheckは `logs/precheck-20261216-151549.json` である。
+本番は2026-12-16 06:15:49 UTC（15:15:49 JST）に、`python -B -m tools.ordering_3 launch --config configs/ordering_3/20261216-04.json --mode production` で起動した。`run-state.json` の開始時刻は06:15:51 UTC、PIDは20580である。出力は `evaluation_results/ordering-3/20261216-04`、ログは `logs/run-20261216-151549-8e5c25.log`、precheckは `logs/precheck-20261216-151549.json` に保存した。
 
-起動時の品質ゲートは `quality-76e0b249f5f949a6921f1f4b9355500e`、source 131件、canary条件は登録どおりだった。予定は60ペア（120局）、1ワーカー、AC接続である。起動後は `run-state.json` が `status=running`、`total_pairs=60` を記録し、pair前にcanaryを実行する。
+起動時の品質ゲートは `quality-76e0b249f5f949a6921f1f4b9355500e`、source 131件、canary条件は登録どおりだった。予定は60ペア（120局）、1ワーカー、AC接続である。各ペアの前にcanaryを実行した。
 
 最初の適格ペアは `01-s1`（opening `bb7ccd8de2af...`、static対killer）で、2026-12-16 06:25:09 UTC（15:25:09 JST）に完了した。ペア結果は `eligible`、エラー0、fault 0、所要455.9秒だった。両局とも結果と全着手が保存され、先後交換されている。focusの勝ち点は黒番勝ち・白番負けの0.5で、1ペアだけの結果を棋力判断に使わない。応答最大は6.177秒、6.5秒超過0、7秒超過0だった。
 
-canaryは基準3件（CPU中央値22.35ms、起動最大0.412秒）と、pair 01前26.28ms、pair 02前28.57msの計5件で、違反0だった。`pair-result.json`、`complete.json`、`elapsed.json`、`first-pair-summary.json` を保存し、`run-state.json` は `completed_pairs=["01-s1"]`、`current_pair="02-s2"`、`status=running` である。起動PID 20580は稼働中で、本番は継続している。
-
-本番プロセスは、最初の適格ペア確認後も継続する。状態確認は次のコマンドで行う。
-
-```powershell
-python -B -m tools.ordering_3 status --config configs/ordering_3/20261216-04.json --mode production --json
-```
-
-pair境界で停止する場合と、canary劣化で停止した場合の再開は、いずれも次のコマンドを使う。
-
-```powershell
-python -B -m tools.ordering_3 resume --config configs/ordering_3/20261216-04.json --mode production
-```
-
-完了後の集計は次のコマンドで行う。
-
-```powershell
-python -B -m tools.ordering_3 analyze --config configs/ordering_3/20261216-04.json --mode production
-```
+最終状態は2026-12-16 14:02:14 UTC（23:02:14 JST）に更新され、`status=completed`、60/60ペア完了、最後の状態は `eligible`、fault 0、`stop_reason=null` であった。起動PID 20580は終了し、停止要求・停止応答・実行中を示す状態は残っていない。60ペアすべての検証と集計結果は[Ordering-3最終報告](ordering_3_final.md)に記す。
 
 ## 7. 研究契約の遵守
 
@@ -172,30 +154,23 @@ python -B -m tools.ordering_3 analyze --config configs/ordering_3/20261216-04.js
 
 - `20261216-03` の性能劣化を引き起こした最終トリガは特定していない。sleep/resumeとの時間的相関はあるが、因果は確定していない。今回実装したcanaryは再発の検出・停止機構であり、原因の修正ではない。
 - canaryはpairの前だけに実行する。pair中に性能が劣化した場合、`name`・`genmove`のtimeoutや異常終了が起きたpairは診断として原証拠を保存し、自動再試行しない。したがって、canary通過はpair中の全応答を保証しない。
-- 本番は最初の適格ペア `01-s1` を確認した時点であり、60ペアの適格性、勝ち点率、95%区間、完了深度は未確定である。現時点の1ペア0.5点を棋力判断に使わない。
+- R1は60ペアすべてソフトウェア上適格で完了した。ただし、ペア34〜38の開始前に受理された環境snapshotはバッテリー駆動を示しており、登録のAC条件と一致しない。全局の電源状態を示す連続記録はないため、5ペア全体がバッテリー駆動だったとは断定しない。詳細は[最終報告](ordering_3_final.md)を参照する。
 - Stage Dのトライアル `20261216-06` は3ペア適格だったが、R1の主推定には含めない。`20261216-04` が全60ペアをpair 01から取得する。
 - 品質FullのPASSは、正式なAI評価資格や強さの証明ではない。Candidate-Cの採用には、別の独立した事前登録と未使用序盤・seedによる評価が必要である。
-- 本番はAC接続を前提とする。ACが外れた場合やバッテリー残量が停止閾値に達した場合、環境監視がpair境界で停止する。現在はAC接続・充電中である。
+- 登録の電源方針はAC接続を含むが、`tools/experiment_environment.py` の `stop_reason()` はAC未接続だけでは停止しない。残量が停止閾値を下回らないバッテリー駆動を許容するため、実装は登録条件を完全には強制していなかった。保存証拠から確認できる不一致であり、電源状態が対局結果へ与えた影響は未確定である。
 - 設定の `amendment.reason` は主な失敗として43件の`name` timeoutと1件の異常終了を要約している。原ログの実エラーは、これに`result` timeout 1件を加えた45件である。完全な内訳は本書2節に記す。
 
-## 9. 再現・監視コマンド
+## 9. 検証・再集計コマンド
 
 ```powershell
-# 品質Full（新規のquality-UUIDへ保存）
-python -B tools/quality.py
-
 # 設定・品質証拠・source manifest・scheduleの検証
 python -B -m tools.ordering_3 check --config configs/ordering_3/20261216-04.json --mode production
 
-# 本番状態
+# 実行状態の保存値を確認
 python -B -m tools.ordering_3 status --config configs/ordering_3/20261216-04.json --mode production --json
 
-# pair境界でのpause要求
-python -B -m tools.ordering_3 pause --config configs/ordering_3/20261216-04.json --mode production
-
-# pause後の再開（canaryを再実行する）
-python -B -m tools.ordering_3 resume --config configs/ordering_3/20261216-04.json --mode production
-
-# 全60ペア完了後の集計
+# 使い捨ての復元先で集計を再生成する
 python -B -m tools.ordering_3 analyze --config configs/ordering_3/20261216-04.json --mode production
 ```
+
+`check` は設定・登録・品質証拠・source manifest・scheduleを検証するが、60ペアの意味検証を代替しない。ペア監査には `_schedule()` で再構成した各taskとattemptを `tools/ordering_3.py` の `_verify_pair()` に渡す。`analyze` は保存済み `analysis.json` と `analysis.md` を上書きするため、原証拠を保持した使い捨てcheckout内で実行する。アーカイブ、統計手順、復元検証は[最終報告](ordering_3_final.md)を参照する。
