@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
 
@@ -53,6 +55,32 @@ def test_current_process_policy_is_readable_without_changing_it() -> None:
     assert policy == before == after
     assert isinstance(policy['process_affinity_mask'], int)
     assert policy['process_affinity_mask'] > 0
+
+
+def test_process_policy_reads_non_normal_priority_without_changing_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Normal以外の優先度もそのまま読み取り、環境適合性判定と分離する。"""
+
+    def set_affinity_masks(_handle, process_mask, system_mask):
+        process_mask._obj.value = 3
+        system_mask._obj.value = 7
+        return 1
+
+    kernel = SimpleNamespace(
+        GetCurrentProcess=Mock(return_value=1),
+        GetPriorityClass=Mock(return_value=0x4000),
+        GetProcessAffinityMask=Mock(side_effect=set_affinity_masks),
+    )
+    monkeypatch.setattr(calibration.ctypes, 'WinDLL', lambda *args, **kwargs: kernel)
+
+    policy = calibration._process_policy()
+
+    assert policy == {
+        'priority_class': 0x4000,
+        'process_affinity_mask': 3,
+        'system_affinity_mask': 7,
+    }
 
 
 @pytest.mark.parametrize('priority_class', [0x4000, 0x80])
