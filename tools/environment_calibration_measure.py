@@ -20,8 +20,10 @@ import subprocess
 import sys
 import time
 import zipfile
+import zipimport
 from datetime import UTC, datetime
 from pathlib import Path
+from types import ModuleType
 from typing import Any, Literal
 from unittest.mock import patch
 
@@ -51,6 +53,8 @@ P2_DEPTH = 4
 P3_METRIC_LIMIT_NS = 6_500_000_000
 P3_GENMOVE_LIMIT_S = 10.0
 ORDER_SEED = 2026121319
+NORMAL_PRIORITY_CLASS = 0x20
+FROZEN_WORKER_MODULES = ('reversi', 'timed_search', 'search_trace')
 
 
 def _sha(path: Path) -> str:
@@ -154,6 +158,8 @@ def _process_policy() -> dict[str, int | None]:
     get_priority.argtypes = [ctypes.c_void_p]
     get_priority.restype = ctypes.c_uint32
     priority = get_priority(handle)
+    if priority == 0:
+        raise ctypes.WinError(ctypes.get_last_error())
     process_mask, system_mask = ctypes.c_size_t(), ctypes.c_size_t()
     get_affinity = kernel.GetProcessAffinityMask
     get_affinity.argtypes = [
@@ -169,6 +175,40 @@ def _process_policy() -> dict[str, int | None]:
         'process_affinity_mask': int(process_mask.value),
         'system_affinity_mask': int(system_mask.value),
     }
+
+
+def _require_normal_priority(policy: dict[str, int | None]) -> None:
+    """正式校正実験の開始条件としてNormal優先度を要求する。"""
+    if policy['priority_class'] != NORMAL_PRIORITY_CLASS:
+        raise RuntimeError('calibration_process_priority_is_not_normal')
+
+
+def _frozen_modules(archive_path: Path) -> tuple[ModuleType, ModuleType, ModuleType]:
+    """凍結ZIP直下のworker moduleを読み、全import元が同じZIPであることを確認する。"""
+    archive_path = archive_path.resolve()
+    if not archive_path.exists():
+        raise FileNotFoundError(f'frozen_candidate_archive_not_found:{archive_path}')
+    if not archive_path.is_file() or not zipfile.is_zipfile(archive_path):
+        raise ValueError(f'frozen_candidate_archive_must_be_zip:{archive_path}')
+    with zipfile.ZipFile(archive_path) as archive:
+        members = set(archive.namelist())
+    missing = [f'{name}.py' for name in FROZEN_WORKER_MODULES if f'{name}.py' not in members]
+    if missing:
+        raise ImportError(f'frozen_candidate_worker_modules_missing:{missing}')
+
+    sys.path.insert(0, str(archive_path))
+    modules: list[ModuleType] = []
+    for name in FROZEN_WORKER_MODULES:
+        module = importlib.import_module(name)
+        spec = module.__spec__
+        loader = None if spec is None else spec.loader
+        if not isinstance(loader, zipimport.zipimporter) or Path(loader.archive).resolve() != (
+            archive_path
+        ):
+            raise ImportError(f'frozen_candidate_import_origin_mismatch:{name}')
+        modules.append(module)
+    reversi, timed, trace = modules
+    return reversi, timed, trace
 
 
 def _safe(power_label: PowerLabel, saver: bool | None) -> str | None:
@@ -241,10 +281,7 @@ def _probe_p1() -> dict[str, Any]:
 def _fixed_worker(candidate: str, frozen_path: Path, entry: dict[str, Any]) -> dict[str, Any]:
     """別CPythonプロセス内で候補を一つだけ固定深度探索する。"""
     if candidate == 'F':
-        sys.path.insert(0, str(frozen_path))
-        reversi = importlib.import_module('reversi')
-        timed = importlib.import_module('timed_search')
-        trace = importlib.import_module('search_trace')
+        reversi, timed, trace = _frozen_modules(frozen_path)
     else:
         reversi = importlib.import_module('reversi_player.reversi')
         timed = importlib.import_module('reversi_player.timed_search')
@@ -470,8 +507,7 @@ def _run_stage(label: PowerLabel, output: Path, *, stress: bool) -> dict[str, An
     if plan_guid != PLAN_GUID:
         raise RuntimeError('baseline_power_plan_not_active')
     process_policy = _process_policy()
-    if process_policy['priority_class'] != 0x20:
-        raise RuntimeError('calibration_process_priority_is_not_normal')
+    _require_normal_priority(process_policy)
     standby_before, standby_error_before = environment._sleep_events()
     start_hashes = _source_hashes()
     raw: dict[str, Any] = {

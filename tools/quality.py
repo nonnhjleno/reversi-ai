@@ -480,14 +480,16 @@ def _source_hashes(root: Path) -> dict[str, str]:
             'requirements-dev.txt',
             'pytest.ini',
             'AGENTS.md',
+            'configs/research_assets.json',
             'docs/プログラム開発方法.md',
         )
     ]
     sources.extend(
-        root / 'docs' / name for name in ('harness_architecture.md', 'harness_contracts.md')
+        root / 'docs' / name
+        for name in ('harness_architecture.md', 'harness_contracts.md', 'ハーネス.md')
     )
     sources.append(root / '.github/workflows/quality.yml')
-    for directory in ('harness', 'reversi_player', 'tests', 'tools'):
+    for directory in ('harness', 'reversi_player', 'research_tests', 'tests', 'tools'):
         sources.extend((root / directory).rglob('*.py'))
     sources.extend(python_inventory(root))
     return {
