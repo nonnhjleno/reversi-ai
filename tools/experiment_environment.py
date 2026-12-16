@@ -31,17 +31,25 @@ CPU_RATIO = 1.20
 class EnvironmentStop(evaluate.ResearchInterrupted):
     """安全な境界で停止し、再開できる原証拠を残す。"""
 
+    def __init__(self, reason: str, *, pair_complete: bool = False) -> None:
+        """停止理由と、停止時点で完了receiptがあるかを保持する。"""
+        super().__init__(reason)
+        self.pair_complete = pair_complete
+
 
 @dataclass(frozen=True)
 class PowerPolicy:
-    """研究試行に固定する、バッテリー駆動時の停止閾値。"""
+    """研究試行に固定するAC必須条件とバッテリー駆動時の停止閾値。"""
 
     battery_stop_percent: int = 20
+    require_ac: bool = False
 
     def __post_init__(self) -> None:
-        """取得値と同じ0〜100の整数範囲に制限する。"""
+        """閾値とAC条件の型・値域を制限する。"""
         if type(self.battery_stop_percent) is not int or not 0 <= self.battery_stop_percent <= 100:
             raise ValueError('battery_stop_percent must be an integer from 0 to 100')
+        if type(self.require_ac) is not bool:
+            raise ValueError('require_ac must be a boolean')
 
 
 class Power(TypedDict):
@@ -98,6 +106,10 @@ def stop_reason(power: Power, policy: PowerPolicy) -> str | None:
     """次の着手または対局に進めない電源条件を返す。"""
     if power['read_status'] != 'ok':
         return 'power_status_unavailable'
+    if policy.require_ac and power['source'] != 'ac':
+        if power['source'] in ('battery', 'no_battery'):
+            return 'ac_power_required'
+        return 'power_source_unknown'
     if power['source'] in ('ac', 'no_battery'):
         return None
     if power['source'] != 'battery':
@@ -391,6 +403,10 @@ class PairObservation:
     """完了ペアを保存した後に止める場合も、最初の停止理由を保持する。"""
 
     stop: str | None = None
+    stop_at: str | None = None
+    stop_leg: int | None = None
+    stop_point: str | None = None
+    stop_power: Power | None = None
 
 
 @contextmanager
@@ -402,6 +418,15 @@ def observe_pair(
     points: list[_Point] = []
     after = None
     observation = PairObservation()
+
+    def record_stop(reason: str | None, power: Power, *, leg: int | None, point: str) -> None:
+        """最初の環境違反時刻・対局境界・実測値を保持する。"""
+        if reason is not None and observation.stop is None:
+            observation.stop = reason
+            observation.stop_at = datetime.now(UTC).isoformat()
+            observation.stop_leg = leg
+            observation.stop_point = point
+            observation.stop_power = power
 
     def checkpoint(leg: int, point: str) -> None:
         """着手前に安全性を再確認し、状態変化と開局・終局を記録する。"""
@@ -415,18 +440,18 @@ def observe_pair(
                     'power': power,
                 }
             )
-        observation.stop = observation.stop or stop_reason(power, policy)
+        record_stop(stop_reason(power, policy), power, leg=leg, point=point)
         if point != 'end' and observation.stop:
             raise EnvironmentStop(observation.stop)
 
     try:
-        observation.stop = stop_reason(before['power'], policy)
+        record_stop(stop_reason(before['power'], policy), before['power'], leg=None, point='before')
         if observation.stop:
             raise EnvironmentStop(observation.stop)
         with evaluate.observe_game_boundaries(checkpoint):
             yield observation
         after = _sample()
-        observation.stop = observation.stop or stop_reason(after['power'], policy)
+        record_stop(stop_reason(after['power'], policy), after['power'], leg=None, point='after')
     finally:
         powers = [
             before['power_before_cpu'],
@@ -456,6 +481,8 @@ def observe_pair(
             blockers.append('mixed_or_unknown_power')
         if any(stop_reason(power, policy) for power in powers):
             blockers.append('unsafe_or_unknown_power')
+        if observation.stop == 'ac_power_required':
+            blockers.append('ac_power_violation')
         if workers != 1:
             blockers.append('parallel_execution')
         if [point['leg'] for point in points if point['point'] == 'end'] != [0, 1]:
@@ -464,7 +491,10 @@ def observe_pair(
             attempt / 'environment.json',
             {
                 'version': 1,
+                'pair': attempt.parent.name,
+                'attempt': attempt.name,
                 'battery_stop_percent': policy.battery_stop_percent,
+                'require_ac': policy.require_ac,
                 'workers': workers,
                 'before': before,
                 'observations': points,
@@ -474,6 +504,17 @@ def observe_pair(
                 'stratum': next(iter(strata)) if len(strata) == 1 else None,
                 'blockers': blockers,
                 'stop_reason': observation.stop,
+                'stop': (
+                    None
+                    if observation.stop is None
+                    else {
+                        'reason': observation.stop,
+                        'at': observation.stop_at,
+                        'leg': observation.stop_leg,
+                        'point': observation.stop_point,
+                        'power': observation.stop_power,
+                    }
+                ),
             },
         )
 
@@ -499,16 +540,22 @@ class Environment:
         if _KERNEL is None or not _KERNEL.SetThreadExecutionState(0x80000003):
             raise EnvironmentStop('process_scoped_power_hold_failed')
         try:
+            power = read_power()
+            reason = stop_reason(power, self.policy)
             replace_json(
                 self.root / f'{self.stage}-{self.session}-machine.json',
                 {
                     'platform': platform.platform(),
-                    'power': read_power(),
+                    'power': power,
                     'battery_stop_percent': self.policy.battery_stop_percent,
+                    'require_ac': self.policy.require_ac,
                     'memory': _memory(),
                     'current_plan': _system(('powercfg.exe', '/getactivescheme')),
+                    'stop_reason': reason,
                 },
             )
+            if reason:
+                raise EnvironmentStop(reason)
             yield
         finally:
             _KERNEL.SetThreadExecutionState(0x80000000)
@@ -569,6 +616,7 @@ class Environment:
                     'session': self.session,
                     'sequence': self.sequence,
                     'epoch': self.epoch,
+                    'require_ac': self.policy.require_ac,
                     'power_stratum': _stratum(data['power']),
                     'cpu_load_since_boundary': load,
                     'epoch_ratio_if_included': ratio,

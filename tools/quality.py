@@ -1,8 +1,10 @@
 """評価契約を変更せず、モデル照合・静的検査・既存試験を直列実行する品質入口。"""
 
 import ast
+import argparse
 import hashlib
 import importlib.metadata as metadata
+import json
 import os
 import platform
 import re
@@ -47,6 +49,8 @@ class QualityReport(TypedDict):
     report_kind: str
     format_version: int
     passed: bool
+    scope: str
+    research_scope: dict[str, object] | None
     planned_steps: list[str]
     steps: list[StepResult]
     model_errors: list[str]
@@ -88,8 +92,22 @@ NON_PRODUCTION_DIRS = frozenset(
         '.ruff_cache',
         'evaluation_results',
         'baselines',
+        'research_tests',
         'tests',
     }
+)
+QUALITY_FULL_STEPS = (
+    'environment',
+    'model',
+    'typing_scope',
+    'dependencies',
+    'lint',
+    'format',
+    'typing',
+    'pytest',
+    'smoke',
+    'snapshot',
+    'evidence',
 )
 
 
@@ -168,6 +186,7 @@ def validate_scope(root: Path) -> list[str]:
         if ruff['include'] != [
             'harness/**/*.py',
             'reversi_player/**/*.py',
+            'research_tests/**/*.py',
             'tests/**/*.py',
             'tools/**/*.py',
         ] or any(key in ruff for key in ('exclude', 'extend-exclude', 'force-exclude')):
@@ -390,10 +409,19 @@ def run_step(step: Step, root: Path, log: Path) -> StepResult:
     }
 
 
-def required_steps(root: Path, output: Path | None = None) -> tuple[Step, ...]:
+def required_steps(
+    root: Path, output: Path | None = None, *, research_group: str | None = None
+) -> tuple[Step, ...]:
     """省略不可の検査を返す。対局試験を並行させず全pytestの後に独立smokeを置く。"""
     python = sys.executable
     config = str(root / 'pyproject.toml')
+    research_test_ids: tuple[str, ...] = ()
+    if research_group is not None:
+        from tools import research_assets
+
+        manifest_path = root / 'configs/research_assets.json'
+        manifest = research_assets.read_manifest(manifest_path)
+        research_test_ids = research_assets.research_suite_tests(research_group, manifest)
     pytest = (
         python,
         '-B',
@@ -407,9 +435,15 @@ def required_steps(root: Path, output: Path | None = None) -> tuple[Step, ...]:
         '--strict-markers',
     )
 
-    def test_command(name: str) -> tuple[str, ...]:
+    def test_command(name: str, test_ids: tuple[str, ...] = ()) -> tuple[str, ...]:
         """owned stepへJUnitとjournalを出すargvを作る。既存テストの選択を変えない。"""
-        selected = (*pytest, '-m', 'smoke') if name == 'smoke' else pytest
+        selected = (
+            (*pytest, '-m', 'smoke')
+            if name == 'smoke'
+            else (*pytest, *test_ids)
+            if test_ids
+            else pytest
+        )
         if output is None:
             return selected
         return (
@@ -422,7 +456,7 @@ def required_steps(root: Path, output: Path | None = None) -> tuple[Step, ...]:
             '--verification-step=' + name,
         )
 
-    return (
+    steps = (
         Step('dependencies', (python, '-B', '-m', 'pip', 'check'), 120.0),
         Step(
             'lint',
@@ -453,6 +487,28 @@ def required_steps(root: Path, output: Path | None = None) -> tuple[Step, ...]:
         Step('pytest', test_command('pytest'), 3600.0),
         Step('smoke', test_command('smoke'), 120.0),
     )
+    if research_group is None:
+        return steps
+    manifest_path = root / 'configs/research_assets.json'
+    return (
+        *steps,
+        Step(
+            'research_assets',
+            (
+                python,
+                '-B',
+                '-m',
+                'tools.research_assets',
+                'preflight',
+                '--suite',
+                research_group,
+                '--manifest',
+                str(manifest_path),
+            ),
+            120.0,
+        ),
+        Step('research_pytest', test_command('research_pytest', research_test_ids), 600.0),
+    )
 
 
 def _local_result(name: str, errors: list[str], log: Path, seconds: float) -> StepResult:
@@ -480,14 +536,16 @@ def _source_hashes(root: Path) -> dict[str, str]:
             'requirements-dev.txt',
             'pytest.ini',
             'AGENTS.md',
+            'configs/research_assets.json',
             'docs/プログラム開発方法.md',
         )
     ]
     sources.extend(
-        root / 'docs' / name for name in ('harness_architecture.md', 'harness_contracts.md')
+        root / 'docs' / name
+        for name in ('harness_architecture.md', 'harness_contracts.md', 'ハーネス.md')
     )
     sources.append(root / '.github/workflows/quality.yml')
-    for directory in ('harness', 'reversi_player', 'tests', 'tools'):
+    for directory in ('harness', 'reversi_player', 'research_tests', 'tests', 'tools'):
         sources.extend((root / directory).rglob('*.py'))
     sources.extend(python_inventory(root))
     return {
@@ -497,14 +555,51 @@ def _source_hashes(root: Path) -> dict[str, str]:
     }
 
 
-def run_gate(root: Path, output: Path, runner: Runner = run_step) -> QualityReport:
+def _research_scope_plan(root: Path, group: str) -> dict[str, object]:
+    """登録済み研究suite、各testの資産要件、期待bytesを報告用に展開する。"""
+    from tools import research_assets
+
+    manifest = research_assets.read_manifest(root / 'configs/research_assets.json')
+    test_ids = research_assets.research_suite_tests(group, manifest)
+    asset_ids = dict.fromkeys(
+        asset_id for test_id in test_ids for asset_id in manifest.test_requirements[test_id]
+    )
+    return {
+        'group': group,
+        'tests': [
+            {'test_id': test_id, 'assets': list(manifest.test_requirements[test_id])}
+            for test_id in test_ids
+        ],
+        'assets': [
+            {
+                'asset_id': asset_id,
+                'path': manifest.assets[asset_id].path,
+                'sha256': manifest.assets[asset_id].sha256,
+                'purpose': manifest.assets[asset_id].purpose,
+                'provenance': manifest.assets[asset_id].provenance,
+                'actual_sha256': None,
+            }
+            for asset_id in asset_ids
+        ],
+        'executed_test_ids': [],
+    }
+
+
+def run_gate(
+    root: Path,
+    output: Path,
+    runner: Runner = run_step,
+    *,
+    research_group: str | None = None,
+) -> QualityReport:
     """全必須結果を集約し新規JSONへ保存する。既存出力は拒否、保存失敗は例外となる。"""
     from tools import evidence
 
     output = output.resolve()
     output.mkdir(parents=True, exist_ok=False)
     hashes_before = _source_hashes(root)
-    steps = required_steps(root, output)
+    research_scope = None if research_group is None else _research_scope_plan(root, research_group)
+    steps = required_steps(root, output, research_group=research_group)
     manifest_data = evidence.manifest(
         root,
         output,
@@ -519,8 +614,9 @@ def run_gate(root: Path, output: Path, runner: Runner = run_step) -> QualityRepo
             for step in steps
         ],
     )
-    for name in ('pytest', 'smoke'):
-        (output / name).mkdir(exist_ok=False)
+    for step in steps:
+        if step.name in ('pytest', 'smoke', 'research_pytest'):
+            (output / step.name).mkdir(exist_ok=False)
     started = time.perf_counter()
     try:
         environment_errors = _environment_errors(root)
@@ -559,6 +655,7 @@ def run_gate(root: Path, output: Path, runner: Runner = run_step) -> QualityRepo
     if not isinstance(manifest_steps, list):
         raise ValueError('manifest_steps_invalid')
     manifest_steps.append(scope_plan)
+    research_preflight_passed = research_group is None
     for step in steps:
         log = output / f'{step.name}.txt'
         if environment_errors:
@@ -572,9 +669,49 @@ def run_gate(root: Path, output: Path, runner: Runner = run_step) -> QualityRepo
                 'error': 'environment未確認のため未実行',
                 'passed': False,
             }
+        elif step.name == 'research_pytest' and not research_preflight_passed:
+            log.write_text(
+                '研究資産のpreflightが成功していないためResearch suiteは未実行\n',
+                encoding='utf-8',
+            )
+            result = {
+                'name': step.name,
+                'command': list(step.command),
+                'exit_code': None,
+                'seconds': None,
+                'log': log.name,
+                'error': 'research asset preflight did not pass',
+                'passed': False,
+            }
         else:
             print(f'RUN {step.name}', flush=True)
             result = runner(step, root, log)
+            if step.name == 'research_assets' and result['passed'] and research_scope is not None:
+                try:
+                    from tools import research_assets
+
+                    resolved = research_assets.preflight_suite(
+                        str(research_scope['group']), root / 'configs/research_assets.json'
+                    )
+                    assets = research_scope['assets']
+                    if not isinstance(assets, list):
+                        raise ValueError('research_scope_assets_invalid')
+                    for asset in assets:
+                        if not isinstance(asset, dict):
+                            raise ValueError('research_scope_asset_invalid')
+                        path = resolved[str(asset['asset_id'])]
+                        actual = research_assets.sha256_file(path)
+                        if actual != asset['sha256']:
+                            raise ValueError(f'research_asset_hash_changed:{asset["asset_id"]}')
+                        asset['actual_sha256'] = actual
+                    research_preflight_passed = True
+                except (OSError, ValueError, KeyError) as failure:
+                    error_message = f'{type(failure).__name__}: {failure}'
+                    result['exit_code'] = 1
+                    result['error'] = error_message
+                    result['passed'] = False
+                    with log.open('a', encoding='utf-8') as stream:
+                        stream.write(error_message + '\n')
             print(
                 f'{"PASS" if result["passed"] else "FAIL"} {step.name} '
                 f'exit={result["exit_code"]} seconds={result["seconds"]}',
@@ -593,6 +730,8 @@ def run_gate(root: Path, output: Path, runner: Runner = run_step) -> QualityRepo
     report: QualityReport = {
         'report_kind': 'quality_gate',
         'format_version': 1,
+        'scope': 'full' if research_group is None else 'research-full',
+        'research_scope': research_scope,
         'passed': all(
             item['passed'] and item['exit_code'] == 0 and item['error'] is None for item in results
         ),
@@ -621,9 +760,35 @@ def run_gate(root: Path, output: Path, runner: Runner = run_step) -> QualityRepo
         environment=report['environment'],
         source_hashes_end=hashes_after,
     )
+    if research_scope is not None:
+        manifest_data['research_scope'] = research_scope
     started = time.perf_counter()
     try:
         bundle = evidence.collect(output, manifest_data, [{**item} for item in results])
+        if research_scope is not None:
+            test_steps = bundle.get('test_steps')
+            if not isinstance(test_steps, list):
+                raise ValueError('research_test_evidence_missing')
+            research_record = next(
+                (
+                    item
+                    for item in test_steps
+                    if isinstance(item, dict) and item.get('name') == 'research_pytest'
+                ),
+                None,
+            )
+            if not isinstance(research_record, dict):
+                raise ValueError('research_test_evidence_missing')
+            tests = research_record.get('tests')
+            if not isinstance(tests, list):
+                raise ValueError('research_test_ids_missing')
+            research_scope['executed_test_ids'] = [
+                test['test_id']
+                for test in tests
+                if isinstance(test, dict) and isinstance(test.get('test_id'), str)
+            ]
+            manifest_data['research_scope'] = research_scope
+            bundle['manifest'] = manifest_data
         collection_errors = (
             [str(item) for item in bundle['errors']]
             if isinstance(bundle['errors'], list)
@@ -665,13 +830,167 @@ def run_gate(root: Path, output: Path, runner: Runner = run_step) -> QualityRepo
     return report
 
 
-def main() -> int:
+def verify_quality_report(
+    report_dir: Path,
+    root: Path = ROOT,
+    *,
+    required_scope: str = 'full',
+    research_group: str | None = None,
+) -> dict[str, object]:
+    """品質report・publication・現在sourceと必要scopeを照合し、登録用identityを返す。"""
+    from tools import evidence, research_assets
+
+    root = root.resolve()
+    report_dir = report_dir.resolve()
+    evaluation_root = (root / 'evaluation_results').resolve()
+    if report_dir.parent != evaluation_root or not report_dir.name.startswith('quality-'):
+        raise ValueError('quality report must be under evaluation_results/quality-*')
+    report_path = report_dir / 'quality.json'
+    try:
+        report = json.loads(report_path.read_bytes())
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as failure:
+        raise ValueError(f'quality report is unreadable: {failure}') from failure
+    if not isinstance(report, dict) or report.get('report_kind') != 'quality_gate':
+        raise ValueError('quality report kind is invalid')
+    if report.get('format_version') != 1:
+        raise ValueError('quality report version is unsupported')
+    if report.get('passed') is not True:
+        raise ValueError('quality gate did not pass')
+    scope = report.get('scope')
+    if required_scope == 'research-full':
+        if scope != 'research-full' or research_group is None:
+            raise ValueError('research-full quality evidence is required')
+    elif scope not in ('full', None):
+        raise ValueError('quality report scope is incompatible')
+    planned = report.get('planned_steps')
+    steps = report.get('steps')
+    if (
+        not isinstance(planned, list)
+        or not all(isinstance(item, str) for item in planned)
+        or not isinstance(steps, list)
+        or not all(isinstance(item, dict) for item in steps)
+    ):
+        raise ValueError('quality report steps are missing')
+    names = [item['name'] for item in steps]
+    if (
+        names != planned
+        or len(names) != len(set(names))
+        or not set(QUALITY_FULL_STEPS).issubset(names)
+    ):
+        raise ValueError('quality report steps are incomplete')
+    if any(
+        item.get('passed') is not True
+        or item.get('exit_code') != 0
+        or item.get('error') is not None
+        for item in steps
+    ):
+        raise ValueError('quality report contains a failed or unexecuted step')
+    if report.get('model_errors') != []:
+        raise ValueError('quality model inspection reported errors')
+    hashes = report.get('source_hashes')
+    if (
+        not isinstance(hashes, dict)
+        or hashes != report.get('source_hashes_end')
+        or hashes != _source_hashes(root)
+    ):
+        raise ValueError('quality source fingerprint does not match the current source')
+    publication_errors = evidence.verify_publication(report_dir)
+    if publication_errors:
+        raise ValueError(
+            'quality evidence publication is invalid: ' + ', '.join(publication_errors)
+        )
+
+    result: dict[str, object] = {
+        'report': report_dir.relative_to(root).as_posix(),
+        'quality_sha256': hashlib.sha256(report_path.read_bytes()).hexdigest(),
+        'scope': scope or 'full',
+        'source_hashes': hashes,
+    }
+    if required_scope == 'research-full':
+        manifest_path = root / 'configs/research_assets.json'
+        manifest = research_assets.read_manifest(manifest_path)
+        test_ids = research_assets.research_suite_tests(str(research_group), manifest)
+        scope_data = report.get('research_scope')
+        expected_tests = [
+            {'test_id': test_id, 'assets': list(manifest.test_requirements[test_id])}
+            for test_id in test_ids
+        ]
+        if (
+            not isinstance(scope_data, dict)
+            or scope_data.get('group') != research_group
+            or scope_data.get('tests') != expected_tests
+            or scope_data.get('executed_test_ids') != list(test_ids)
+        ):
+            raise ValueError('research quality scope or test evidence is incomplete')
+        resolved = research_assets.preflight_suite(str(research_group), manifest_path)
+        expected_assets = []
+        for asset_id, path in resolved.items():
+            requirement = manifest.assets[asset_id]
+            actual_hash = research_assets.sha256_file(path)
+            expected_assets.append(
+                {
+                    'asset_id': asset_id,
+                    'path': requirement.path,
+                    'sha256': requirement.sha256,
+                    'purpose': requirement.purpose,
+                    'provenance': requirement.provenance,
+                    'actual_sha256': actual_hash,
+                }
+            )
+        if scope_data.get('assets') != expected_assets:
+            raise ValueError('research quality asset evidence does not match current assets')
+        research_step = next(
+            (item for item in steps if item.get('name') == 'research_assets'), None
+        )
+        research_tests_step = next(
+            (item for item in steps if item.get('name') == 'research_pytest'), None
+        )
+        if research_step is None or research_tests_step is None:
+            raise ValueError('research quality steps are missing')
+        bundle = json.loads((report_dir / 'evidence.json').read_bytes())
+        test_steps = bundle.get('test_steps') if isinstance(bundle, dict) else None
+        records = (
+            [
+                item
+                for item in test_steps
+                if isinstance(item, dict) and item.get('name') == 'research_pytest'
+            ]
+            if isinstance(test_steps, list)
+            else []
+        )
+        if len(records) != 1:
+            raise ValueError('research test evidence is missing')
+        record = records[0]
+        tests = record.get('tests')
+        test_items = tests if isinstance(tests, list) else []
+        observed_ids = [item.get('test_id') for item in test_items if isinstance(item, dict)]
+        if (
+            record.get('collection_status') != 'complete'
+            or observed_ids != list(test_ids)
+            or any(item.get('outcome') != 'passed' for item in test_items if isinstance(item, dict))
+        ):
+            raise ValueError('research tests did not all pass with complete evidence')
+        result['research_group'] = research_group
+        result['research_assets'] = {
+            asset_id: manifest.assets[asset_id].sha256 for asset_id in resolved
+        }
+        result['research_tests'] = list(test_ids)
+        result['evidence_sha256'] = hashlib.sha256(
+            (report_dir / 'evidence.json').read_bytes()
+        ).hexdigest()
+    return result
+
+
+def main(argv: list[str] | None = None) -> int:
     """単一CLI入口。新規owned領域へ保存し、必須失敗/実行不能/保存不能では終了1を返す。"""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--research-group')
+    arguments = parser.parse_args(argv)
     if str(ROOT) not in sys.path:
         sys.path.insert(0, str(ROOT))
     output = ROOT / 'evaluation_results' / ('quality-' + uuid.uuid4().hex)
     try:
-        report = run_gate(ROOT, output)
+        report = run_gate(ROOT, output, research_group=arguments.research_group)
     except (OSError, ValueError, subprocess.SubprocessError) as failure:
         print(f'QUALITY FAIL: {failure}; evidence={output}', file=sys.stderr)
         return 1

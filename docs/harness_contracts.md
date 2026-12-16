@@ -306,6 +306,8 @@ comparison_reportのcaller resultはfresh結果との一致確認だけで、予
 
 安全確認は開局、序盤再生と着手の境界で行う。途中で停止した局は集計へ渡さず、取得済みの局を含む部分チェックポイントと試行記録を保全する。attemptの `complete.json` は終了した取得物を封印し、環境適格性・採点資格・再試行・ペアの最終確定はattempt外の `pair_resolution.json` に保存する。完了attemptは全原証拠を検証し、登録済み環境条件を満たしたものだけを再利用する。環境条件を満たさない完了attemptも変更せず保全し、事前登録された上限の範囲で、客観的に確認したCPU比超過、スタンバイ遷移、既知の電源状態変化だけを同一ペアで再取得できる。AIのfaultまたは7秒超過を伴うattemptは環境再試行へ回さず、勝敗は選択に使わない。最初の環境適格attemptだけを採点対象にする。上限到達後に適格attemptがなければペアは不適格として記録する。既存実験の保存済み判定は自動で再選択しない。電源条件は研究側の記録であり、正式な通信・予算・棋力評価の契約は既存の経路で検証する。
 
+AC接続を登録条件にする実験は `PowerPolicy(require_ac=True)` を指定する。起動時、pair開始前、各gameの開始・終了および着手境界、pair終了時に電源状態を読み、AC未接続・状態取得不能を停止理由として記録する。着手境界ではWindowsの電源状態を1回読み取る。これは固定間隔のポーリングではなく、対局処理の境界に結び付いた確認である。ブロッキング中の探索や応答待ちの間に起きた切断は次の境界で検出するため、短時間の逸脱をすべて検知できる保証はない。確認ごとに状態読取りの処理費用が発生するが、対局中の時間計測への影響を個別に測定した契約ではない。環境証拠には検知時刻、pair、leg、境界名、取得できた電源状態を残す。完了attemptのAC違反は診断対象とし、未完了attemptにAC違反記録がある場合はresumeで自動再試行しない。Canaryが正常でも電源条件違反を適格化しない。
+
 固定深度の棋力評価は指定深度の完了、合法性、通信と既存の応答条件で判定する。速度や時間制約付きの成績には、先後ペアで観測した電源・節約モード、CPUの比と負荷、スタンバイ、並列度を付ける。変動、欠測、並列実行の記録は性能比較に使える条件と区別する。比較可能なペアも電源・節約モード別に集計し、CPU条件、測定機と登録条件を照合してから統合する。
 
 ## 13. 開発用品質報告（実装前に確定した別契約）
@@ -398,6 +400,19 @@ format_versionは厳密な整数1、kindはsession_start/session_finish/collecti
 - auto選択はbase→HEAD/HEAD→index/index→worktree/untrackedの和集合。selector既存MだけはQuick、他の既知AI境界MはStandard_AI、それ以外・Git不明はFull。docsの仕様上の意味を名前だけで認定せずFullとする。renameはD/Aとして検出し、相殺や未知statusで検査を省略しない。
 - 既存の明示profileと測定用例外を維持する。autoの要求/解決profile・判定材料・理由はroutingへ保存して照合する。測定指定には明示profileが必要で、Full未実行を隠さない。補助成功・CI Full・AIの正式資格は別物である。
 - 並列worker・共有cache・イベント間取消・新しい正式入口を導入しない。Full11工程、strict17、元の生trace意味検証・時計・予算・統計条件は不変。実装・検証・外部設定の進捗は[C記録](reports/20261020_quality_ci_implementation.md)を参照する。
+
+### 13.5 CI FullとResearch Fullの資産境界
+
+- CIのquality jobは公開済み凍結候補を固定commit `fb908332e51645cc20bd6bfc476d93632674ef84` から取得し、`configs/research_assets.json` の相対path・SHA-256・用途・由来でpreflightする。欠損、hash不一致、manifest不備は失敗であり、資産不足をskipまたは成功へ変換しない。非公開のCandidate-B母集団、独立評価用データ、教師データはCIへ追加・アップロードしない。
+- `research-candidate-b` groupは凍結ZIPに加え、既存事前登録に記録されたruntime entrypointとCandidate-Bのheld-out／開発用populationを照合する。これらのbytesはGitやCIへ供給せず、許可されたローカルresearch rootから取得する。test IDごとの要件はmanifestに明示する。
+- `python -B tools/quality.py --research-group research-candidate-b` は通常Fullの全工程を維持したうえで、suite資産のpreflightとmanifestに列挙したtest IDを追加実行し、`scope=research-full` として新しいquality証拠へ記録する。通常FullをResearch Fullとして扱わない。Research Fullの証拠にはsuite、各testと資産ID、実行test ID、資産hash、source fingerprintを記録する。
+- Candidate-Bの正式run/resume入口は `verify_quality_report` を通じてResearch Full scope、必須step全件のexit codeと成功状態、空の `model_errors`、現行source fingerprint、manifest上の資産hashと実bytes hash、suiteのtest evidence、publicationを照合する。`passed=true` 単独や通常Full証拠では開始できない。過去のquality証拠は新契約へ書き換えず、新規実験のscope要件と区別する。
+- `tools.research_assets` は登録資産を一つずつroot候補から解決する。rootの順序は環境変数 `REVERSI_RESEARCH_ASSETS`、外部共通root、リポジトリ内ミラーであり、既存ファイルのhash不一致で後続rootへ移らない。`CORE_MARKERS` はseries別markerの一覧であり、異なるseries全てを単一rootへ要求しない。`asset_root(markers)` は指定marker群の全件確認、`root_hint(markers)` は出力先候補の選択だけを担う。
+- 正式quality Fullの11工程、strict scope、終了判定は維持する。合成fixtureによる資産解決・欠損・hash不一致・worker import・優先度条件の回帰と、CIへ供給する公開凍結ZIPのworker統合テストは `tests/` に置く。非公開の歴史データを使う検証は `research_tests/` でResearch Fullに追加し、Fullの代用とは扱わない。suiteに含まれるtest IDと資産が明示され、欠損や未実行は成功にならない。研究判断には、真正資産を使った再現性検証の結果を別途確認する。
+- 凍結workerはZIP直下に必要なmoduleがあることを調べ、各module loaderのarchiveが登録ZIPそのものかを確認する。ZIPを `sys.path` のimport rootとして使い、欠損ZIP、展開済みdirectory、module不足、現行source由来のimportを拒否する。外部Player起動用の展開directoryは別の経路であり、workerのimport rootへ流用しない。
+- Windowsのpriority_class読取は現在値を返すだけで、テストは値をNormalに固定しない。正式Environment Calibration入口は依然として `NORMAL_PRIORITY_CLASS` を要求し、それ以外を開始前に拒否する。読取テストの環境適応は実験条件を緩和しない。
+- CIはCPython 3.13.5とWindows runnerを使うが、`windows-latest` のimageは固定されない。直接依存は `requirements-dev.txt` で固定し、推移依存全体はlockされていない。workflow jobの45分上限はpytest stepの3600秒上限より短い。今回timeoutによる障害は確認されていないため、この上限は変更せず、ログと実終了値で障害原因を判定する。JUnit、quality/evidence、失敗ログのartifact保持期間は7日である。
+- CI履歴、実装監査、test mapping、ローカルおよびGitHub検証の状態は[CI Recovery検証報告](reports/ci_recovery_final.md)に記録する。GitHub Actions未確認の状態はCI復旧完了と扱わない。
 
 <a id="phase1a-boundary"></a>
 

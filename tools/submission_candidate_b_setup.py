@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING
 from zipfile import ZipFile
 
 from harness import contracts, openings, referee
-from tools import phase11_data, phase65_decode
+from tools import phase11_data, phase65_decode, research_assets
 from tools.manual_b_backend import Raw, read, sha
 from tools.phase7_longrun_os import replace_json
 from reversi_player.bitboard import BitPosition
@@ -22,7 +22,8 @@ if TYPE_CHECKING:
     from harness.openings import _OpeningEntry, _Population
 
 ROOT = Path(__file__).resolve().parents[1]
-ASSETS = ROOT.parent.parent
+# 出力先の基準だけを選び、入力資産は利用箇所で個別に解決する。
+ASSETS = research_assets.root_hint()
 EXPERIMENT = '20261214-01'
 GENERATION_SEED = 202612140701
 SELECTION_SEED = 202612140711
@@ -37,20 +38,59 @@ PHASE7_SHA256 = 'fa7ccffd0d064cab38378e09a5c9efcff2d65ae2f2daf3ed95b4d55cfd1116d
 PHASE11_TEACHER_SHA256 = '2c2da46c343b167d2a1dfa004881ce2b792425355aeb9378b93d03fa41dcbbd5'
 PHASE65_NORMALIZED_SHA256 = '3ca45de94eecfb8e8599ad55a7091b8ecfffa0e11522db428c81b53d8524d067'
 A2_CONFIG = ROOT / 'benchmark_sets/submission_candidate_a2/20261213-01.json'
-A2_AUDIT = ASSETS / 'submission-a/20261213-01/opening-audit.json'
-A2_GENERATED = ASSETS / 'submission-a/20261213-01/opening-population.json'
-A2_ELIGIBLE = ASSETS / 'submission-a/20261213-01/opening-eligible-population.json'
-A2_POOLS = ASSETS / 'submission-a/20261213-01/opening-pools.json'
+A2_AUDIT = 'submission-a/20261213-01/opening-audit.json'
+A2_GENERATED = 'submission-a/20261213-01/opening-population.json'
+A2_ELIGIBLE = 'submission-a/20261213-01/opening-eligible-population.json'
+A2_POOLS = 'submission-a/20261213-01/opening-pools.json'
 PHASE7_ZIP = ROOT / '102400-games.zip'
-PHASE65_NORMALIZED = ASSETS / 'phase6-5-supervised-20261118/normalized.jsonl'
-TEACHER_ZIP = ASSETS / 'ag/evaluation_results/phase11/nn-a-20261202/teacher.zip'
+PHASE65_NORMALIZED = 'phase6-5-supervised-20261118/normalized.jsonl'
+TEACHER_ZIP = 'ag/evaluation_results/phase11/nn-a-20261202/teacher.zip'
 CONFIG = ROOT / f'benchmark_sets/submission_candidate_b/{EXPERIMENT}.preregistration-draft.json'
 OUTPUT = ASSETS / 'submission-b' / EXPERIMENT
+
+
+def _asset(relative: str | Path, expected_sha256: str | None = None) -> Path:
+    """登録済み相対pathをroot候補から個別に解決する。"""
+    return research_assets.resolve_asset(relative, expected_sha256=expected_sha256)
+
+
+def _a2_runtime(a2: Raw) -> Path:
+    """登録済みCandidate-A2 runtime全ファイルを個別に照合してrootを返す。"""
+    runtime_path = str(a2['depth']['runtime_path'])
+    runtime_files = a2['depth']['runtime_files']
+    entrypoint = _asset(
+        f'{runtime_path}/reversi.py',
+        str(runtime_files['reversi.py']),
+    )
+    for name, expected in runtime_files.items():
+        _asset(f'{runtime_path}/{name}', str(expected))
+    return entrypoint.parent
 
 
 def _read_history(path: Path) -> object:
     """履歴JSONをUTF-8で読む。"""
     return json.loads(path.read_text(encoding='utf-8'))
+
+
+def _resolve_history_source(raw_path: str) -> Path:
+    """監査に記録された履歴pathを、別rootへ移動後も相対suffixから解決する。"""
+    path = Path(raw_path)
+    if path.is_file():
+        return path
+    parts = path.parts
+    index = next(
+        (
+            position
+            for position, part in enumerate(parts)
+            if part.casefold() == 'evaluation_results'
+        ),
+        None,
+    )
+    if index is not None and index + 1 < len(parts):
+        return _asset(Path(*parts[index + 1 :]))
+    if not path.is_absolute():
+        return _asset(path)
+    return path
 
 
 def _collect_history(
@@ -125,20 +165,13 @@ def _orbit_after_placements(moves: list[tuple[int, int]], placements: int) -> st
 
 def _history() -> tuple[set[str], set[str], set[str], dict[str, str]]:
     """A2監査が列挙した417原本を再hashし、全履歴IDを再構成する。"""
-    audit = read(A2_AUDIT)
+    audit = read(_asset(A2_AUDIT))
     case_ids: set[str] = set()
     orbit_ids: set[str] = set()
     population_hashes: set[str] = set()
     hashes = audit['history_sources']
     for raw_path, expected in sorted(hashes.items()):
-        path = Path(raw_path)
-        if not path.is_absolute() and not path.is_file():
-            normalized = (
-                Path(*path.parts[1:]) if path.parts[:1] == ('evaluation_results',) else path
-            )
-            candidate = ASSETS / normalized
-            if candidate.is_file():
-                path = candidate
+        path = _resolve_history_source(str(raw_path))
         if not path.is_file() or sha(path) != expected:
             raise ValueError(f'historical_opening_source_changed_or_missing:{path}')
         _collect_history(_read_history(path), case_ids, orbit_ids, population_hashes)
@@ -148,19 +181,21 @@ def _history() -> tuple[set[str], set[str], set[str], dict[str, str]]:
         or len(orbit_ids) != audit['history_unique_orbit_count']
     ):
         raise ValueError('historical_opening_inventory_did_not_reproduce')
-    for path in (A2_GENERATED, A2_ELIGIBLE):
+    for relative in (A2_GENERATED, A2_ELIGIBLE):
+        path = _asset(relative)
         population = openings.load_population(path)
         _collect_history(population, case_ids, orbit_ids, population_hashes)
-    pools = read(A2_POOLS)
+    pools = read(_asset(A2_POOLS))
     _collect_history(pools, case_ids, orbit_ids, population_hashes)
     return case_ids, orbit_ids, population_hashes, hashes
 
 
 def _phase7_orbits() -> tuple[set[str], dict[str, object]]:
     """既知Phase 7/6.5棋譜を安全decoderで再生し、12配置目のD4 orbitを集める。"""
+    normalized_path = _asset(PHASE65_NORMALIZED, PHASE65_NORMALIZED_SHA256)
     if sha(PHASE7_ZIP) != PHASE7_SHA256:
         raise ValueError('phase7_archive_hash_mismatch')
-    if sha(PHASE65_NORMALIZED) != PHASE65_NORMALIZED_SHA256:
+    if sha(normalized_path) != PHASE65_NORMALIZED_SHA256:
         raise ValueError('phase65_normalized_hash_mismatch')
     orbits: set[str] = set()
     game_count = 0
@@ -205,7 +240,8 @@ def _teacher_orbits(
     additional: _Population | None = None,
 ) -> tuple[set[str], dict[str, object]]:
     """teacher ZIP全行を走査し、候補と同じ16石・手番相対D4 keyを検査する。"""
-    if sha(TEACHER_ZIP) != PHASE11_TEACHER_SHA256:
+    teacher_zip = _asset(TEACHER_ZIP, PHASE11_TEACHER_SHA256)
+    if sha(teacher_zip) != PHASE11_TEACHER_SHA256:
         raise ValueError('teacher_archive_hash_mismatch')
     targets: dict[tuple[int, int], str] = {}
     candidate_entries = list(population['entries'])
@@ -226,7 +262,7 @@ def _teacher_orbits(
     matching_rows = 0
     invalid_rows = 0
     members: list[dict[str, object]] = []
-    with ZipFile(TEACHER_ZIP) as archive:
+    with ZipFile(teacher_zip) as archive:
         for member in sorted(archive.infolist(), key=lambda item: item.filename):
             if member.is_dir() or not member.filename.endswith('.txt'):
                 continue
@@ -281,13 +317,10 @@ def _resume_saved_audit() -> Raw:
         or sys.prefix != sys.base_prefix
     ):
         raise ValueError('direct Windows CPython 3.13.5 is required')
-    frozen_zip = ASSETS / a2['frozen']['zip_path']
+    frozen_zip = _asset(str(a2['frozen']['zip_path']), str(a2['frozen']['sha256']))
     if sha(frozen_zip) != a2['frozen']['sha256']:
         raise ValueError('frozen_F_zip_hash_mismatch')
-    runtime = ASSETS / a2['depth']['runtime_path']
-    for name, expected in a2['depth']['runtime_files'].items():
-        if sha(runtime / name) != expected:
-            raise ValueError(f'Candidate-A2 MT runtime hash mismatch: {name}')
+    _a2_runtime(a2)
     paths = {
         'generated': OUTPUT / 'generated-held-out-population.json',
         'eligible': OUTPUT / 'eligible-held-out-population.json',
@@ -302,8 +335,8 @@ def _resume_saved_audit() -> Raw:
             raise ValueError(f'saved_opening_population_hash_mismatch:{name}')
     if (
         sha(PHASE7_ZIP) != PHASE7_SHA256
-        or sha(PHASE65_NORMALIZED) != PHASE65_NORMALIZED_SHA256
-        or sha(TEACHER_ZIP) != PHASE11_TEACHER_SHA256
+        or sha(_asset(PHASE65_NORMALIZED, PHASE65_NORMALIZED_SHA256)) != PHASE65_NORMALIZED_SHA256
+        or sha(_asset(TEACHER_ZIP, PHASE11_TEACHER_SHA256)) != PHASE11_TEACHER_SHA256
         or audit['phase7']['archive_sha256'] != PHASE7_SHA256
         or audit['phase7']['games'] != 102_400
         or audit['phase7']['unique_12_placement_d4_orbits'] != PHASE7_EXPECTED_ORBITS
@@ -336,7 +369,7 @@ def _resume_saved_audit() -> Raw:
         smoke_selected['case_id'] != audit['smoke_case_id']
         or smoke_selected['orbit_id'] != audit['smoke_orbit_id']
         or sha(A2_CONFIG) != audit['a2_config_sha256']
-        or sha(A2_AUDIT) != audit['a2_opening_audit_sha256']
+        or sha(_asset(A2_AUDIT)) != audit['a2_opening_audit_sha256']
     ):
         raise ValueError('saved_opening_audit_reproduction_mismatch')
     registration: Raw = {
@@ -351,7 +384,7 @@ def _resume_saved_audit() -> Raw:
         'mt': a2['depth']['profiles']['MT'],
         'mt_runtime_files': a2['depth']['runtime_files'],
         'mt_config_sha256': sha(A2_CONFIG),
-        'candidate_a2_result_sha256': sha(ASSETS / 'submission-a/20261213-01/p/analysis.json'),
+        'candidate_a2_result_sha256': sha(_asset('submission-a/20261213-01/p/analysis.json')),
         'openings': {
             'population_path': paths['eligible'].relative_to(ASSETS).as_posix(),
             'population_sha256': sha(paths['eligible']),
@@ -500,13 +533,10 @@ def prepare() -> Raw:
         'backend': 'bitboard',
     }:
         raise ValueError('Candidate-A2 MT profile differs from requested frozen candidate')
-    frozen_zip = ASSETS / a2['frozen']['zip_path']
+    frozen_zip = _asset(str(a2['frozen']['zip_path']), str(a2['frozen']['sha256']))
     if sha(frozen_zip) != a2['frozen']['sha256']:
         raise ValueError('frozen_F_zip_hash_mismatch')
-    runtime = ASSETS / a2['depth']['runtime_path']
-    for name, expected in a2['depth']['runtime_files'].items():
-        if sha(runtime / name) != expected:
-            raise ValueError(f'Candidate-A2 MT runtime hash mismatch: {name}')
+    _a2_runtime(a2)
     case_ids, old_orbits, old_population_hashes, history_hashes = _history()
     phase7_orbits, phase7 = _phase7_orbits()
     generated = openings.generate_population(POOL_SIZE, 12, GENERATION_SEED, purpose='held_out')
@@ -595,12 +625,12 @@ def prepare() -> Raw:
         'smoke_case_id': smoke_selected['case_id'],
         'smoke_orbit_id': smoke_selected['orbit_id'],
         'a2_config_sha256': sha(A2_CONFIG),
-        'a2_opening_audit_sha256': sha(A2_AUDIT),
+        'a2_opening_audit_sha256': sha(_asset(A2_AUDIT)),
         'generated_file_sha256': sha(output_paths['generated']),
         'eligible_file_sha256': sha(output_paths['eligible']),
         'smoke_file_sha256': sha(output_paths['smoke']),
         'phase65_normalized_sha256': PHASE65_NORMALIZED_SHA256,
-        'phase65_normalized_bytes': PHASE65_NORMALIZED.stat().st_size,
+        'phase65_normalized_bytes': _asset(PHASE65_NORMALIZED).stat().st_size,
         'reproducibility': 'CPython Random with recorded version, seeds, source hashes, ordered manifest',
     }
     if output_paths['audit'].exists():
@@ -620,7 +650,7 @@ def prepare() -> Raw:
         'mt': a2['depth']['profiles']['MT'],
         'mt_runtime_files': a2['depth']['runtime_files'],
         'mt_config_sha256': sha(A2_CONFIG),
-        'candidate_a2_result_sha256': sha(ASSETS / 'submission-a/20261213-01/p/analysis.json'),
+        'candidate_a2_result_sha256': sha(_asset('submission-a/20261213-01/p/analysis.json')),
         'openings': {
             'population_path': output_paths['eligible'].relative_to(ASSETS).as_posix(),
             'population_sha256': sha(output_paths['eligible']),

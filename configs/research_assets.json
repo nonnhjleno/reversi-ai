@@ -1,0 +1,66 @@
+{
+  "format_version": 1,
+  "assets": {
+    "phase10b-frozen-candidate": {
+      "path": "sb/submissions/phase10b/ranger-phase10b-fixed-bb-d6-20261201-bf84ab2.zip",
+      "sha256": "5f7ab8381d5782149bb2a38e94c10043cc8f7336f00f134c46813b8ca4146196",
+      "purpose": "Frozen candidate input for environment-calibration worker tests",
+      "provenance": "submissions/phase10b at publication commit fb908332e51645cc20bd6bfc476d93632674ef84; source commit bf84ab2030293dd87b350c9f149330680bdfba45"
+    },
+    "candidate-a2-runtime-entrypoint": {
+      "path": "depth/20261204-01/runtime/reversi_player/reversi.py",
+      "sha256": "904c57ce7f484bbff2625356fa6570ddd6448678cc8a27723b36b039308f5164",
+      "purpose": "Candidate-A2 runtime entrypoint required to initialize the Candidate-B campaign",
+      "provenance": "benchmark_sets/submission_candidate_a2/20261213-01.json depth.runtime_path and depth.runtime_files"
+    },
+    "candidate-b-held-out-population": {
+      "path": "submission-b/20261214-01/eligible-held-out-population.json",
+      "sha256": "581f4669ad782cf0cb25a5055a90d4392e93979e5b45074e5f51e4b960fd62e0",
+      "purpose": "Registered held-out population used to reproduce the Candidate-B selection",
+      "provenance": "benchmark_sets/submission_candidate_b/20261214-01.preregistration-draft.json openings population_path and population_sha256; local research asset, not supplied by CI"
+    },
+    "candidate-b-smoke-population": {
+      "path": "submission-b/20261214-01/smoke-development-population.json",
+      "sha256": "89292c86b1bc90d71468c9361b1e851c98129c324f10f0f0b9830a6dcae736b1",
+      "purpose": "Registered development smoke population used to reproduce the Candidate-B smoke selection",
+      "provenance": "benchmark_sets/submission_candidate_b/20261214-01.preregistration-draft.json smoke population_path and population_sha256; local research asset, not supplied by CI"
+    }
+  },
+  "groups": {
+    "ci": [
+      "phase10b-frozen-candidate"
+    ],
+    "research-candidate-b": [
+      "phase10b-frozen-candidate",
+      "candidate-a2-runtime-entrypoint",
+      "candidate-b-held-out-population",
+      "candidate-b-smoke-population"
+    ]
+  },
+  "test_requirements": {
+    "tests/test_environment_calibration_measure.py::test_fixed_depth_search_matches_candidates_on_distinct_smoke_position": [
+      "phase10b-frozen-candidate"
+    ],
+    "tests/test_environment_calibration_measure.py::test_actual_genmove_smoke_runs_both_candidates_in_separate_processes": [
+      "phase10b-frozen-candidate"
+    ],
+    "research_tests/test_historical_assets.py::test_registered_candidate_b_campaign_uses_registered_assets": [
+      "phase10b-frozen-candidate",
+      "candidate-a2-runtime-entrypoint",
+      "candidate-b-held-out-population",
+      "candidate-b-smoke-population"
+    ],
+    "research_tests/test_historical_assets.py::test_candidate_b_research_suite_assets_resolve_independently": [
+      "phase10b-frozen-candidate",
+      "candidate-a2-runtime-entrypoint",
+      "candidate-b-held-out-population",
+      "candidate-b-smoke-population"
+    ]
+  },
+  "research_suites": {
+    "research-candidate-b": [
+      "research_tests/test_historical_assets.py::test_candidate_b_research_suite_assets_resolve_independently",
+      "research_tests/test_historical_assets.py::test_registered_candidate_b_campaign_uses_registered_assets"
+    ]
+  }
+}

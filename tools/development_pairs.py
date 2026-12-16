@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from concurrent.futures import ProcessPoolExecutor
 from contextlib import contextmanager, nullcontext
-from dataclasses import asdict
 from functools import partial
 from hashlib import file_digest
 import json
@@ -15,7 +14,7 @@ import re
 from typing import TYPE_CHECKING
 from uuid import uuid4
 
-from tools.experiment_environment import EnvironmentStop, observe_pair
+from tools.experiment_environment import EnvironmentStop, PairObservation, observe_pair
 from tools.phase7_longrun_os import lease, replace_json
 
 if TYPE_CHECKING:
@@ -60,6 +59,7 @@ def _pair[T, R](
     environment: PowerPolicy | None,
     workers: int,
     reuse_completed: Callable[[Path, R], bool] | None = None,
+    finalize_environment: Callable[[Path, R, PairObservation], R] | None = None,
 ) -> R:
     """未完や破損した試行を保全し、再利用できる試行の有無を確認する。
 
@@ -70,7 +70,30 @@ def _pair[T, R](
     pair = root / key
     pair.mkdir(exist_ok=True)
     with _lease(pair / 'pair.lock'):
+        if environment is not None and environment.require_ac:
+            for prior_attempt in sorted(path for path in pair.iterdir() if path.is_dir()):
+                environment_path = prior_attempt / 'environment.json'
+                if not environment_path.is_file():
+                    raise ValueError('pair_environment_ac_evidence_missing')
+                try:
+                    environment_record = json.loads(environment_path.read_bytes())
+                except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+                    raise ValueError('pair_environment_ac_evidence_unreadable') from error
+                if (
+                    not isinstance(environment_record, dict)
+                    or environment_record.get('require_ac') is not True
+                ):
+                    raise ValueError('pair_environment_ac_policy_mismatch')
+                stop_reason = environment_record.get('stop_reason')
+                if isinstance(stop_reason, str):
+                    raise EnvironmentStop(
+                        stop_reason,
+                        pair_complete=(prior_attempt / 'complete.json').is_file(),
+                    )
+                if stop_reason is not None:
+                    raise ValueError('pair_environment_stop_reason_invalid')
         reusable = []
+        reusable_attempt: Path | None = None
         rejected = {}
         for marker in sorted(pair.glob('*/complete.json')):
             attempt = marker.parent
@@ -80,11 +103,31 @@ def _pair[T, R](
                 result = verify(attempt, task)
                 if reuse_completed is None or reuse_completed(attempt, result):
                     reusable.append(result)
+                    reusable_attempt = attempt
             except (OSError, ValueError) as error:
                 rejected[attempt.name] = str(error)
         if len(reusable) > 1:
             raise ValueError(f'duplicate_complete_pair:{key}')
         if reusable:
+            if environment is not None and environment.require_ac:
+                if reusable_attempt is None:
+                    raise ValueError('pair_environment_ac_evidence_missing')
+                try:
+                    environment_record = json.loads(
+                        (reusable_attempt / 'environment.json').read_bytes()
+                    )
+                except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+                    raise ValueError('pair_environment_ac_evidence_unreadable') from error
+                if (
+                    not isinstance(environment_record, dict)
+                    or environment_record.get('require_ac') is not True
+                ):
+                    raise ValueError('pair_environment_ac_policy_mismatch')
+                stop_reason = environment_record.get('stop_reason')
+                if isinstance(stop_reason, str):
+                    raise EnvironmentStop(stop_reason, pair_complete=True)
+                if stop_reason is not None:
+                    raise ValueError('pair_environment_stop_reason_invalid')
             return reusable[0]
         attempt = pair / uuid4().hex[:12]
         attempt.mkdir()
@@ -98,6 +141,12 @@ def _pair[T, R](
             )
             with monitor as observation:
                 result = collect(attempt, task)
+            if (
+                observation is not None
+                and observation.stop is not None
+                and finalize_environment is not None
+            ):
+                result = finalize_environment(attempt, result, observation)
             evidence = _inventory(attempt)
             if not evidence:
                 raise ValueError('pair_artifacts_required')
@@ -109,7 +158,7 @@ def _pair[T, R](
                 error.add_note(f'pair_error_write_failed:{write_error}')
             raise
         if observation is not None and observation.stop:
-            raise EnvironmentStop(observation.stop)
+            raise EnvironmentStop(observation.stop, pair_complete=True)
         return result
 
 
@@ -122,7 +171,10 @@ def schedule_record(
     """再開時に照合する対局順と監視条件を同じ形で保存する。"""
     plan = {'version': 1, 'workers': workers, 'pairs': list(pairs), 'inputs': dict(inputs)}
     if environment is not None:
-        plan['environment'] = asdict(environment)
+        policy: dict[str, int | bool] = {'battery_stop_percent': environment.battery_stop_percent}
+        if environment.require_ac:
+            policy['require_ac'] = True
+        plan['environment'] = policy
     return plan
 
 

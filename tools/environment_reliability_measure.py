@@ -23,6 +23,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from tools import research_assets  # noqa: E402
 from tools.experiment_environment import (  # noqa: E402
     Power,
     _cpu_probe,
@@ -139,9 +140,10 @@ def _load_searchers() -> tuple[dict[str, Any], dict[str, str]]:
     config = json.loads(
         (ROOT / 'benchmark_sets/submission_candidate_a2/20261213-01.json').read_bytes()
     )
-    frozen = (ROOT.parent.parent / config['frozen']['zip_path']).resolve()
-    if hashlib.sha256(frozen.read_bytes()).hexdigest() != config['frozen']['sha256']:
-        raise ValueError('frozen_candidate_hash_mismatch')
+    frozen = research_assets.resolve_asset(
+        str(config['frozen']['zip_path']),
+        expected_sha256=str(config['frozen']['sha256']),
+    )
     sys.path.insert(0, str(frozen))
     modules = {
         'F_reversi': importlib.import_module('reversi'),

@@ -598,7 +598,9 @@ def collect(
     """全テストstepを集約する。テスト結果と収集完全性・旧品質結果を別に保持する。"""
     run_id = str(manifest_data['run_id'])
     records = [
-        collect_step(output, run_id, step) for step in steps if step['name'] in ('pytest', 'smoke')
+        collect_step(output, run_id, step)
+        for step in steps
+        if step['name'] in ('pytest', 'smoke', 'research_pytest')
     ]
     manifest_data['checks'] = [
         dict(step, step_id=run_id + ':' + str(step['name'])) for step in steps

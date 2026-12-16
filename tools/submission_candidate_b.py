@@ -19,7 +19,7 @@ from uuid import uuid4
 from zipfile import ZipFile
 
 from harness import analysis, contracts, evaluate, openings, search_budget, statistics
-from tools import development_pairs, experiment_environment as environment
+from tools import development_pairs, experiment_environment as environment, quality, research_assets
 from tools.manual_b_backend import Raw, legacy, read, sha
 from tools.phase7_longrun_os import replace_json
 from tools.submission_candidate_b_setup import (
@@ -75,7 +75,10 @@ def _role_records(entries: list[_OpeningEntry], seed: int) -> list[Raw]:
 
 def _selected(config: Raw) -> list[_OpeningEntry]:
     """登録済みのeligible母集団とseedから、50序盤を再現する。"""
-    path = ASSETS / str(config['openings']['population_path'])
+    path = research_assets.resolve_asset(
+        str(config['openings']['population_path']),
+        expected_sha256=str(config['openings']['population_sha256']),
+    )
     population = openings.load_population(path)
     if (
         sha(path) != config['openings']['population_sha256']
@@ -396,10 +399,17 @@ def _diagnostics(rows: list[Raw]) -> Raw:
 class Campaign:
     """50序盤pairの原報告・環境観測・採用attemptを再検証できる形で管理する。"""
 
-    def __init__(self, config_path: Path = CONFIG, *, smoke: bool = False) -> None:
+    def __init__(
+        self,
+        config_path: Path = CONFIG,
+        *,
+        smoke: bool = False,
+        quality_report: Path | None = None,
+    ) -> None:
         self.config_path = config_path.resolve()
         self.config = read(self.config_path)
         self.config_sha = sha(self.config_path)
+        self.quality_report = None if quality_report is None else quality_report.resolve()
         self.experiment = str(self.config['experiment'])
         if self.experiment not in (EXPERIMENT, REPLACEMENT_EXPERIMENT):
             raise ValueError('candidate_b_experiment_id_mismatch')
@@ -407,10 +417,10 @@ class Campaign:
         if self.instrumented and smoke:
             raise ValueError('candidate_b_replacement_uses_separate_development_preflight')
         self.smoke = smoke
-        self.population_path = ASSETS / str(
-            self.config['smoke']['population_path']
-            if smoke
-            else self.config['openings']['population_path']
+        population_spec = self.config['smoke'] if smoke else self.config['openings']
+        self.population_path = research_assets.resolve_asset(
+            str(population_spec['population_path']),
+            expected_sha256=str(population_spec['population_sha256']),
         )
         self.entries = self._entries()
         self.output = (
@@ -424,14 +434,22 @@ class Campaign:
         self.registration = self.output / 'registration.json'
         self.pause_file = self.output / 'pause-request.json'
         self.frozen = self.output / 'frozen'
-        self.runtime = ASSETS / str(read(A2_CONFIG)['depth']['runtime_path'])
-        self.frozen_zip = ASSETS / str(self.config['frozen_f']['zip_path'])
+        a2 = read(A2_CONFIG)
+        runtime_path = str(a2['depth']['runtime_path'])
+        self.runtime = research_assets.resolve_asset(
+            f'{runtime_path}/reversi.py',
+            expected_sha256=str(a2['depth']['runtime_files']['reversi.py']),
+        ).parent
+        self.frozen_zip = research_assets.resolve_asset(
+            str(self.config['frozen_f']['zip_path']),
+            expected_sha256=str(self.config['frozen_f']['sha256']),
+        )
         self.jobs = self._jobs()
 
     def _entries(self) -> list[_OpeningEntry]:
         """本番50件か、登録済み開発Smoke一件を順序固定で返す。"""
         if self.smoke:
-            smoke_path = ASSETS / str(self.config['smoke']['population_path'])
+            smoke_path = self.population_path
             if sha(smoke_path) != self.config['smoke']['population_sha256']:
                 raise ValueError('registered_candidate_b_smoke_hash_mismatch')
             (entry,) = openings.load_population(smoke_path)['entries']
@@ -535,7 +553,7 @@ class Campaign:
         if sha(A2_CONFIG) != self.config['mt_config_sha256']:
             raise ValueError('candidate_a2_configuration_hash_changed')
         if (
-            sha(ASSETS / 'submission-a/20261213-01/p/analysis.json')
+            sha(research_assets.resolve_asset('submission-a/20261213-01/p/analysis.json'))
             != self.config['candidate_a2_result_sha256']
         ):
             raise ValueError('candidate_a2_result_hash_changed')
@@ -549,7 +567,12 @@ class Campaign:
             raise ValueError('candidate_b_frozen_f_entrypoint_changed')
         source_population = openings.load_population(self.population_path)
         if self.smoke:
-            audit = read(ASSETS / str(self.config['audit_path']))
+            audit = read(
+                research_assets.resolve_asset(
+                    str(self.config['audit_path']),
+                    expected_sha256=str(self.config['audit_sha256']),
+                )
+            )
             selection_manifest: Raw = {
                 'selection_algorithm': 'preregistered_single_development_smoke_v1',
                 'selection_seed': audit['smoke_selection_seed'],
@@ -601,17 +624,39 @@ class Campaign:
                 'platform': platform.platform(),
             },
             'source_hashes': _source_hashes(),
+            'quality_evidence': self._quality_evidence(required=False),
         }
         if self.instrumented:
             self._launchers()
             if self.config['source_hashes'] != record['source_hashes']:
                 raise ValueError('candidate_b_preregistered_source_hashes_changed')
-            if sha(ASSETS / str(self.config['audit_path'])) != self.config['audit_sha256']:
+            if (
+                sha(
+                    research_assets.resolve_asset(
+                        str(self.config['audit_path']),
+                        expected_sha256=str(self.config['audit_sha256']),
+                    )
+                )
+                != self.config['audit_sha256']
+            ):
                 raise ValueError('candidate_b_replacement_audit_hash_changed')
             if role_seeds != _role_records(self.entries, int(self.config['match_seed'])):
                 raise ValueError('candidate_b_preregistered_role_seeds_changed')
             record['instrumentation'] = self.config['instrumentation']
         return record
+
+    def _quality_evidence(self, *, required: bool) -> Raw | None:
+        """run/resumeに必要なResearch Fullのscope・資産・source証拠を検証する。"""
+        if self.quality_report is None:
+            if required:
+                raise ValueError('candidate_b_research_full_quality_evidence_required')
+            return None
+        return quality.verify_quality_report(
+            self.quality_report,
+            ROOT,
+            required_scope='research-full',
+            research_group='research-candidate-b',
+        )
 
     def plan(self) -> Raw:
         """書込みなしで候補、序盤、budget policyと予定量を表示する。"""
@@ -704,7 +749,14 @@ class Campaign:
                 assets_b=f_assets,
                 openings_file=opening_path,
                 selection_seed=(
-                    int(read(ASSETS / str(self.config['audit_path']))['smoke_selection_seed'])
+                    int(
+                        read(
+                            research_assets.resolve_asset(
+                                str(self.config['audit_path']),
+                                expected_sha256=str(self.config['audit_sha256']),
+                            )
+                        )['smoke_selection_seed']
+                    )
                     if self.smoke
                     else int(self.config['openings']['selection_seed'])
                 ),
@@ -1057,6 +1109,7 @@ class Campaign:
 
     def run(self, *, resume: bool = False) -> Raw:
         """sleep hold内でpair境界停止を守り、1 workerで登録順に進める。"""
+        self._quality_evidence(required=True)
         self._register(resume=resume)
         guard = environment.Environment(
             self.output, POWER, stage='candidate-b-smoke' if self.smoke else 'candidate-b'
@@ -1319,11 +1372,16 @@ def main() -> int:
     parser.add_argument('--config', type=Path, default=CONFIG)
     parser.add_argument('--smoke', action='store_true')
     parser.add_argument(
+        '--quality-report',
+        type=Path,
+        help='Research Fullのevaluation_results/quality-* directory（run/resume必須）',
+    )
+    parser.add_argument(
         'command', choices=('plan', 'run', 'status', 'pause', 'resume', 'analyze', 'verify')
     )
     args = parser.parse_args()
     try:
-        campaign = Campaign(args.config, smoke=args.smoke)
+        campaign = Campaign(args.config, smoke=args.smoke, quality_report=args.quality_report)
         if args.command == 'plan':
             result = campaign.plan()
         elif args.command == 'status':
