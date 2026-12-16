@@ -14,27 +14,27 @@ Ordering-2で選んだ `adap-int-ekh-m1` と `adap-d3-ekh-m1` を、`manual_mt_v
 
 ## 3. 完了確認と原証拠の監査
 
-[`run-state.json`](../../evaluation_results/ordering-3/20261216-04/run-state.json) は `status=completed`、60件すべての `completed_pairs`、`current_pair=null`、`stop_reason=null` を記録し、最終更新時刻は2026-12-16 14:02:14 UTCである。登録時PID 20580は終了しており、実行中を示すプロセスは確認されなかった。停止要求、停止応答、エラー状態の記録もない。
+[`run-state.json`（アーカイブ内）](ordering_3/ordering_3_r1_evidence.tar.gz) は `status=completed`、60件すべての `completed_pairs`、`current_pair=null`、`stop_reason=null` を記録し、最終更新時刻は2026-12-16 14:02:14 UTCである。登録時PID 20580は終了しており、実行中を示すプロセスは確認されなかった。停止要求、停止応答、エラー状態の記録もない。
 
-登録スケジュールと[60ペアの保存先](../../evaluation_results/ordering-3/20261216-04/pairs/)を照合し、すべてを[`_verify_pair()`](../../tools/ordering_3.py)で再検証した。60ペアが適格、診断ペア0、局数120、実エラー記録0、faultラベル0であった。欠損、重複、登録外ペア、未完了の局・ペアはなかった。各ペアについて、登録局面、先後交換、対局ログ、合法手列、探索trace、終局盤面、勝敗・石差・スコアを照合した。外部応答7秒超過と内部探索6.5秒超過はともに0件である。
+登録スケジュールとアーカイブ内の `evaluation_results/ordering-3/20261216-04/pairs/` を照合し、すべてを[`_verify_pair()`](../../tools/ordering_3.py)で再検証した。60ペアが適格、診断ペア0、局数120、実エラー記録0、faultラベル0であった。欠損、重複、登録外ペア、未完了の局・ペアはなかった。各ペアについて、登録局面、先後交換、対局ログ、合法手列、探索trace、終局盤面、勝敗・石差・スコアを照合した。外部応答7秒超過と内部探索6.5秒超過はともに0件である。
 
 ### 登録ソースと品質証拠
 
 設定SHA-256は `0ff179441bcfbe53160f9335a8eb218a6eae921921cbad2ea4f02eed6b41ce05`、登録済み31ファイルのcanonical source manifest SHA-256は `b7c60d39a28d77397a27187d1ed031eb641274175659a42d397967aaf2e370fb` である。実験時コードcommitは `2ebf577eb293b35c0fb30e730250184429914f81`、設定登録時HEADは `d1dbc645e6c48c851d572ac0a46370c70857bb29`、今回の監査開始時のmain HEADは `fa06c69be3c113ee2bd2166c7452104158d818bd` であった。登録済み31ファイルのworktree bytesはmanifestと一致し、実験時コードcommitと監査時HEADのGit blobも31件すべて一致した。
 
-Quality Fullの保存証拠はrun `quality-76e0b249f5f949a6921f1f4b9355500e`、[`quality.json`](../../evaluation_results/quality-76e0b249f5f949a6921f1f4b9355500e/quality.json) SHA-256 `607848ee9e6402ad1bc19957ec72f71f2d59bf8a11a9d22950c4efef244e9600` である。全11工程がexit 0で、pytest 2,500件と独立Smoke 1件が成功している。公開整合性検査のエラーはなかった。Quality証拠のsource 131件と登録manifestの重複29件はすべて一致した。登録manifestにある `baselines/manual_mt_v1/manifest.json` と `response_config.json` はQualityのsource scope外だが、登録manifestと現在のworktree bytesでは照合済みである。
+Quality Fullの保存証拠はrun `quality-76e0b249f5f949a6921f1f4b9355500e`、[`quality.json`（アーカイブ内）](ordering_3/ordering_3_r1_evidence.tar.gz) SHA-256 `607848ee9e6402ad1bc19957ec72f71f2d59bf8a11a9d22950c4efef244e9600` である。全11工程がexit 0で、pytest 2,500件と独立Smoke 1件が成功している。公開整合性検査のエラーはなかった。Quality証拠のsource 131件と登録manifestの重複29件はすべて一致した。登録manifestにある `baselines/manual_mt_v1/manifest.json` と `response_config.json` はQualityのsource scope外だが、登録manifestと現在のworktree bytesでは照合済みである。
 
 Windowsの `core.autocrlf=true` により、Git blobのLF bytesと一部worktreeのCRLF bytesは異なる。これは実験時source manifestをworktree bytesで照合した際の前提であり、対象31ファイルのGit blob IDは実験時commitから監査時HEADまで変わっていない。Quality Fullは実験開始前に記録された検証証拠であり、今回の完了処理後のQuality Fullとは区別する。
 
 ### 電源条件の逸脱
 
-登録には「AC connected; battery >= 20%」が記録されている。一方、ペア開始前に受理された環境snapshotでは、34〜38番の5ペアがバッテリー駆動であった。該当する受理記録は[0054](../../evaluation_results/ordering-3/20261216-04/environment/production-c965e51ce6-0054.json)、[0055](../../evaluation_results/ordering-3/20261216-04/environment/production-c965e51ce6-0055.json)、[0057](../../evaluation_results/ordering-3/20261216-04/environment/production-c965e51ce6-0057.json)、[0059](../../evaluation_results/ordering-3/20261216-04/environment/production-c965e51ce6-0059.json)、[0060](../../evaluation_results/ordering-3/20261216-04/environment/production-c965e51ce6-0060.json)で、開始時の残量は順に74%、66%、55%、46%、36%であった。全snapshotの最低残量は29%だった。各ペア中の電源状態を示す連続記録はなく、局全体がバッテリー駆動だったとは断定できない。確認できるのは5ペアの開始時点でAC条件を満たしていなかったことである。
+登録には「AC connected; battery >= 20%」が記録されている。一方、ペア開始前に受理された環境snapshotでは、34〜38番の5ペアがバッテリー駆動であった。該当する受理記録はアーカイブ内の `production-c965e51ce6-0054.json`、`production-c965e51ce6-0055.json`、`production-c965e51ce6-0057.json`、`production-c965e51ce6-0059.json`、`production-c965e51ce6-0060.json` で、開始時の残量は順に74%、66%、55%、46%、36%であった。全snapshotの最低残量は29%だった。各ペア中の電源状態を示す連続記録はなく、局全体がバッテリー駆動だったとは断定できない。確認できるのは5ペアの開始時点でAC条件を満たしていなかったことである。これらのファイルはすべて[原証拠アーカイブ](ordering_3/ordering_3_r1_evidence.tar.gz)に収録されている。
 
 [`stop_reason()`](../../tools/experiment_environment.py)は電源状態の取得失敗と残量20%以下を停止条件とするが、AC未接続だけでは停止しない。この実装は登録されたAC条件を強制していなかった。したがって、60件のソフトウェア上の適格判定は維持し、5ペアを事後除外しない一方、全ペアが登録環境条件を満たした正式な比較とは扱わない。電源状態が対局結果に与えた影響の大きさは、この証拠からは推定できない。
 
 ## 4. 集計の再現と統計的評価
 
-既存の集計関数を使ってanalysisをメモリ上で再生成し、保存済み[`analysis.json`](../../evaluation_results/ordering-3/20261216-04/analysis.json)と[`analysis.md`](../../evaluation_results/ordering-3/20261216-04/analysis.md)に一致することを確認した。さらに、終局盤面から勝敗・勝点・石差を別実装で再計算し、20,000反復のペア単位percentile bootstrapを独立に再現した。5比較すべてで保存済み点推定と区間に一致した。
+既存の集計関数を使ってanalysisをメモリ上で再生成し、アーカイブ内の `analysis.json` と `analysis.md` に一致することを確認した。さらに、終局盤面から勝敗・勝点・石差を別実装で再計算し、20,000反復のペア単位percentile bootstrapを独立に再現した。5比較すべてで保存済み点推定と区間に一致した。
 
 bootstrapは12個の開局ペアを復元抽出単位とし、ペア内の先後2局を平均して勝点と石差を求める。勝ち・引き分け・負けはそれぞれ1・0.5・0点である。乱数seedは登録seed `202612160533` に比較indexを加え、石差用seedはさらに100を加える。95%区間はpercentile区間で、区間値は線形補間される。これはペア単位bootstrap区間であり、有限母集団に対する分布自由保証ではない。
 
@@ -64,7 +64,7 @@ Ordering-2の終盤測定は8・10・12空き各2局面であった。下表は�
 
 両方式は6局面すべてで完全読みを完了した。adap-d3は8・10空きの測定で速く、adap-intは12空きで速かった。独立oracleには照合していないため、これらの値を終盤一般の優劣へ広げない。
 
-R1の保存済み[`analysis.json`](../../evaluation_results/ordering-3/20261216-04/analysis.json)では、対局traceの完了深度と平均探索時間が比較系列単位で集計されている。これは各比較に属する両方式の着手を合わせた値である。
+R1の保存済み `analysis.json`（原証拠アーカイブ内）では、対局traceの完了深度と平均探索時間が比較系列単位で集計されている。これは各比較に属する両方式の着手を合わせた値である。
 
 | R1比較 | 集計した着手数 | 平均完了深度 | 平均探索時間 |
 |---|---:|---:|---:|
@@ -106,9 +106,9 @@ Candidate-Cの候補比較では、adap-d3-ekh-m1を第一候補として検討�
 | 品質・資産 | Quality Fullで外部絶対パスに依存するテストが失敗 | 登録資産解決と起動前Quality Fullゲートを使用 |
 | 事前canary | 今回のR1再実施で導入したゲートは未使用 | 基準3件と各ペア前60件、fault 0 |
 
-初回試行の最終的な性能劣化トリガーは特定されていない。初回 `20261216-03` の[原証拠](../../evaluation_results/ordering-3/20261216-03/)はR1と分離して保管した。R1で正常完走したことは、品質ゲート・登録資産解決・canary・環境監視を備えた実行基盤が異常のない対局を完了できた証拠であり、初回試行の根本原因を修正した証拠ではない。
+初回試行の最終的な性能劣化トリガーは特定されていない。初回 `20261216-03` の原証拠はR1と分離してローカルの `evaluation_results/ordering-3/20261216-03/` に保管した。R1で正常完走したことは、品質ゲート・登録資産解決・canary・環境監視を備えた実行基盤が異常のない対局を完了できた証拠であり、初回試行の根本原因を修正した証拠ではない。
 
-R1の[canary記録](../../evaluation_results/ordering-3/20261216-04/canary.jsonl)は基準3件とペア前60件の計63件で、faultは0件だった。起動時間の最大値は1.1753秒、5サンプル中央値で判定するCPU校正値の最大は37.644msであった。個別サンプル最大75.203msは中央値閾値50msを超えた値ではないため、canary faultには数えられない。電源・CPU環境snapshotにはCPU比1.20超の観測が40回、回復確認sampleが3回記録された。これらはペア境界の再サンプルであり、run全体のpause回数ではない。60境界すべてで受理snapshotが得られた。
+R1のcanary記録（原証拠アーカイブ内）は基準3件とペア前60件の計63件で、faultは0件だった。起動時間の最大値は1.1753秒、5サンプル中央値で判定するCPU校正値の最大は37.644msであった。個別サンプル最大75.203msは中央値閾値50msを超えた値ではないため、canary faultには数えられない。電源・CPU環境snapshotにはCPU比1.20超の観測が40回、回復確認sampleが3回記録された。これらはペア境界の再サンプルであり、run全体のpause回数ではない。60境界すべてで受理snapshotが得られた。
 
 事前のStage D trial `20261216-06` ではpause要求とacknowledgementの経路が確認されたが、監視間隔の間に3ペア目が開始され、完了後に境界停止した。これはR1とは別実験であり、R1はpause/resumeを使わず完了した。初回の失敗を引き起こした要因が不明な点と、AC条件をコードが強制していなかった点は残存課題である。後者を直す場合は別Goalで停止契約・単体回帰・実環境条件を検証し、今回の原証拠や正式判定を書き換えない。
 
