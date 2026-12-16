@@ -13,14 +13,16 @@ from pathlib import Path
 import platform
 import random
 import re
+import statistics
 import subprocess
 import sys
+import tempfile
 from time import perf_counter, sleep
 from typing import Any, cast
 from unittest.mock import patch
 from uuid import uuid4
 
-from harness import contracts, evaluate, openings, referee
+from harness import contracts, evaluate, openings, protocol, referee
 from tools import development_pairs, experiment_environment as environment
 from tools.manual_b_backend import Raw, read, sha
 from tools.phase7_longrun_os import (
@@ -38,6 +40,18 @@ LIMITS = {'startup': 5, 'routine': 1, 'genmove': 10}
 INTERNAL_LIMIT_NS = 6_500_000_000
 TARGET_NS = 7_000_000_000
 CPU_RATIO = 1.20
+QUALITY_STEPS = ('lint', 'format', 'typing', 'pytest', 'smoke', 'snapshot', 'evidence')
+# 起動期限は初回登録の5秒を維持する。劣化は期限延長ではなく、pair前の
+# 起動canaryと絶対CPU校正で検出して停止する。閾値は20261216-03の実測
+# （正常時CPU中央値18〜31ms、劣化時59〜132ms、正常起動0.33〜2.68秒、
+# 異常起動4.5〜5.4秒）に基づく。
+CANARY_DEFAULTS = {
+    'startup_cap_s': 3.0,
+    'cpu_cap_s': 0.050,
+    'reference_factor': 2.0,
+    'retries': 3,
+    'retry_wait_s': 30.0,
+}
 VARIANTS = ('static', 'killer', 'killer-history', 'adap-int-ekh-m1', 'adap-d3-ekh-m1')
 EXPECTED_NAMES = {
     'static': '静的順序',
@@ -105,6 +119,19 @@ def _validate_variant(value: object) -> str:
     return value
 
 
+def _validate_canary(value: object) -> Raw:
+    """事前登録した性能安全域と完全一致するcanary条件だけを受け付ける。"""
+    if not isinstance(value, dict) or set(value) != set(CANARY_DEFAULTS):
+        raise ValueError('canary fields differ from the preregistered set')
+    canary = cast(Raw, value)
+    for key, expected in CANARY_DEFAULTS.items():
+        if canary.get(key) != expected:
+            raise ValueError(
+                f'canary condition differs from the preregistered safety envelope: {key}'
+            )
+    return canary
+
+
 def _validate_config(value: object, mode: str) -> Raw:
     if not isinstance(value, dict):
         raise ValueError('config must be an object')
@@ -164,7 +191,223 @@ def _validate_config(value: object, mode: str) -> Raw:
         raise ValueError('fixed seeds are required')
     if config.get('source_manifest') != _source_manifest():
         raise ValueError('source manifest changed after preregistration')
+    quality = config.get('quality')
+    if quality is not None:
+        if (
+            not isinstance(quality, dict)
+            or set(quality) != {'report'}
+            or not isinstance(quality.get('report'), str)
+        ):
+            raise ValueError('quality gate reference is invalid')
+    if config.get('canary') is not None:
+        _validate_canary(config['canary'])
     return config
+
+
+def _quality_evidence(config: Raw, *, root: Path = ROOT) -> Raw:
+    """品質FullのPASSと、現在のsource bytesとの一致を検証して証拠を返す。"""
+    spec = config.get('quality')
+    if not isinstance(spec, dict) or not isinstance(spec.get('report'), str):
+        raise ValueError('quality gate evidence is required')
+    evidence_root = (root / 'evaluation_results').resolve()
+    report_dir = (root / spec['report']).resolve()
+    if report_dir.parent != evidence_root or not report_dir.name.startswith('quality-'):
+        raise ValueError('quality report must be a quality-* directory under evaluation_results')
+    report_path = report_dir / 'quality.json'
+    if not report_path.is_file():
+        raise ValueError(f'quality report is missing: {report_path}')
+    report = _load(report_path)
+    if report.get('report_kind') != 'quality_gate' or report.get('passed') is not True:
+        raise ValueError('quality gate did not pass')
+    if report.get('model_errors') != []:
+        raise ValueError('quality model inspection reported errors')
+    planned = report.get('planned_steps')
+    steps = report.get('steps')
+    if not isinstance(planned, list) or not isinstance(steps, list):
+        raise ValueError('quality report steps are missing')
+    names = [step.get('name') for step in steps if isinstance(step, dict)]
+    if names != planned or not set(QUALITY_STEPS).issubset(planned):
+        raise ValueError('quality report steps are incomplete')
+    failed = [
+        step.get('name')
+        for step in steps
+        if step.get('passed') is not True or step.get('exit_code') != 0 or step.get('error')
+    ]
+    if failed:
+        raise ValueError(f'quality steps did not pass: {failed}')
+    hashes = report.get('source_hashes')
+    end = report.get('source_hashes_end')
+    if not isinstance(hashes, dict) or not hashes or hashes != end:
+        raise ValueError('quality source fingerprints are inconsistent')
+    mismatched: list[str] = []
+    for relative, digest in hashes.items():
+        path = Path(relative)
+        if (
+            path.is_absolute()
+            or '..' in path.parts
+            or not isinstance(digest, str)
+            or not (root / path).is_file()
+            or sha(root / path) != digest
+        ):
+            mismatched.append(str(relative))
+    if mismatched:
+        raise ValueError(
+            'quality gate covers different source bytes: ' + ', '.join(sorted(mismatched)[:5])
+        )
+    return {
+        'report': report_dir.relative_to(root.resolve()).as_posix(),
+        'report_sha256': sha(report_path),
+        'run': report_dir.name,
+        'planned_steps': planned,
+        'source_files': len(hashes),
+    }
+
+
+def _canary_limits(config: Raw) -> Raw:
+    """本番設定から事前登録済みのcanary条件を取り出す。"""
+    value = config.get('canary')
+    if value is None:
+        raise ValueError('canary conditions are required for a production run')
+    return _validate_canary(value)
+
+
+def _canary_sample(work: Path, runtime: Path, variant: str = 'static') -> Raw:
+    """実wrapperを起動してname応答までを測り、同じプロセスでCPU校正も取る。"""
+    work.mkdir(parents=True, exist_ok=True)
+    runtime = Path(runtime).resolve()
+    wrapper = _write_wrapper(work, variant, 'A', runtime)
+    started = perf_counter()
+    player: protocol.Player | None = None
+    error: str | None = None
+    try:
+        player = protocol.Player(
+            wrapper,
+            startup_timeout=LIMITS['startup'],
+            command_timeout=LIMITS['routine'],
+            genmove_timeout=LIMITS['genmove'],
+        )
+        assert player.startup_seconds is not None
+        startup = float(player.startup_seconds)
+    except Exception as failure:
+        startup = perf_counter() - started
+        error = repr(failure)
+    finally:
+        if player is not None:
+            try:
+                player.finish()
+            except Exception:
+                pass
+    samples = environment._cpu_probe()
+    return {
+        'startup_s': startup,
+        'cpu_median_s': statistics.median(samples) / 1e9,
+        'cpu_samples_s': [value / 1e9 for value in samples],
+        'error': error,
+        'at': _now(),
+    }
+
+
+def _canary_faults(sample: Raw, reference: Raw | None, canary: Raw) -> list[str]:
+    """canary試料が起動上限・絶対CPU上限・基準比のいずれかに違反するか返す。"""
+    faults: list[str] = []
+    if sample.get('error') is not None:
+        faults.append('startup_error')
+    if float(sample['startup_s']) > float(canary['startup_cap_s']):
+        faults.append('startup_slow')
+    value = float(sample['cpu_median_s'])
+    if value > float(canary['cpu_cap_s']):
+        faults.append('cpu_slow')
+    elif reference is not None:
+        baseline = reference.get('median_s')
+        if (
+            isinstance(baseline, (int, float))
+            and baseline > 0
+            and value > float(baseline) * float(canary['reference_factor'])
+        ):
+            faults.append('cpu_slow_relative')
+    return faults
+
+
+def _append_canary(output: Path, record: Raw) -> None:
+    """canary試料を1行1件のJSONLへ追記する。標準出力は汚さない。"""
+    with (output / 'canary.jsonl').open('a', encoding='utf-8', newline='\n') as stream:
+        stream.write(json.dumps(record, ensure_ascii=False, sort_keys=True) + '\n')
+
+
+def _measure_reference(work: Path, runtime: Path, canary: Raw) -> tuple[Raw, list[Raw]]:
+    """良好なcanary試料を3件集め、基準CPU中央値を返す。未達なら停止する。"""
+    accepted: list[Raw] = []
+    attempts: list[Raw] = []
+    for attempt in range(int(canary['retries']) + 1):
+        sample = _canary_sample(work, runtime)
+        faults = _canary_faults(sample, None, canary)
+        attempts.append(
+            {**sample, 'purpose': 'reference', 'attempt': attempt + 1, 'faults': faults}
+        )
+        if not faults:
+            accepted.append(sample)
+        if len(accepted) >= 3:
+            break
+        if attempt < int(canary['retries']):
+            sleep(float(canary['retry_wait_s']))
+    if len(accepted) < 3:
+        labels = sorted({fault for record in attempts for fault in record['faults']})
+        raise environment.EnvironmentStop(
+            'performance_degraded: reference ' + (','.join(labels) or 'insufficient_samples')
+        )
+    values = [float(sample['cpu_median_s']) for sample in accepted]
+    reference = {
+        'format_version': 1,
+        'created_at': _now(),
+        'samples': values,
+        'median_s': statistics.median(values),
+        'max_startup_s': max(float(sample['startup_s']) for sample in accepted),
+    }
+    return reference, attempts
+
+
+def _canary_reference(output: Path, runtime: Path, canary: Raw) -> Raw:
+    """実行用の基準値を再利用または確立し、試料を原証拠へ保存する。"""
+    path = output / 'canary-reference.json'
+    if path.is_file():
+        reference = _load(path)
+        if (
+            reference.get('format_version') != 1
+            or not isinstance(reference.get('median_s'), (int, float))
+            or reference['median_s'] <= 0
+        ):
+            raise ValueError('canary reference is corrupt')
+        return reference
+    reference, attempts = _measure_reference(output / 'canary', runtime, canary)
+    for record in attempts:
+        _append_canary(output, record)
+    replace_json(path, reference)
+    return reference
+
+
+def _performance_gate(output: Path, label: str, runtime: Path, canary: Raw) -> Raw:
+    """pair前の起動・CPU検査を実施し、劣化が続く場合はEnvironmentStopにする。"""
+    reference = _canary_reference(output, runtime, canary)
+    last: list[str] = []
+    for attempt in range(int(canary['retries']) + 1):
+        sample = _canary_sample(output / 'canary', runtime)
+        faults = _canary_faults(sample, reference, canary)
+        _append_canary(
+            output,
+            {
+                **sample,
+                'purpose': 'pair',
+                'pair': label,
+                'attempt': attempt + 1,
+                'faults': faults,
+            },
+        )
+        if not faults:
+            return sample
+        last = faults
+        if attempt < int(canary['retries']):
+            sleep(float(canary['retry_wait_s']))
+    raise environment.EnvironmentStop('performance_degraded: ' + ','.join(sorted(set(last))))
 
 
 def _verify_git(config: Raw) -> str:
@@ -863,6 +1106,7 @@ def _registration_payload(
     benchmark_path: Path,
     pools: list[Raw],
     jobs: list[Raw],
+    quality: Raw,
 ) -> Raw:
     return {
         'format_version': 1,
@@ -873,6 +1117,7 @@ def _registration_payload(
         'target_commit': config['target_commit'],
         'head_commit': head,
         'source_manifest': config['source_manifest'],
+        'quality_gate': quality,
         'baseline_manifest_sha256': _file_hash(ROOT / 'baselines/manual_mt_v1/manifest.json'),
         'benchmark_set': benchmark_path.relative_to(ROOT).as_posix(),
         'benchmark_set_sha256': sha(benchmark_path),
@@ -918,10 +1163,13 @@ def _ensure_registration(
     benchmark_path: Path,
     pools: list[Raw],
     jobs: list[Raw],
+    quality: Raw,
     *,
     resume: bool,
 ) -> Raw:
-    payload = _registration_payload(config, config_path, mode, head, benchmark_path, pools, jobs)
+    payload = _registration_payload(
+        config, config_path, mode, head, benchmark_path, pools, jobs, quality
+    )
     path = output / 'registration.json'
     schedule = output / 'schedule.json'
     schedule_payload = _schedule_payload(config, config_path, mode, benchmark_path, jobs)
@@ -970,6 +1218,8 @@ def _run(
     pools = smoke_pools if mode == 'smoke' else production_pools
     jobs = _smoke_schedule(config, pools) if mode == 'smoke' else _schedule(config, pools)
     output = _output(config, mode)
+    quality = _quality_evidence(config)
+    canary = _canary_limits(config)
     output.mkdir(parents=True, exist_ok=True)
     with development_pairs._lease(output / 'run.lock'):
         _ensure_registration(
@@ -981,6 +1231,7 @@ def _run(
             benchmark_path,
             production_pools + smoke_pools,
             jobs,
+            quality,
             resume=resume,
         )
         if resume and (output / 'pause.request').is_file():
@@ -1051,6 +1302,7 @@ def _run(
                         f'pair:{job["key"]}',
                         stop_requested=lambda: (output / 'pause.request').is_file(),
                     )
+                    _performance_gate(output, job['key'], runtime, canary)
                     result = development_pairs._pair(
                         (job['key'], job),
                         root=pairs_root,
@@ -1070,7 +1322,11 @@ def _run(
                     _update_state(output, state)
         except environment.EnvironmentStop as error:
             reason = str(error)
-            paused = reason.startswith('user requested') or reason == 'operator_pause'
+            paused = (
+                reason.startswith('user requested')
+                or reason.startswith('performance_degraded')
+                or reason == 'operator_pause'
+            )
             state.update(
                 status='paused' if paused else 'stopped',
                 current_pair=None,
@@ -1137,6 +1393,11 @@ def _status(config_path: Path, mode: str, *, as_json: bool) -> int:
             average = sum(values) / len(values)
     remaining = max(0, scheduled - len(completed))
     eta = None if average is None else average * remaining
+    registration = (
+        _load(output / 'registration.json') if (output / 'registration.json').is_file() else {}
+    )
+    reference_path = output / 'canary-reference.json'
+    reference = _load(reference_path) if reference_path.is_file() else {}
     payload = {
         'experiment': output.name,
         'mode': mode,
@@ -1155,6 +1416,8 @@ def _status(config_path: Path, mode: str, *, as_json: bool) -> int:
         'eta_seconds': eta,
         'stop_reason': state.get('stop_reason'),
         'log': launch.get('log'),
+        'quality_gate': registration.get('quality_gate'),
+        'performance_reference_s': reference.get('median_s'),
     }
     replace_json(output / 'status.json', payload)
     if as_json:
@@ -1192,6 +1455,8 @@ def _launch(config_path: Path, mode: str, *, resume: bool) -> int:
         _smoke_schedule(config, smoke_pools)
     else:
         _schedule(config, production_pools)
+    quality = _quality_evidence(config)
+    canary = _canary_limits(config)
     output = _output(config, mode)
     output.mkdir(parents=True, exist_ok=True)
     with development_pairs._lease(output / 'launch.lock'):
@@ -1227,6 +1492,23 @@ def _launch(config_path: Path, mode: str, *, resume: bool) -> int:
             raise ValueError('use resume for an existing registration')
         logs = output / 'logs'
         logs.mkdir(exist_ok=True)
+        runtime = ROOT / 'reversi_player'
+        try:
+            with tempfile.TemporaryDirectory(prefix='ordering3-canary-') as name:
+                reference, attempts = _measure_reference(Path(name), runtime, canary)
+        except environment.EnvironmentStop as error:
+            raise ValueError(f'launch precheck failed: {error}') from error
+        precheck = logs / f'precheck-{datetime.now().strftime("%Y%m%d-%H%M%S")}.json'
+        replace_json(
+            precheck,
+            {
+                'format_version': 1,
+                'created_at': _now(),
+                'quality_gate': quality,
+                'reference': reference,
+                'attempts': attempts,
+            },
+        )
         log = logs / f'run-{datetime.now().strftime("%Y%m%d-%H%M%S")}-{uuid4().hex[:6]}.log'
         arguments = [
             sys.executable,
@@ -1262,6 +1544,8 @@ def _launch(config_path: Path, mode: str, *, resume: bool) -> int:
             'log': str(log),
             'config_sha256': sha(config_path),
             'target_commit': config['target_commit'],
+            'quality_gate': quality,
+            'precheck': str(precheck),
             'resume': resume,
         }
         replace_json(output / 'launch.json', payload)
@@ -1377,6 +1661,8 @@ def _analysis(config: Raw, jobs: list[Raw], pools: list[Raw], output: Path, conf
             'diagnostic_pairs': sum(1 for row in all_rows if row['status'] != 'eligible'),
             'games': sum(len(row['legs']) for row in all_rows),
             'faults': [fault for row in all_rows for fault in row['faults']],
+            'fault_labels': sum(len(row['faults']) for row in all_rows),
+            'error_records': sum(len(row['errors']) for row in all_rows),
         },
         'matchups': summary,
         'decisions': {},
@@ -1423,7 +1709,11 @@ def _analysis(config: Raw, jobs: list[Raw], pools: list[Raw], output: Path, conf
     lines.extend(
         [
             '',
-            f'プロトコル異常: {len(payload["protocol"]["faults"])}件。',
+            f'診断ペア: {payload["protocol"]["diagnostic_pairs"]}件。',
+            f'faultラベル延べ: {payload["protocol"]["fault_labels"]}件'
+            '（1ペアに複数のラベルが付く場合がある）。',
+            f'実エラー記録: {payload["protocol"]["error_records"]}件'
+            '（timeout・異常終了など、対局単位の記録）。',
             f'7秒超: {sum(row["over7"] for row in summary.values())}件。',
             '採用判断は行わない。正式評価の前に、別の独立した事前登録が必要である。',
         ]
@@ -1498,6 +1788,8 @@ def main() -> int:
             config = _validate_config(_load(config_path), arguments.mode)
             head = _verify_git(config)
             benchmark_path, _value, production, smoke = _benchmark(config)
+            quality = _quality_evidence(config)
+            canary = _canary_limits(config)
             pools = smoke if arguments.mode == 'smoke' else production
             jobs = (
                 _smoke_schedule(config, pools)
@@ -1517,6 +1809,8 @@ def main() -> int:
                         'games': len(jobs) * 2,
                         'openings': len(pools),
                         'source_files': len(config['source_manifest']),
+                        'quality_gate': quality,
+                        'canary': canary,
                     },
                     ensure_ascii=False,
                     indent=2,

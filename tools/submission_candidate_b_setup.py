@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING
 from zipfile import ZipFile
 
 from harness import contracts, openings, referee
-from tools import phase11_data, phase65_decode
+from tools import phase11_data, phase65_decode, research_assets
 from tools.manual_b_backend import Raw, read, sha
 from tools.phase7_longrun_os import replace_json
 from reversi_player.bitboard import BitPosition
@@ -22,7 +22,8 @@ if TYPE_CHECKING:
     from harness.openings import _OpeningEntry, _Population
 
 ROOT = Path(__file__).resolve().parents[1]
-ASSETS = ROOT.parent.parent
+# 外部共通フォルダが無い環境では、リポジトリ内の原証拠ミラーを使う。
+ASSETS = research_assets.asset_root()
 EXPERIMENT = '20261214-01'
 GENERATION_SEED = 202612140701
 SELECTION_SEED = 202612140711

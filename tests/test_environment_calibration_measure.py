@@ -9,9 +9,6 @@ from harness import openings, referee
 from tools import environment_calibration_measure as calibration
 
 
-ROOT = Path(__file__).resolve().parents[1]
-
-
 def test_calibration_position_sets_are_development_and_disjoint() -> None:
     """実験局面とSmoke局面が開発用で、D4対称重複を持たないことを確認する。"""
     production = json.loads(calibration.POSITIONS.read_text(encoding='utf-8'))
@@ -43,8 +40,7 @@ def test_stats_report_empty_and_distribution_values() -> None:
 
 def test_fixed_depth_search_matches_candidates_on_distinct_smoke_position() -> None:
     """未使用Smoke局面でF/MTの着手・値・深度・ノード数が一致する。"""
-    config = calibration._read_json(calibration.FROZEN_CONFIG)
-    frozen = (ROOT.parent.parent / config['frozen']['zip_path']).resolve()
+    frozen, _ = calibration._frozen()
     entry = json.loads(calibration.SMOKE_POSITIONS.read_text(encoding='utf-8'))['entries'][0]
     frozen_result = calibration._launch_fixed('F', frozen, entry)
     mt_result = calibration._launch_fixed('MT', frozen, entry)
@@ -55,8 +51,7 @@ def test_fixed_depth_search_matches_candidates_on_distinct_smoke_position() -> N
 
 def test_actual_genmove_smoke_runs_both_candidates_in_separate_processes(tmp_path: Path) -> None:
     """実設定のMTと凍結Fが別Player processで合法なgenmoveを返す。"""
-    config = calibration._read_json(calibration.FROZEN_CONFIG)
-    frozen = (ROOT.parent.parent / config['frozen']['zip_path']).resolve()
+    frozen, config = calibration._frozen()
     frozen_dir = calibration._extract_frozen(tmp_path, frozen, config)
     entry = json.loads(calibration.SMOKE_POSITIONS.read_text(encoding='utf-8'))['entries'][0]
     traces = tmp_path / 'traces'

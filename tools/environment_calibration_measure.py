@@ -31,6 +31,7 @@ sys.path.insert(0, str(ROOT))
 from harness import protocol  # noqa: E402
 from tools import environment_reliability_measure as reliability  # noqa: E402
 from tools import experiment_environment as environment  # noqa: E402
+from tools import research_assets  # noqa: E402
 from tools.experiment_environment import _cpu_probe  # noqa: E402
 from tools.phase7_longrun_os import replace_json  # noqa: E402
 
@@ -72,11 +73,12 @@ def _read_json(path: Path) -> dict[str, Any]:
 
 
 def _frozen() -> tuple[Path, dict[str, Any]]:
-    """登録済みFのZIPをconfigと照合して返す。"""
+    """登録済みFのZIPを、登録hashを検証して返す。"""
     config = _read_json(FROZEN_CONFIG)
-    frozen = (ROOT.parent.parent / str(config['frozen']['zip_path'])).resolve()
-    if _sha(frozen) != config['frozen']['sha256']:
-        raise ValueError('frozen_candidate_hash_mismatch')
+    frozen = research_assets.resolve_asset(
+        str(config['frozen']['zip_path']),
+        expected_sha256=str(config['frozen']['sha256']),
+    )
     return frozen, config
 
 
