@@ -11,9 +11,12 @@
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
+import gzip
 from hashlib import file_digest, sha256
+import io
 import json
 import os
 from pathlib import Path
@@ -21,6 +24,7 @@ import re
 import statistics
 import subprocess
 import sys
+import tarfile
 from time import perf_counter, sleep
 from typing import Any, Protocol, cast
 from unittest.mock import patch
@@ -29,14 +33,14 @@ from zipfile import ZipFile
 
 from harness import analysis, contracts, evaluate, openings, protocol, search_budget
 from harness import statistics as harness_statistics
-from tools import development_pairs, experiment_environment as environment
-from tools.phase7_longrun_os import Busy, Identity, identity, replace_json
+from tools import development_pairs, experiment_environment as environment, quality, research_assets
+from tools.phase7_longrun_os import Busy, Identity, child, identity, replace_json
 
 type Raw = dict[str, Any]
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CONFIG = ROOT / 'benchmark_sets/submission_candidate_c/template.json'
-QUALITY_STEPS = ('lint', 'format', 'typing', 'pytest', 'smoke', 'snapshot', 'evidence')
+RESEARCH_GROUP = 'research-candidate-c'
 LIMITS = {'startup': 5.0, 'routine': 1.0, 'genmove': 10.0}
 FORMAL_PAIRS = 50
 FORMAL_GAMES = 100
@@ -45,7 +49,7 @@ FORMAL_CONFIDENCE = 0.95
 FORMAL_REPLICATES = 20_000
 MAX_INTERNAL_LIMIT_NS = 6_500_000_000
 TARGET_S = 7.0
-POWER = environment.PowerPolicy(battery_stop_percent=20)
+POWER = environment.PowerPolicy(battery_stop_percent=20, require_ac=True)
 SEED_KEYS = frozenset(
     {
         'seed',
@@ -56,6 +60,21 @@ SEED_KEYS = frozenset(
         'generation_seed',
         'smoke_selection_seed',
         'audit_seed',
+    }
+)
+CANDIDATE_ENVIRONMENT_KEYS = frozenset(
+    {
+        'REVERSI_BOARD_BACKEND',
+        'REVERSI_RESEARCH_DEPTH',
+        'REVERSI_MANUAL_EVALUATION',
+        'REVERSI_MOVE_ORDERING',
+        'REVERSI_MAX_DEPTH',
+        'REVERSI_TT_CAPACITY',
+        'REVERSI_DEPTH_METRICS',
+        'REVERSI_PHASE',
+        'REVERSI_SEARCH_MODEL',
+        'REVERSI_NTUPLE_BACKEND',
+        'REVERSI_NTUPLE_MODEL',
     }
 )
 HEX64 = re.compile(r'[0-9a-f]{64}')
@@ -121,9 +140,11 @@ def _require_int(value: object, label: str, *, minimum: int = 0) -> int:
     return value
 
 
-def _require_number(value: object, label: str, *, minimum: float = 0.0) -> float:
-    """boolを除く数値を範囲付きで受け付ける。"""
-    if type(value) not in (int, float) or float(value) < minimum:
+def _require_number(value: object, label: str, *, minimum: float | None = 0.0) -> float:
+    """boolを除く数値を範囲付きで受け付ける。minimum=Noneは下限なし。"""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f'{label}_invalid')
+    if minimum is not None and float(value) < minimum:
         raise ValueError(f'{label}_invalid')
     return float(value)
 
@@ -203,67 +224,18 @@ def verify_git(root: Path, target: object) -> str:
 
 
 def _quality_evidence(config: Raw, root: Path) -> Raw:
-    """品質FullのPASSと、現在のsource bytesとの一致を検証して証拠を返す。"""
+    """Candidate-C用Research Fullのscope・資産・source・publicationを共通検証で照合する。"""
     spec = _require_dict(config['quality'], 'quality', {'report'})
     report_dir = (root / _safe_relative(spec['report'], 'quality.report')).resolve()
-    evidence_root = (root / 'evaluation_results').resolve()
-    if report_dir.parent != evidence_root or not report_dir.name.startswith('quality-'):
-        raise ValueError('quality_report_must_be_quality_directory_under_evaluation_results')
-    report_path = report_dir / 'quality.json'
-    if not report_path.is_file():
-        raise ValueError(f'quality_report_missing:{report_path}')
-    report = _read(report_path)
-    if report.get('report_kind') != 'quality_gate' or report.get('passed') is not True:
-        raise ValueError('quality_gate_did_not_pass')
-    if report.get('model_errors') != []:
-        raise ValueError('quality_model_inspection_reported_errors')
-    planned = report.get('planned_steps')
-    raw_steps = report.get('steps')
-    if not isinstance(planned, list) or not isinstance(raw_steps, list):
-        raise ValueError('quality_report_steps_missing')
-    if not all(isinstance(name, str) for name in planned):
-        raise ValueError('quality_planned_steps_invalid')
-    steps = [cast(Raw, step) for step in raw_steps if isinstance(step, dict)]
-    if len(steps) != len(raw_steps):
-        raise ValueError('quality_step_shape_invalid')
-    if [step.get('name') for step in steps] != planned or not set(QUALITY_STEPS).issubset(
-        set(planned)
-    ):
-        raise ValueError('quality_report_steps_incomplete')
-    failed = [
-        step.get('name')
-        for step in steps
-        if step.get('passed') is not True or step.get('exit_code') != 0 or step.get('error')
-    ]
-    if failed:
-        raise ValueError(f'quality_steps_failed:{failed}')
-    hashes = report.get('source_hashes')
-    end = report.get('source_hashes_end')
-    if not isinstance(hashes, dict) or not hashes or hashes != end:
-        raise ValueError('quality_source_fingerprints_inconsistent')
-    mismatched: list[str] = []
-    for relative, digest in hashes.items():
-        path = Path(str(relative))
-        if (
-            path.is_absolute()
-            or '..' in path.parts
-            or not isinstance(digest, str)
-            or not (root / path).is_file()
-            or _sha(root / path) != digest
-        ):
-            mismatched.append(str(relative))
-    if mismatched:
-        raise ValueError(
-            'quality_gate_covers_different_source_bytes:'
-            + ','.join(sorted(mismatched)[:5])
-        )
-    return {
-        'report': report_dir.relative_to(root.resolve()).as_posix(),
-        'report_sha256': _sha(report_path),
-        'run': report_dir.name,
-        'planned_steps': planned,
-        'source_files': len(hashes),
-    }
+    return cast(
+        Raw,
+        quality.verify_quality_report(
+            report_dir,
+            root,
+            required_scope='research-full',
+            research_group=RESEARCH_GROUP,
+        ),
+    )
 
 
 def _validate_shape(config: Raw, root: Path) -> None:
@@ -353,7 +325,10 @@ def _validate_shape(config: Raw, root: Path) -> None:
         environment_values = _environment_map(
             value['environment'], f'candidates.{label}.environment'
         )
-        if any(key.startswith('REVERSI_') for key in environment_values):
+        if any(
+            key.startswith('REVERSI_') and key not in CANDIDATE_ENVIRONMENT_KEYS
+            for key in environment_values
+        ):
             raise ValueError(f'candidates.{label}.environment_must_not_override_harness')
     if a['entrypoint'] not in a['source_sha256']:
         raise ValueError('candidates.A.entrypoint_must_be_in_source_sha256')
@@ -361,20 +336,18 @@ def _validate_shape(config: Raw, root: Path) -> None:
         raise ValueError('candidates.B.entrypoint_must_be_in_source_sha256')
     if b['environment']:
         raise ValueError('frozen_baseline_environment_must_be_empty')
-    a_budget = _require_dict(
-        a['budget'], 'candidates.A.budget', {'kind', 'limit_ns'}
-    )
+    a_budget = _require_dict(a['budget'], 'candidates.A.budget', {'kind', 'limit_ns'})
     if a_budget['kind'] != 'time':
         raise ValueError('candidate_c_budget_must_be_time')
     limit_ns = _require_int(a_budget['limit_ns'], 'candidates.A.budget.limit_ns', minimum=1)
+    if limit_ns / 1e9 >= TARGET_S:
+        raise ValueError('candidate_budget_must_keep_safety_margin_below_target')
     if limit_ns > MAX_INTERNAL_LIMIT_NS:
         raise ValueError('candidate_c_internal_budget_exceeds_formal_contract')
     _require_dict(a['search'], 'candidates.A.search', {'deterministic'})
     if a['search']['deterministic'] is not False:
         raise ValueError('confirmatory_time_requires_nondeterministic_search')
-    b_budget = _require_dict(
-        b['budget'], 'candidates.B.budget', {'kind', 'exemption_reason'}
-    )
+    b_budget = _require_dict(b['budget'], 'candidates.B.budget', {'kind', 'exemption_reason'})
     if b_budget['kind'] != 'none':
         raise ValueError('frozen_baseline_budget_must_be_none')
     _require_str(b_budget['exemption_reason'], 'candidates.B.budget.exemption_reason')
@@ -476,11 +449,6 @@ def _validate_shape(config: Raw, root: Path) -> None:
         raise ValueError('selection_population_size_mismatch')
     if manifest['sample_size'] != pair_count:
         raise ValueError('selection_sample_size_mismatch')
-    expected_selection_hash = openings.digest(
-        {key: value for key, value in manifest.items() if key != 'selection_hash'}
-    )
-    if manifest['selection_hash'] != expected_selection_hash:
-        raise ValueError('selection_manifest_hash_mismatch')
     selected = manifest['selected_case_ids']
     if (
         not isinstance(selected, list)
@@ -489,6 +457,11 @@ def _validate_shape(config: Raw, root: Path) -> None:
         or len(set(selected)) != len(selected)
     ):
         raise ValueError('selection_case_ids_invalid')
+    expected_selection_hash = openings.digest(
+        {key: value for key, value in manifest.items() if key != 'selection_hash'}
+    )
+    if manifest['selection_hash'] != expected_selection_hash:
+        raise ValueError('selection_manifest_hash_mismatch')
 
     conditions = _require_dict(
         config['conditions'],
@@ -522,8 +495,6 @@ def _validate_shape(config: Raw, root: Path) -> None:
         or conditions['target_s'] != TARGET_S
     ):
         raise ValueError('formal_timeout_contract_changed')
-    if limit_ns / 1e9 > LIMITS['genmove'] - 1.0:
-        raise ValueError('candidate_budget_must_leave_one_second_safety_margin')
 
     canary = _require_dict(
         config['canary'],
@@ -546,11 +517,16 @@ def _validate_shape(config: Raw, root: Path) -> None:
         raise ValueError('point_rate_threshold_must_not_be_weakened')
     if _require_number(thresholds['interval_lower_min'], 'analysis.interval_lower_min') < 0.5:
         raise ValueError('interval_lower_threshold_must_not_be_weakened')
-    if _require_number(thresholds['mean_margin_min'], 'analysis.mean_margin_min') < 0.0:
+    if (
+        _require_number(thresholds['mean_margin_min'], 'analysis.mean_margin_min', minimum=None)
+        < 0.0
+    ):
         raise ValueError('margin_threshold_must_not_be_weakened')
     if (
         _require_number(
-            thresholds['margin_interval_lower_min'], 'analysis.margin_interval_lower_min'
+            thresholds['margin_interval_lower_min'],
+            'analysis.margin_interval_lower_min',
+            minimum=None,
         )
         < 0.0
     ):
@@ -578,9 +554,7 @@ def _verify_source(
     actual = _directory_files(resolved)
     missing = sorted(set(expected) - set(actual))
     extra = sorted(set(actual) - set(expected) - set(allowed_extra))
-    changed = sorted(
-        name for name in set(actual) & set(expected) if actual[name] != expected[name]
-    )
+    changed = sorted(name for name in set(actual) & set(expected) if actual[name] != expected[name])
     if missing or extra or changed:
         raise ValueError(
             f'{label}_source_manifest_mismatch:missing={missing}:extra={extra}:changed={changed}'
@@ -613,10 +587,12 @@ def _instrumentation(config: Raw, root: Path) -> Raw:
 def _frozen_info(
     config: Raw, root: Path, output: Path, *, extract: bool
 ) -> tuple[Raw, Path | None]:
-    """凍結比較対象のmanifestまたはZIPを検証し、必要なら隔離領域へ展開する。"""
+    """凍結比較対象のmanifestまたはZIPを許可済み研究資産rootから解決して検証する。"""
     b = cast(Raw, config['candidates']['B'])
     frozen = cast(Raw, b['frozen'])
-    source = root / str(frozen['path'])
+    source = research_assets.resolve_asset(
+        str(frozen['path']), expected_sha256=str(frozen['sha256'])
+    )
     if _sha(source) != frozen['sha256']:
         raise ValueError('frozen_baseline_archive_hash_changed')
     if frozen['kind'] == 'zip':
@@ -664,6 +640,7 @@ def _frozen_info(
     resolved, _ = _verify_source(
         b,
         root,
+        source_root=source.parent,
         label='candidates.B',
         allowed_extra=frozenset({'manifest.json', 'README.md'}),
     )
@@ -681,11 +658,18 @@ def _tree_files(root: Path) -> list[Path]:
 
 
 def _json_seed_values(value: object, output: set[int]) -> None:
-    """設定JSON内の既知seedキーの整数値を再帰的に集める。"""
+    """設定JSON内の既知seedキーとseeds辞書の整数値を再帰的に集める。
+
+    Ordering-3設定の ``seeds`` 辞書（selection/match/bootstrap等）も使用済みとして扱う。
+    """
     if isinstance(value, dict):
         for key, item in value.items():
             if key in SEED_KEYS and type(item) is int:
                 output.add(item)
+            elif key == 'seeds' and isinstance(item, dict):
+                for seed in item.values():
+                    if type(seed) is int:
+                        output.add(seed)
             else:
                 _json_seed_values(item, output)
     elif isinstance(value, list):
@@ -765,9 +749,9 @@ def _config_hashes(config_a: Raw, config_b: Raw) -> dict[str, str]:
     """正規化した予算設定のcanonical hashを返す。"""
     return {
         label: sha256(
-            search_budget.canonical_json(
-                search_budget.normalize_config(cast(Any, value))
-            ).encode('utf-8')
+            search_budget.canonical_json(search_budget.normalize_config(cast(Any, value))).encode(
+                'utf-8'
+            )
         ).hexdigest()
         for label, value in (('A', config_a), ('B', config_b))
     }
@@ -985,9 +969,7 @@ class Campaign:
         self.config_sha = _sha(self.config_path)
         experiment = self.config.get('experiment')
         raw_paths = self.config.get('paths')
-        output_root = (
-            raw_paths.get('output_root', '') if isinstance(raw_paths, dict) else ''
-        )
+        output_root = raw_paths.get('output_root', '') if isinstance(raw_paths, dict) else ''
         self.output = (
             self.root / str(output_root) / str(experiment)
             if isinstance(experiment, str) and experiment
@@ -1014,9 +996,11 @@ class Campaign:
         return cast(Raw, self.config['conditions'])
 
     def _selected_entries(self) -> list[Raw]:
-        """登録母集合から選択済み50序盤を登録順で返す。"""
+        """許可済み研究資産の母集合から50序盤を再構成し、監査と選択manifestを照合する。"""
         opening = self._openings()
-        path = self.root / str(opening['population'])
+        path = research_assets.resolve_asset(
+            str(opening['population']), expected_sha256=str(opening['population_sha256'])
+        )
         if _sha(path) != opening['population_sha256']:
             raise ValueError('opening_population_bytes_changed')
         population = cast(Raw, openings.load_population(path))
@@ -1026,27 +1010,33 @@ class Campaign:
             raise ValueError('opening_population_hash_changed')
         if population.get('population_size') != opening['population_size']:
             raise ValueError('opening_population_size_changed')
-        by_id = {entry['case_id']: entry for entry in cast(list[Raw], population['entries'])}
         manifest = cast(Raw, opening['selection_manifest'])
         selected = cast(list[str], manifest['selected_case_ids'])
-        if any(case_id not in by_id for case_id in selected):
-            raise ValueError('selected_case_not_in_population')
-        audit_path = self.root / str(opening['audit'])
+        recomputed, recomputed_manifest = openings.select_entries(
+            cast(Any, population),
+            int(opening['pair_count']),
+            int(opening['selection_seed']),
+        )
+        if (
+            recomputed_manifest != manifest
+            or [entry['case_id'] for entry in recomputed] != selected
+        ):
+            raise ValueError('opening_selection_manifest_does_not_reproduce')
+        audit_path = research_assets.resolve_asset(
+            str(opening['audit']), expected_sha256=str(opening['audit_sha256'])
+        )
         if _sha(audit_path) != opening['audit_sha256']:
             raise ValueError('opening_audit_bytes_changed')
         audit = _read(audit_path)
+        if audit.get('eligible_population_sha256') != opening['population_sha256']:
+            raise ValueError('opening_audit_population_hash_mismatch')
+        if audit.get('selected_case_ids') != selected:
+            raise ValueError('opening_audit_selection_mismatch')
         if audit.get('selected_overlap_case_count') != 0:
             raise ValueError('independent_openings_overlap_registered_case')
         if audit.get('selected_overlap_d4_count') != 0:
             raise ValueError('independent_openings_overlap_d4_orbit')
-        if (
-            'eligible_population_sha256' in audit
-            and audit['eligible_population_sha256'] != opening['population_sha256']
-        ):
-            raise ValueError('opening_audit_population_hash_mismatch')
-        if 'selected_case_ids' in audit and audit['selected_case_ids'] != selected:
-            raise ValueError('opening_audit_selection_mismatch')
-        return [by_id[case_id] for case_id in selected]
+        return [cast(Raw, entry) for entry in recomputed]
 
     def _jobs(self) -> list[Raw]:
         """選択順のpair jobを返す。"""
@@ -1092,6 +1082,62 @@ class Campaign:
             self.root / name for name in cast(dict[str, str], self._b()['external_assets'])
         ]
         return a_entry, b_entry, a_assets, b_assets, config_a, config_b
+
+    def launch(self, *, resume: bool) -> Raw:
+        """登録を照合し、runまたはresumeを独立Windowsプロセスとして起動する。"""
+        if resume:
+            self._require_registration(resume=True)
+        else:
+            self.register(resume=False)
+            self._require_registration(resume=False)
+        verify_git(self.root, self.config['target_commit'])
+        self._jobs()
+        self.output.mkdir(parents=True, exist_ok=True)
+        with development_pairs._lease(self.output / 'launch.lock'):
+            self._check_live_launch()
+            logs = self.output / 'logs'
+            logs.mkdir(exist_ok=True)
+            stamp = datetime.now().strftime('%Y%m%d-%H%M%S')
+            log = logs / f'run-{stamp}-{uuid4().hex[:6]}.log'
+            arguments = [
+                sys.executable,
+                '-B',
+                '-X',
+                'utf8',
+                '-m',
+                'tools.submission_candidate_c',
+                '--config',
+                str(self.config_path),
+                'resume' if resume else 'run',
+            ]
+            process = child(arguments, cwd=self.root, log=log, detached=True)
+            created: int | None = None
+            for _ in range(50):
+                current = self.identity_func(process.pid)
+                if current is not None:
+                    created = int(current['created'])
+                    break
+                sleep(0.1)
+            if created is None:
+                raise ValueError('candidate_c_launched_process_identity_unavailable')
+            payload: Raw = {
+                'pid': process.pid,
+                'created': created,
+                'started_at': _now(),
+                'argv': arguments,
+                'cwd': str(self.root),
+                'log': (
+                    log.relative_to(self.root).as_posix()
+                    if log.is_relative_to(self.root)
+                    else str(log)
+                ),
+                'detached': True,
+                'resume': resume,
+                'config_sha256': self.config_sha,
+                'registration_sha256': _sha(self.output / 'registration.json'),
+            }
+            replace_json(self.output / 'launch.json', payload)
+            return payload
 
     def plan(self) -> Raw:
         """登録前に、設定・品質・序盤・凍結対象・予算の準備状況を返す。"""
@@ -1218,6 +1264,9 @@ class Campaign:
         if type(pid) is int and type(created) is int:
             current = self.identity_func(pid)
             if current is not None and current.get('created') == created:
+                if pid == os.getpid():
+                    # launchコマンドが起動前に書いた自分自身の記録は二重起動ではない。
+                    return
                 raise ValueError('a_live_candidate_c_run_already_exists')
         history = self.output / 'launch-history'
         history.mkdir(parents=True, exist_ok=True)
@@ -1290,9 +1339,7 @@ class Campaign:
         replace_json(path, reference)
         return reference
 
-    def _canary_gate(
-        self, candidate: Path, config_a: Path, reference: Raw, label: str
-    ) -> Raw:
+    def _canary_gate(self, candidate: Path, config_a: Path, reference: Raw, label: str) -> Raw:
         """pair前の候補起動・CPU検査を実施し、劣化が続けば停止する。"""
         canary = cast(Raw, self.config['canary'])
         last: list[str] = []
@@ -1320,14 +1367,15 @@ class Campaign:
         """schema5 confirmatory-timeで先後交換2局を独立refereeから取得する。"""
         attempt.mkdir(parents=True, exist_ok=True)
         a_entry, b_entry, a_assets, b_assets, config_a, config_b = self._entrypoints()
-        population_path = self.root / str(self._openings()['population'])
+        population_path = research_assets.resolve_asset(
+            str(self._openings()['population']),
+            expected_sha256=str(self._openings()['population_sha256']),
+        )
         population = cast(Raw, openings.load_population(population_path))
         opening_path = attempt / 'opening.json'
         replace_json(opening_path, _single_population(cast(Raw, job['entry']), population))
         input_record = {
-            'job': {
-                key: value for key, value in job.items() if key not in ('entry',)
-            },
+            'job': {key: value for key, value in job.items() if key not in ('entry',)},
             'opening_population_path': str(population_path),
             'registration_sha256': _sha(self.output / 'registration.json'),
             'opening_sha256': _sha(opening_path),
@@ -1450,8 +1498,14 @@ class Campaign:
         return self._verify_attempt(markers[0].parent, job)
 
     def _incomplete_cause(self, root: Path, job: Raw) -> str | None:
-        """未完attemptを、客観的環境記録がある場合だけ再実行候補にする。"""
-        folders = list(root.glob(f'{job["key"]}/*')) if root.exists() else []
+        """未完attemptを、客観的環境記録がある場合だけ再実行候補にする。
+
+        ``root`` はattempt本体（``attempt-N``）またはpairディレクトリを受け付ける。
+        """
+        folders: list[Path] = []
+        if root.is_dir():
+            children = [item for item in sorted(root.glob('attempt-*')) if item.is_dir()]
+            folders = children or [root]
         for folder in folders:
             if not folder.is_dir() or (folder / 'complete.json').exists():
                 continue
@@ -1464,13 +1518,16 @@ class Campaign:
                 raise ValueError(f'unresolved_incomplete_attempt_requires_review:{folder}')
             error = str(_read(error_path).get('error', ''))
             env_record = _read(env_path)
+            stop_reason = env_record.get('stop_reason')
+            if 'ac_power_required' in error or stop_reason == 'ac_power_required':
+                raise ValueError(f'incomplete_attempt_ac_violation_not_retryable:{folder}')
             if 'battery_at_or_below_threshold' in error:
                 return 'verified_low_battery_safety_stop'
             if report_path.is_file():
                 cause = _retry_cause(env_record, _read(report_path))
                 if cause:
                     return cause
-            if env_record.get('stop_reason') == 'battery_at_or_below_threshold':
+            if stop_reason == 'battery_at_or_below_threshold':
                 return 'verified_low_battery_safety_stop'
             raise ValueError(f'incomplete_attempt_is_not_retryable:{folder}')
         return None
@@ -1617,23 +1674,33 @@ class Campaign:
         frozen, _ = _frozen_info(self.config, self.root, self.output, extract=True)
         self._check_live_launch()
         guard = environment.Environment(self.output, POWER, stage='candidate-c')
+        launch_identity: Identity | None = None
         try:
-            with development_pairs._lease(self.output / 'launch.lock'), guard.hold():
+            with development_pairs._lease(self.output / 'run.lock'), guard.hold():
                 if resume and (self.output / 'pause-request.json').exists():
                     (self.output / 'pause-request.json').unlink()
                 current = self.identity_func(os.getpid())
                 if current is None:
                     raise ValueError('current_process_identity_unavailable')
-                replace_json(
-                    self.output / 'launch.json',
-                    {
-                        'pid': os.getpid(),
-                        'created': current['created'],
-                        'started_at': _now(),
-                        'config_sha256': self.config_sha,
-                        'registration_sha256': _sha(self.output / 'registration.json'),
-                    },
-                )
+                launch_identity = current
+                launch_record: Raw = {
+                    'pid': os.getpid(),
+                    'created': current['created'],
+                    'started_at': _now(),
+                    'config_sha256': self.config_sha,
+                    'registration_sha256': _sha(self.output / 'registration.json'),
+                }
+                launch_path = self.output / 'launch.json'
+                if launch_path.is_file():
+                    previous_launch = _read(launch_path)
+                    if (
+                        previous_launch.get('pid') == os.getpid()
+                        and previous_launch.get('created') == current['created']
+                    ):
+                        for key in ('log', 'detached', 'argv', 'cwd'):
+                            if key in previous_launch:
+                                launch_record[key] = previous_launch[key]
+                replace_json(launch_path, launch_record)
                 _, _, next_key = self._current_counts(jobs)
                 self._run_state(
                     'running',
@@ -1651,6 +1718,14 @@ class Campaign:
                 reference = self._canary_reference(b_entry, config_b_path)
                 self._canary_gate(a_entry, config_a_path, reference, 'startup')
                 for job in jobs:
+                    if self._pair_resolution(job).get('status') not in (
+                        'eligible_final',
+                        'diagnostic_final',
+                        'retry_limit_reached',
+                    ):
+                        if (self.output / 'pause-request.json').exists():
+                            raise environment.EnvironmentStop('operator_pause_at_pair_boundary')
+                        self._canary_gate(a_entry, config_a_path, reference, str(job['key']))
                     self._run_one(job)
                     eligible, _, next_key = self._current_counts(jobs)
                     self._run_state(
@@ -1681,6 +1756,11 @@ class Campaign:
                 self.output / f'stop-{uuid4().hex[:10]}.json',
                 {'reason': str(error), 'at': _now()},
             )
+            if resume and str(error) == 'operator_pause_at_pair_boundary':
+                # resume実行が消費した一時停止要求は、停止理由をstop記録に残して解除する。
+                pause_path = self.output / 'pause-request.json'
+                if pause_path.exists():
+                    pause_path.unlink()
             eligible, _, next_key = self._current_counts(jobs)
             self._run_state(
                 'stopped_safely',
@@ -1691,7 +1771,23 @@ class Campaign:
             return {'status': 'stopped_safely', 'reason': str(error), **self.status()}
         except Busy as error:
             raise ValueError(str(error)) from error
+        finally:
+            if launch_identity is not None:
+                self._release_launch(os.getpid(), int(launch_identity['created']))
         return self.status()
+
+    def _release_launch(self, pid: int, created: int) -> None:
+        """終了した実行のlaunch記録を履歴へ移し、再開できる状態にする。"""
+        path = self.output / 'launch.json'
+        if not path.is_file():
+            return
+        record = _read(path)
+        if record.get('pid') != pid or record.get('created') != created:
+            return
+        history = self.output / 'launch-history'
+        history.mkdir(parents=True, exist_ok=True)
+        replace_json(history / f'launch-{uuid4().hex[:10]}.json', record)
+        path.unlink()
 
     def status(self) -> Raw:
         """登録・生存PID・pair判断を原ファイルから数えて返す。"""
@@ -1767,9 +1863,7 @@ class Campaign:
     def _verified_rows(self) -> tuple[list[Raw], list[Raw]]:
         """登録済み全pairを再検証し、行と未完了理由を返す。"""
         registration = self._require_registration(resume=False)
-        selected = cast(
-            list[str], cast(Raw, registration['openings'])['selected_case_ids']
-        )
+        selected = cast(list[str], cast(Raw, registration['openings'])['selected_case_ids'])
         rows: list[Raw] = []
         missing: list[Raw] = []
         for index, case_id in enumerate(selected):
@@ -1796,18 +1890,122 @@ class Campaign:
             rows.append(row)
         return rows, missing
 
-    def analyze(self) -> Raw:
+    def _resolution_summary(self, selected: Sequence[str], rows: Sequence[Raw]) -> Raw:
+        """pair判断・環境原因のラベル数と実際のエラー記録数を分けて集計する。"""
+        statuses: Counter[str] = Counter()
+        retry_causes: Counter[str] = Counter()
+        fault_labels: Counter[str] = Counter()
+        real_errors = 0
+        for index, case_id in enumerate(selected):
+            key = _pair_key(index, case_id)
+            resolution = self._pair_resolution({'key': key})
+            status = str(resolution.get('status', 'missing'))
+            statuses[status] += 1
+            if status != 'eligible_final':
+                fault_labels[f'pair_status:{status}'] += 1
+            cause = resolution.get('retry_cause')
+            if isinstance(cause, str) and cause:
+                retry_causes[cause] += 1
+                fault_labels[f'retry_cause:{cause}'] += 1
+            pair = self.output / 'pairs' / key
+            if not pair.is_dir():
+                continue
+            real_errors += len(list(pair.glob('attempt-*/error.json')))
+            for report_path in sorted(pair.glob('attempt-*/report.json')):
+                report = _read(report_path)
+                games = report.get('games')
+                if not isinstance(games, list):
+                    continue
+                for game in games:
+                    if isinstance(game, dict) and (
+                        game.get('error') is not None
+                        or game.get('game_status') != 'complete'
+                        or game.get('protocol_status') != 'verified'
+                    ):
+                        real_errors += 1
+        for row in rows:
+            environment_record = cast(Raw, row['environment'])
+            blockers = environment_record.get('blockers', [])
+            if isinstance(blockers, list):
+                for blocker in blockers:
+                    fault_labels[f'environment:{blocker}'] += 1
+        return {
+            'pair_status_counts': dict(sorted(statuses.items())),
+            'retry_causes': dict(sorted(retry_causes.items())),
+            'fault_labels': dict(sorted(fault_labels.items())),
+            'fault_label_total': sum(fault_labels.values()),
+            'real_error_count': real_errors,
+        }
+
+    def _markdown(self, result: Raw) -> str:
+        """analysis.jsonから再利用できる決定的な日本語Markdownを組み立てる。"""
+        lines = [
+            f'# Candidate-C 独立評価集計: {result.get("experiment")}',
+            '',
+            f'- status: `{result.get("status")}`',
+            f'- qualified: `{result.get("qualified")}`',
+            '',
+            '## 判定基準',
+        ]
+        criterion = result.get('criterion')
+        if isinstance(criterion, dict):
+            for name, value in cast(dict[str, object], criterion).items():
+                lines.append(f'- `{name}`: `{value}`')
+        else:
+            lines.append(f'- reason: `{result.get("reason")}`')
+        statistics_value = result.get('statistics')
+        if isinstance(statistics_value, dict):
+            lines.extend(
+                [
+                    '',
+                    '## 主指標',
+                    f'- point_rate: `{statistics_value.get("point_rate")}`',
+                    f'- interval: `{statistics_value.get("interval")}`',
+                    f'- mean_margin: `{statistics_value.get("mean_margin")}`',
+                    f'- margin_interval: `{statistics_value.get("margin_interval")}`',
+                    f'- pair_count: `{statistics_value.get("pair_count")}`',
+                ]
+            )
+        diagnostics = result.get('diagnostics')
+        if isinstance(diagnostics, dict):
+            lines.extend(['', '## 診断と環境', f'- {diagnostics}'])
+        lines.append('')
+        return '\n'.join(lines)
+
+    def _emit_analysis(self, result: Raw, *, write: bool) -> Raw:
+        """analysis.jsonとanalysis.mdを保存する。write=Falseは再集計比較用。"""
+        if not write:
+            return result
+        self.output.mkdir(parents=True, exist_ok=True)
+        replace_json(self.output / 'analysis.json', result)
+        with (self.output / 'analysis.md').open('w', encoding='utf-8', newline='\n') as stream:
+            stream.write(self._markdown(result))
+        return result
+
+    def analyze(self, *, write: bool = True) -> Raw:
         """原報告だけから全軸資格・50 pair bootstrap・採用基準を再構築する。"""
+        registration = self._require_registration(resume=False)
+        selected = cast(list[str], cast(Raw, registration['openings'])['selected_case_ids'])
         rows, missing = self._verified_rows()
+        diagnostics = self._resolution_summary(selected, rows)
         if missing:
-            return {
-                'status': 'incomplete',
-                'qualified': False,
-                'verified_pairs': len(rows),
-                'planned_pairs': FORMAL_PAIRS,
-                'missing': missing,
-                'reasons': ['all_registered_pairs_and_games_required'],
-            }
+            return self._emit_analysis(
+                {
+                    'format_version': 1,
+                    'experiment': self.config['experiment'],
+                    'profile': 'confirmatory-time',
+                    'source_schema': 5,
+                    'status': 'incomplete',
+                    'qualified': False,
+                    'decision': 'undetermined',
+                    'verified_pairs': len(rows),
+                    'planned_pairs': FORMAL_PAIRS,
+                    'missing': missing,
+                    'reasons': ['all_registered_pairs_and_games_required'],
+                    'diagnostics': diagnostics,
+                },
+                write=write,
+            )
         games: list[Raw] = []
         axes: list[Raw] = []
         safety_faults: list[Raw] = []
@@ -1828,34 +2026,43 @@ class Campaign:
                     )
                 }
             )
-            if (
-                inspection['decoded']['source_schema'] != 5
-                or inspection['status'] != 'verified'
-            ):
-                return {
-                    'status': 'ineligible',
-                    'qualified': False,
-                    'reason': 'schema5_or_full_axis_verification_failed',
-                    'axes': axes,
-                }
-            eligible, reason = analysis.statistical_eligibility(
-                cast(Any, row['report'])
-            )
-            if not eligible:
-                return {
-                    'status': 'ineligible',
-                    'qualified': False,
-                    'reason': reason,
-                    'axes': axes,
-                }
-            games.extend(cast(list[Raw], inspection['derived']['games']))
-            blockers = set(cast(Raw, row['environment']).get('blockers', [])) - {
-                'cpu_unstable'
-            }
-            if blockers:
-                safety_faults.append(
-                    {'attempt': row['attempt'], 'blockers': sorted(blockers)}
+            if inspection['decoded']['source_schema'] != 5 or inspection['status'] != 'verified':
+                return self._emit_analysis(
+                    {
+                        'format_version': 1,
+                        'experiment': self.config['experiment'],
+                        'profile': 'confirmatory-time',
+                        'source_schema': 5,
+                        'status': 'ineligible',
+                        'qualified': False,
+                        'decision': 'undetermined',
+                        'reason': 'schema5_or_full_axis_verification_failed',
+                        'axes': axes,
+                        'diagnostics': diagnostics,
+                    },
+                    write=write,
                 )
+            eligible, reason = analysis.statistical_eligibility(cast(Any, row['report']))
+            if not eligible:
+                return self._emit_analysis(
+                    {
+                        'format_version': 1,
+                        'experiment': self.config['experiment'],
+                        'profile': 'confirmatory-time',
+                        'source_schema': 5,
+                        'status': 'ineligible',
+                        'qualified': False,
+                        'decision': 'undetermined',
+                        'reason': reason,
+                        'axes': axes,
+                        'diagnostics': diagnostics,
+                    },
+                    write=write,
+                )
+            games.extend(cast(list[Raw], inspection['derived']['games']))
+            blockers = set(cast(Raw, row['environment']).get('blockers', [])) - {'cpu_unstable'}
+            if blockers:
+                safety_faults.append({'attempt': row['attempt'], 'blockers': sorted(blockers)})
         opening = self._openings()
         stats = cast(
             Raw,
@@ -1876,41 +2083,56 @@ class Campaign:
             ),
         )
         if stats.get('status') != 'computed':
-            return {
-                'status': 'ineligible',
-                'qualified': False,
-                'reason': stats.get('reason'),
-                'statistics': stats,
-            }
+            return self._emit_analysis(
+                {
+                    'format_version': 1,
+                    'experiment': self.config['experiment'],
+                    'profile': 'confirmatory-time',
+                    'source_schema': 5,
+                    'status': 'ineligible',
+                    'qualified': False,
+                    'decision': 'undetermined',
+                    'reason': stats.get('reason'),
+                    'statistics': stats,
+                    'diagnostics': diagnostics,
+                },
+                write=write,
+            )
         if type(stats.get('point_rate')) not in (int, float) or type(
             stats.get('mean_margin')
         ) not in (int, float):
-            return {
-                'status': 'ineligible',
-                'qualified': False,
-                'reason': 'aggregate_point_estimates_unavailable',
-                'statistics': stats,
-            }
+            return self._emit_analysis(
+                {
+                    'format_version': 1,
+                    'experiment': self.config['experiment'],
+                    'profile': 'confirmatory-time',
+                    'source_schema': 5,
+                    'status': 'ineligible',
+                    'qualified': False,
+                    'decision': 'undetermined',
+                    'reason': 'aggregate_point_estimates_unavailable',
+                    'statistics': stats,
+                    'diagnostics': diagnostics,
+                },
+                write=write,
+            )
         thresholds = cast(Raw, self.config['analysis'])
         score = float(stats['point_rate'])
         margin = float(stats['mean_margin'])
         score_interval = cast(Raw, stats['interval'])
         margin_interval = cast(Raw, stats['margin_interval'])
         criterion = {
-            'score_rate_at_least_configured_minimum': score
-            >= float(thresholds['point_rate_min']),
+            'score_rate_at_least_configured_minimum': score >= float(thresholds['point_rate_min']),
             'score_interval_lower_above_configured_minimum': score_interval['lower']
             > float(thresholds['interval_lower_min']),
-            'mean_margin_above_configured_minimum': margin
-            > float(thresholds['mean_margin_min']),
+            'mean_margin_above_configured_minimum': margin > float(thresholds['mean_margin_min']),
             'margin_interval_lower_above_configured_minimum': margin_interval['lower']
             > float(thresholds['margin_interval_lower_min']),
             'all_schema5_reports_fully_verified': True,
             'protocol_and_budget_verified': all(
                 all(value == 'verified' for value in axis.values()) for axis in axes
             ),
-            'all_pairs_and_games_present': len(rows) == FORMAL_PAIRS
-            and len(games) == FORMAL_GAMES,
+            'all_pairs_and_games_present': len(rows) == FORMAL_PAIRS and len(games) == FORMAL_GAMES,
             'environment_safe': not safety_faults,
         }
         qualified = all(criterion.values())
@@ -1928,6 +2150,7 @@ class Campaign:
             'verified_game_count': len(games),
             'axis_statuses': axes,
             'environment_faults': safety_faults,
+            'diagnostics': diagnostics,
             'source_reports': [],
             'memory_records': [
                 {
@@ -1945,21 +2168,36 @@ class Campaign:
                 {
                     'attempt': row['attempt'],
                     'report_sha256': _sha(Path(str(row['path'])) / 'report.json'),
-                    'environment_sha256': _sha(
-                        Path(str(row['path'])) / 'environment.json'
-                    ),
+                    'environment_sha256': _sha(Path(str(row['path'])) / 'environment.json'),
                 }
             )
         result['source_reports'] = sources
-        replace_json(self.output / 'analysis.json', result)
-        return result
+        return self._emit_analysis(result, write=write)
+
+    def verify_analysis(self) -> Raw:
+        """保存済み集計を原証拠から再集計し、analysis.jsonとanalysis.mdの一致を確認する。"""
+        analysis_path = self.output / 'analysis.json'
+        markdown_path = self.output / 'analysis.md'
+        if not analysis_path.is_file() or not markdown_path.is_file():
+            raise ValueError('candidate_c_analysis_missing')
+        stored = _read(analysis_path)
+        recomputed = self.analyze(write=False)
+        if stored != recomputed:
+            raise ValueError('candidate_c_analysis_reproduction_mismatch')
+        if markdown_path.read_text(encoding='utf-8') != self._markdown(recomputed):
+            raise ValueError('candidate_c_analysis_markdown_reproduction_mismatch')
+        return {
+            'verified': True,
+            'analysis_sha256': _sha(analysis_path),
+            'analysis_markdown_sha256': _sha(markdown_path),
+        }
 
     def inventory(self) -> Raw:
         """出力全体のファイル名・bytes・SHA-256を監査用に保存する。"""
         if not self.output.is_dir():
             raise ValueError('candidate_c_output_missing')
         path = self.output / 'evidence-inventory.json'
-        entries = [
+        entries: list[Raw] = [
             {
                 'path': item.relative_to(self.output).as_posix(),
                 'bytes': item.stat().st_size,
@@ -1979,14 +2217,174 @@ class Campaign:
         replace_json(path, result)
         return result
 
+    def verify_inventory(self) -> Raw:
+        """保存済みinventoryと現在の出力ファイルのbytes・SHA-256を照合する。"""
+        path = self.output / 'evidence-inventory.json'
+        if not path.is_file():
+            raise ValueError('candidate_c_inventory_missing')
+        record = _read(path)
+        raw_files = record.get('files')
+        if not isinstance(raw_files, list):
+            raise ValueError('candidate_c_inventory_shape_invalid')
+        expected: dict[str, Raw] = {}
+        for item in raw_files:
+            if not isinstance(item, dict):
+                raise ValueError('candidate_c_inventory_shape_invalid')
+            relative = str(item.get('path'))
+            expected[relative] = item
+        actual = {
+            item.relative_to(self.output).as_posix(): item
+            for item in _tree_files(self.output)
+            if item != path
+        }
+        problems: list[str] = []
+        for name in sorted(set(expected) - set(actual)):
+            problems.append(f'missing:{name}')
+        for name in sorted(set(actual) - set(expected)):
+            problems.append(f'extra:{name}')
+        for name in sorted(set(actual) & set(expected)):
+            item = expected[name]
+            size = actual[name].stat().st_size
+            if item.get('bytes') != size or item.get('sha256') != _sha(actual[name]):
+                problems.append(f'changed:{name}')
+        if problems:
+            raise ValueError('candidate_c_evidence_corruption:' + ','.join(problems[:5]))
+        if record.get('file_count') != len(expected) or record.get('total_bytes') != sum(
+            actual[name].stat().st_size for name in actual
+        ):
+            raise ValueError('candidate_c_inventory_totals_mismatch')
+        return {
+            'verified': True,
+            'file_count': len(expected),
+            'inventory_sha256': _sha(path),
+        }
+
+    def _archive_paths(self) -> tuple[Path, Path]:
+        """原証拠アーカイブとsidecar記録の保存先を返す。"""
+        parent = self.output.parent
+        return (
+            parent / f'{self.output.name}-evidence.tar.gz',
+            parent / f'{self.output.name}-evidence-archive.json',
+        )
+
+    def archive(self) -> Raw:
+        """inventory済み出力を決定的なtar.gzへまとめ、SHA-256記録と検証を保存する。"""
+        self.verify_inventory()
+        inventory_path = self.output / 'evidence-inventory.json'
+        record = _read(inventory_path)
+        raw_files = record.get('files')
+        if not isinstance(raw_files, list):
+            raise ValueError('candidate_c_inventory_shape_invalid')
+        names = sorted(str(cast(Raw, item)['path']) for item in raw_files)
+        archive_path, sidecar_path = self._archive_paths()
+        if archive_path.exists() or sidecar_path.exists():
+            raise ValueError('candidate_c_evidence_archive_already_exists')
+        buffer = io.BytesIO()
+        with gzip.GzipFile(filename='', mode='wb', fileobj=buffer, mtime=0) as compressed:
+            with tarfile.open(fileobj=compressed, mode='w') as tar:
+                for name in [*names, 'evidence-inventory.json']:
+                    data = (self.output / name).read_bytes()
+                    info = tarfile.TarInfo(name=name)
+                    info.size = len(data)
+                    info.mtime = 0
+                    info.mode = 0o644
+                    info.uid = 0
+                    info.gid = 0
+                    info.uname = ''
+                    info.gname = ''
+                    tar.addfile(info, io.BytesIO(data))
+        payload_bytes = buffer.getvalue()
+        with archive_path.open('xb') as stream:
+            stream.write(payload_bytes)
+        payload: Raw = {
+            'format_version': 1,
+            'experiment': self.config.get('experiment'),
+            'archive': (
+                archive_path.relative_to(self.root).as_posix()
+                if archive_path.is_relative_to(self.root)
+                else str(archive_path)
+            ),
+            'sha256': sha256(payload_bytes).hexdigest(),
+            'bytes': len(payload_bytes),
+            'file_count': len(names) + 1,
+            'inventory_sha256': _sha(inventory_path),
+            'created_at': _now(),
+        }
+        replace_json(sidecar_path, payload)
+        verification = self.verify_archive()
+        return {**payload, 'verified': verification['verified']}
+
+    def verify_archive(self) -> Raw:
+        """アーカイブのSHA-256と全メンバーのbytes・SHA-256をinventoryと照合する。"""
+        archive_path, sidecar_path = self._archive_paths()
+        if not archive_path.is_file() or not sidecar_path.is_file():
+            raise ValueError('candidate_c_evidence_archive_missing')
+        record = _read(sidecar_path)
+        if _sha(archive_path) != record.get('sha256'):
+            raise ValueError('candidate_c_evidence_archive_hash_changed')
+        inventory_path = self.output / 'evidence-inventory.json'
+        if not inventory_path.is_file():
+            raise ValueError('candidate_c_inventory_missing')
+        if _sha(inventory_path) != record.get('inventory_sha256'):
+            raise ValueError('candidate_c_inventory_changed_after_archive')
+        inventory = _read(inventory_path)
+        raw_files = inventory.get('files')
+        if not isinstance(raw_files, list):
+            raise ValueError('candidate_c_inventory_shape_invalid')
+        expected = {str(cast(Raw, item)['path']): cast(Raw, item) for item in raw_files}
+        expected_names = set(expected) | {'evidence-inventory.json'}
+        with tarfile.open(archive_path, 'r:gz') as tar:
+            members = tar.getmembers()
+            names = [member.name for member in members]
+            if len(names) != len(set(names)) or set(names) != expected_names:
+                raise ValueError('candidate_c_evidence_archive_members_mismatch')
+            for member in members:
+                if not member.isfile():
+                    raise ValueError('candidate_c_evidence_archive_member_not_file')
+                extracted = tar.extractfile(member)
+                if extracted is None:
+                    raise ValueError('candidate_c_evidence_archive_member_unreadable')
+                data = extracted.read()
+                if member.name == 'evidence-inventory.json':
+                    if data != inventory_path.read_bytes():
+                        raise ValueError('candidate_c_archive_inventory_bytes_mismatch')
+                else:
+                    item = expected[member.name]
+                    if len(data) != item.get('bytes') or sha256(data).hexdigest() != item.get(
+                        'sha256'
+                    ):
+                        raise ValueError(f'candidate_c_archive_member_hash_mismatch:{member.name}')
+        return {
+            'verified': True,
+            'archive_sha256': record.get('sha256'),
+            'file_count': len(members),
+        }
+
 
 def main() -> int:
-    """PowerShell用Candidate-C plan/register/run/resume/status/pause/analyze/inventory CLI。"""
+    """PowerShell用Candidate-C plan/register/run/resume/status/pause/analyze/archive CLI。"""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--config', type=Path, default=DEFAULT_CONFIG)
     parser.add_argument(
+        '--resume', action='store_true', help='launchコマンドで既存登録から再開する'
+    )
+    parser.add_argument(
         'command',
-        choices=('plan', 'register', 'run', 'resume', 'status', 'pause', 'analyze', 'inventory'),
+        choices=(
+            'plan',
+            'register',
+            'launch',
+            'run',
+            'resume',
+            'status',
+            'pause',
+            'analyze',
+            'verify-analysis',
+            'inventory',
+            'verify-inventory',
+            'archive',
+            'verify-archive',
+        ),
     )
     args = parser.parse_args()
     try:
@@ -1995,6 +2393,8 @@ def main() -> int:
             result = campaign.plan()
         elif args.command == 'register':
             result = campaign.register()
+        elif args.command == 'launch':
+            result = campaign.launch(resume=args.resume)
         elif args.command == 'run':
             result = campaign.run()
         elif args.command == 'resume':
@@ -2005,8 +2405,16 @@ def main() -> int:
             result = campaign.pause()
         elif args.command == 'analyze':
             result = campaign.analyze()
-        else:
+        elif args.command == 'verify-analysis':
+            result = campaign.verify_analysis()
+        elif args.command == 'inventory':
             result = campaign.inventory()
+        elif args.command == 'verify-inventory':
+            result = campaign.verify_inventory()
+        elif args.command == 'archive':
+            result = campaign.archive()
+        else:
+            result = campaign.verify_archive()
         print(json.dumps(result, ensure_ascii=False, indent=2))
     except (OSError, ValueError, RuntimeError) as error:
         print(f'{type(error).__name__}: {error}', file=sys.stderr)

@@ -4,7 +4,7 @@
     "phase10b-frozen-candidate": {
       "path": "sb/submissions/phase10b/ranger-phase10b-fixed-bb-d6-20261201-bf84ab2.zip",
       "sha256": "5f7ab8381d5782149bb2a38e94c10043cc8f7336f00f134c46813b8ca4146196",
-      "purpose": "Frozen candidate input for environment-calibration worker tests",
+      "purpose": "Frozen submission baseline used as comparison target for Candidate-C and worker tests",
       "provenance": "submissions/phase10b at publication commit fb908332e51645cc20bd6bfc476d93632674ef84; source commit bf84ab2030293dd87b350c9f149330680bdfba45"
     },
     "candidate-a2-runtime-entrypoint": {
@@ -35,6 +35,9 @@
       "candidate-a2-runtime-entrypoint",
       "candidate-b-held-out-population",
       "candidate-b-smoke-population"
+    ],
+    "research-candidate-c": [
+      "phase10b-frozen-candidate"
     ]
   },
   "test_requirements": {
@@ -55,12 +58,22 @@
       "candidate-a2-runtime-entrypoint",
       "candidate-b-held-out-population",
       "candidate-b-smoke-population"
+    ],
+    "research_tests/test_candidate_c_preparation.py::test_candidate_c_research_suite_assets_resolve_independently": [
+      "phase10b-frozen-candidate"
+    ],
+    "research_tests/test_candidate_c_preparation.py::test_frozen_submission_target_matches_registered_public_asset": [
+      "phase10b-frozen-candidate"
     ]
   },
   "research_suites": {
     "research-candidate-b": [
       "research_tests/test_historical_assets.py::test_candidate_b_research_suite_assets_resolve_independently",
       "research_tests/test_historical_assets.py::test_registered_candidate_b_campaign_uses_registered_assets"
+    ],
+    "research-candidate-c": [
+      "research_tests/test_candidate_c_preparation.py::test_candidate_c_research_suite_assets_resolve_independently",
+      "research_tests/test_candidate_c_preparation.py::test_frozen_submission_target_matches_registered_public_asset"
     ]
   }
 }

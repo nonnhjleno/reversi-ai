@@ -1,0 +1,130 @@
+{
+  "format_version": 1,
+  "kind": "submission-candidate-independent-evaluation",
+  "status": "draft_not_authorized_for_games",
+  "experiment": "REPLACE_YYYYMMDD-NN",
+  "target_commit": "REPLACE_WITH_40_HEX_COMMIT",
+  "candidates": {
+    "A": {
+      "id": "adap-d3-ekh-m1",
+      "source_root": "reversi_player",
+      "entrypoint": "reversi.py",
+      "source_sha256": {
+        "REPLACE_WITH_EVERY_FILE_RELATIVE_TO_SOURCE_ROOT": "REPLACE_WITH_64_HEX_SHA256"
+      },
+      "external_assets": {},
+      "budget": {
+        "kind": "time",
+        "limit_ns": 6500000000
+      },
+      "search": {
+        "deterministic": false
+      },
+      "environment": {
+        "REVERSI_BOARD_BACKEND": "bitboard",
+        "REVERSI_MANUAL_EVALUATION": "manual-mobility",
+        "REVERSI_RESEARCH_DEPTH": "time",
+        "REVERSI_MOVE_ORDERING": "adap-d3-ekh-m1"
+      }
+    },
+    "B": {
+      "id": "frozen-submission-phase10b",
+      "source_root": null,
+      "entrypoint": "reversi.py",
+      "source_sha256": {
+        "ai_engine.py": "7183233c3f79557f0d83db9cadb1b19d340ca63308f9197a2d781f65b171b35f",
+        "bitboard.py": "e5505dc6790a62dc39e1fb3fa4d4a62449566997589a10182e809289fb25377c",
+        "manual_evaluation.py": "6f32b75ef034ba85fdce82d8a1586c5c5ef8e7c3031d9390677792fafaa67f69",
+        "response_config.json": "092b2c88fdc3c341c3bbb72e88eb8df853135c882a0f8e0f7bd4535ee28526ef",
+        "reversi.py": "63a8355f0b9f779d62d6544eeca094324e4e33d545c113498cedb81cab76eb45",
+        "search_trace.py": "6741d3f7d4e4af3c9c5313a911c26c00207ef0e0cb612a07f0ff0e2d2f8296c1",
+        "submission_config.json": "850f5e8cf3f86c9bd555a9c45c5cfd0c66bb626f8b3191a70eb4290f487b8e7e",
+        "timed_search.py": "20db0ac120c7b2d8c20f67cecd5ab95ccf45d3de38d17c99ec451974a460ccae"
+      },
+      "external_assets": {},
+      "budget": {
+        "kind": "none",
+        "exemption_reason": "凍結済み提出候補の既登録6.5秒時間探索を変更せずbaselineとして比較する"
+      },
+      "search": {},
+      "environment": {},
+      "frozen": {
+        "kind": "zip",
+        "path": "sb/submissions/phase10b/ranger-phase10b-fixed-bb-d6-20261201-bf84ab2.zip",
+        "sha256": "5f7ab8381d5782149bb2a38e94c10043cc8f7336f00f134c46813b8ca4146196",
+        "members": {
+          "ai_engine.py": "7183233c3f79557f0d83db9cadb1b19d340ca63308f9197a2d781f65b171b35f",
+          "bitboard.py": "e5505dc6790a62dc39e1fb3fa4d4a62449566997589a10182e809289fb25377c",
+          "manual_evaluation.py": "6f32b75ef034ba85fdce82d8a1586c5c5ef8e7c3031d9390677792fafaa67f69",
+          "response_config.json": "092b2c88fdc3c341c3bbb72e88eb8df853135c882a0f8e0f7bd4535ee28526ef",
+          "reversi.py": "63a8355f0b9f779d62d6544eeca094324e4e33d545c113498cedb81cab76eb45",
+          "search_trace.py": "6741d3f7d4e4af3c9c5313a911c26c00207ef0e0cb612a07f0ff0e2d2f8296c1",
+          "submission_config.json": "850f5e8cf3f86c9bd555a9c45c5cfd0c66bb626f8b3191a70eb4290f487b8e7e",
+          "timed_search.py": "20db0ac120c7b2d8c20f67cecd5ab95ccf45d3de38d17c99ec451974a460ccae"
+        }
+      }
+    }
+  },
+  "instrumentation": {
+    "mode": "native",
+    "adapter": null,
+    "adapter_sha256": null
+  },
+  "openings": {
+    "population": "submission-c/REPLACE_EXPERIMENT/held-out-population.json",
+    "population_sha256": "REPLACE_WITH_64_HEX_SHA256",
+    "population_hash": "REPLACE_WITH_64_HEX_SHA256",
+    "population_size": 512,
+    "pair_count": 50,
+    "placements": 12,
+    "purpose": "held_out",
+    "audit": "submission-c/REPLACE_EXPERIMENT/opening-audit.json",
+    "audit_sha256": "REPLACE_WITH_64_HEX_SHA256",
+    "selection_seed": 2026121701,
+    "match_seed": 2026121702,
+    "bootstrap_seed": 2026121703,
+    "selection_manifest": {
+      "format_version": 1,
+      "selection_algorithm": "python_random_sample_without_replacement_v1",
+      "selection_seed": 2026121701,
+      "population_hash": "REPLACE_WITH_64_HEX_SHA256",
+      "population_size": 512,
+      "selected_case_ids": [],
+      "sample_size": 50,
+      "selection_hash": "REPLACE_WITH_64_HEX_SHA256"
+    }
+  },
+  "conditions": {
+    "profile": "confirmatory-time",
+    "budget_policy": "baseline-asymmetric",
+    "workers": 1,
+    "confidence": 0.95,
+    "bootstrap_replicates": 20000,
+    "startup_timeout_s": 5.0,
+    "command_timeout_s": 1.0,
+    "genmove_timeout_s": 10.0,
+    "target_s": 7.0
+  },
+  "quality": {
+    "report": "evaluation_results/quality-REPLACE_WITH_RESEARCH_FULL_RUN"
+  },
+  "canary": {
+    "startup_cap_s": 3.0,
+    "cpu_cap_s": 0.05,
+    "reference_factor": 2.0,
+    "retries": 3,
+    "retry_wait_s": 30.0
+  },
+  "retry": {
+    "environment_max": 1
+  },
+  "analysis": {
+    "point_rate_min": 0.55,
+    "interval_lower_min": 0.5,
+    "mean_margin_min": 0.0,
+    "margin_interval_lower_min": 0.0
+  },
+  "paths": {
+    "output_root": "evaluation_results/submission-c"
+  }
+}
