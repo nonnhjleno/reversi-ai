@@ -29,8 +29,8 @@ def _late_position():
 _EVALUATE = manual_evaluation.evaluator('manual-mobility')
 
 
-def test_unconfigured_player_uses_adopted_manual_mt(monkeypatch):
-    """通常起動の既定をCandidate-Bで採用したManual MTと一致させる。"""
+def test_unconfigured_player_uses_candidate_c_profile(monkeypatch):
+    """提出用ソースの通常起動既定をCandidate-C正式評価設定と一致させる。"""
     names = (
         'REVERSI_EVAL_CONFIG',
         search_trace.MODEL_ENV,
@@ -76,7 +76,7 @@ def test_unconfigured_player_uses_adopted_manual_mt(monkeypatch):
 
     assert observed['policy'].research_depth == 'time'
     assert observed['limit_ns'] == timed_search.MAX_TIME_BUDGET_NS
-    assert observed['move_ordering'] == 'static'
+    assert observed['move_ordering'] == 'adap-d3-ekh-m1'
     assert observed['board_backend'] == 'bitboard'
     assert observed['tt_capacity'] == 0
     assert observed['bitboard_evaluator'] is evaluator

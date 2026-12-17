@@ -487,12 +487,12 @@ def main() -> None:
     )
     if not explicit_profile:
         research_depth = 'time'
-        move_ordering = 'static'
+        move_ordering = 'adap-d3-ekh-m1'
         board_backend = 'bitboard'
         manual_evaluation = 'manual-mobility'
     trace = search_trace.load(_CHILD_ENTRY_NS, legal_moves_for, apply_move)
     model = search_trace.load_search_model(model_path) if model_path is not None else None
-    # 明示設定のない通常起動はCandidate-Bで採用した時間優先MTに固定する。
+    # 明示設定のない通常起動はCandidate-Cの正式評価済み6.5秒探索に固定する。
     controller = (
         timed_search.TimedSelector(
             legal_moves_for, apply_move,
