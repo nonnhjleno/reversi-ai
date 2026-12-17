@@ -212,12 +212,28 @@ _ORDERING_SPECS: dict[str, _OrderingSpec] = {
     'eager-killer-history-m3': _OrderingSpec(
         board_metric='m3', use_killer=True, use_history=True, eager_killer=True, reorders_root=True
     ),
+    'adap-d2-ekh-m1': _OrderingSpec(
+        board_metric='m1',
+        use_killer=True,
+        use_history=True,
+        eager_killer=True,
+        min_remaining=2,
+        reorders_root=True,
+    ),
     'adap-d3-ekh-m1': _OrderingSpec(
         board_metric='m1',
         use_killer=True,
         use_history=True,
         eager_killer=True,
         min_remaining=3,
+        reorders_root=True,
+    ),
+    'adap-d4-ekh-m1': _OrderingSpec(
+        board_metric='m1',
+        use_killer=True,
+        use_history=True,
+        eager_killer=True,
+        min_remaining=4,
         reorders_root=True,
     ),
     'adap-d5-ekh-m1': _OrderingSpec(
