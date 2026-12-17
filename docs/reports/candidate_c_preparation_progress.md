@@ -39,8 +39,13 @@
 | 2026-12-17 | 対象3ファイルのRuff lint | PASS |
 | 2026-12-17 | 対象3ファイルのRuff format check | PASS |
 | 2026-12-17 | strict mypy（pyproject対象69ファイル） | PASS |
-| 2026-12-17 | Quality Full（結果は下節に追記） | 下節を参照 |
+| 2026-12-17 | Quality Full（`py -3 -B tools/quality.py`） | 終了コード0、11工程すべてPASS |
 
 ## Quality Full 結果
 
-（実行後に追記）
+- 対象commit: `3f1090d`（作業ツリーclean）。ソース変更なしの検証。
+- 環境: Windows 直接CPython 3.13.5、`py -3 -B tools/quality.py`。
+- 終了コード0。環境・モデル・strict scope・依存・lint・format・typing・pytest・smoke・snapshot・evidenceの全11工程がPASS。
+- pytestは2,568件成功（失敗・エラー・スキップ0件、1,139.59秒）。独立smokeは1件成功（14.1秒）。strict mypyは69ファイル成功。
+- 原証拠: `evaluation_results/quality-3708e50590974959bdaf1a415ad390ff/quality.json`（`passed=true`、`scope=full`、`model_errors=[]`、138ソースの開始・終了hash一致）。
+- このQuality Fullは通常Fullの結果である。正式登録に必要なResearch Full証拠は、正式候補・独立序盤・seedを確定した後に `py -3 -B tools/quality.py --research-group research-candidate-c` で別途取得する。今回の準備では同suiteの2テストを直接実行して成功した範囲を記録し、Research Full証拠の取得成功とは扱わない。
