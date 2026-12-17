@@ -48,5 +48,6 @@
 # Keep Candidate-C configuration, runner, tests, and research suite bytes portable.
 /benchmark_sets/submission_candidate_c/*.json text eol=lf
 /tools/submission_candidate_c.py text eol=lf
+/tools/submission_candidate_c_setup.py text eol=lf
 /research_tests/test_candidate_c_preparation.py text eol=lf
 /tests/test_submission_candidate_c.py text eol=lf
