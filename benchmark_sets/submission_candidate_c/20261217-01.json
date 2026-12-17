@@ -20,7 +20,7 @@
         "phase6_player.py": "6e707c6bf1c95ee93f157f0835d4a3c7f8578e7c2157325a9e51b7d77a0c1e46",
         "response_config.json": "092b2c88fdc3c341c3bbb72e88eb8df853135c882a0f8e0f7bd4535ee28526ef",
         "reversi.py": "03873e319c9d604c7be02530f28a7ee786db5c0f2f3afd86f2503efb564d0ddc",
-        "search_trace.py": "6741d3f7d4e4af3c9c5313a911c26c00207ef0e0cb612a07f0ff0e2d2f8296c1",
+        "search_trace.py": "4ca99029ef8f62a6b787d68d681a61a330c7e02fa1640d70731d6df9556551f9",
         "timed_search.py": "880a81dd53c44732566809fb74e6df3d5d25aa3165ce59cdeeac61f7048b43a2",
         "web/3rdpartylicenses.txt": "aa3fd5a4a7c0880f0cb6cb2eddeaf0c2724d318229a57da6276abccfe83ddebd",
         "web/black_normal.png": "a9293c6acbdc7c1c9e6cb7b1d5c868d10e568e65c1aec2fab891774ce9841aa0",
@@ -94,7 +94,8 @@
   "instrumentation": {
     "mode": "native",
     "adapter": null,
-    "adapter_sha256": null
+    "adapter_sha256": null,
+    "baseline_adapter_sha256": "ecd3c4121d8eba1298da4fc4ef0c1fa9030f71a5a988f60500af3d65a4438b6b"
   },
   "openings": {
     "population": "submission-c/20261217-01/eligible-held-out-population.json",
@@ -183,7 +184,7 @@
     "target_s": 7.0
   },
   "quality": {
-    "report": "evaluation_results/quality-59cb09a4687c4d74a16353db3f191b7d"
+    "report": "evaluation_results/quality-bdd7e2dc05f240728573cb533b0f8d4f"
   },
   "canary": {
     "startup_cap_s": 3.0,

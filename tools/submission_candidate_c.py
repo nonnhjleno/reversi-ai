@@ -25,6 +25,7 @@ import statistics
 import subprocess
 import sys
 import tarfile
+from tempfile import TemporaryDirectory
 from time import perf_counter, sleep
 from typing import Any, Protocol, cast
 from unittest.mock import patch
@@ -77,6 +78,13 @@ CANDIDATE_ENVIRONMENT_KEYS = frozenset(
         'REVERSI_NTUPLE_MODEL',
     }
 )
+NATIVE_SEARCH_ENV = {
+    'REVERSI_BOARD_BACKEND': 'board_backend',
+    'REVERSI_MANUAL_EVALUATION': 'manual_evaluation',
+    'REVERSI_MOVE_ORDERING': 'move_ordering',
+    'REVERSI_RESEARCH_DEPTH': 'research_depth',
+    'REVERSI_NTUPLE_BACKEND': 'ntuple_backend',
+}
 HEX64 = re.compile(r'[0-9a-f]{64}')
 COMMIT = re.compile(r'[0-9a-f]{40}')
 EXPERIMENT = re.compile(r'[0-9]{8}-[0-9]{2}')
@@ -370,11 +378,16 @@ def _validate_shape(config: Raw, root: Path) -> None:
     if frozen['kind'] == 'baseline_manifest' and b['source_root'] is None:
         raise ValueError('baseline_manifest_source_root_required')
 
+    instrumentation_keys = {'mode', 'adapter', 'adapter_sha256'}
+    if 'baseline_adapter_sha256' in config['instrumentation']:
+        instrumentation_keys.add('baseline_adapter_sha256')
     instrumentation = _require_dict(
-        config['instrumentation'],
-        'instrumentation',
-        {'mode', 'adapter', 'adapter_sha256'},
+        config['instrumentation'], 'instrumentation', instrumentation_keys
     )
+    if 'baseline_adapter_sha256' in instrumentation:
+        _require_sha(instrumentation['baseline_adapter_sha256'], 'baseline_adapter_sha256')
+        if frozen['kind'] != 'zip' or b['entrypoint'] != 'reversi.py':
+            raise ValueError('candidate_c_baseline_adapter_requires_frozen_zip')
     if instrumentation['mode'] not in ('native', 'adapter'):
         raise ValueError('instrumentation_mode_invalid')
     if instrumentation['mode'] == 'native':
@@ -726,10 +739,16 @@ def _budget_configs(config: Raw, baseline_sha: str) -> tuple[Raw, Raw]:
     """候補Aの時間予算と、凍結Bのhash付きnone免除を構築する。"""
     a = cast(Raw, config['candidates']['A'])
     b = cast(Raw, config['candidates']['B'])
+    search = dict(cast(Raw, a['search']))
+    if config['instrumentation']['mode'] == 'native':
+        values = cast(Raw, a['environment'])
+        search.update(
+            {field: values[key] for key, field in NATIVE_SEARCH_ENV.items() if key in values}
+        )
     candidate = {
         'format_version': 2,
         'budget': dict(cast(Raw, a['budget'])),
-        'search': dict(cast(Raw, a['search'])),
+        'search': search,
     }
     baseline = {
         'format_version': 2,
@@ -764,9 +783,18 @@ def _launcher_text(config: Raw, root: Path) -> str:
     source_root = (root / str(a['source_root'])).resolve()
     entrypoint = source_root / str(a['entrypoint'])
     budget = json.dumps(a['budget'], ensure_ascii=True, sort_keys=True)
-    search = json.dumps(a['search'], ensure_ascii=True, sort_keys=True)
-    values = json.dumps(a['environment'], ensure_ascii=True, sort_keys=True)
+    candidate_config, _ = _budget_configs(config, '')
+    search = json.dumps(candidate_config['search'], ensure_ascii=True, sort_keys=True)
     mode = str(spec['mode'])
+    values = json.dumps(
+        {
+            key: value
+            for key, value in a['environment'].items()
+            if mode != 'native' or key not in NATIVE_SEARCH_ENV
+        },
+        ensure_ascii=True,
+        sort_keys=True,
+    )
     if mode == 'adapter':
         adapter = (root / str(spec['adapter'])).resolve()
         adapter_path = repr(str(adapter))
@@ -825,27 +853,41 @@ def _write_launcher(config: Raw, root: Path, output: Path) -> Path:
 def _protocol_probe(entrypoint: Path, config: Path, *, role: str) -> Raw:
     """実プロセスを起動してname応答までとCPU校正値を測る。"""
     started = perf_counter()
-    player: protocol.Player | None = None
     error: str | None = None
-    try:
-        player = protocol.Player(
-            entrypoint,
-            startup_timeout=LIMITS['startup'],
-            command_timeout=LIMITS['routine'],
-            genmove_timeout=LIMITS['genmove'],
-            evaluation_config=config,
-            evaluation_context={'purpose': 'canary', 'player': role},
-        )
-        startup = float(player.startup_seconds or (perf_counter() - started))
-    except Exception as failure:  # noqa: BLE001 - canaryは起動失敗を記録して停止する
-        startup = perf_counter() - started
-        error = repr(failure)
-    finally:
-        if player is not None:
-            try:
-                player.finish()
-            except Exception:  # noqa: BLE001 - 終了失敗は起動判定を上書きしない
-                pass
+    budget_config = search_budget.normalize_config(_read(config))
+    context = {
+        'purpose': 'canary',
+        'player': role,
+        'run_id': uuid4().hex,
+        'pair_id': 'canary',
+        'leg': 0,
+        'requested_config_sha256': sha256(
+            search_budget.canonical_json(budget_config).encode('utf-8')
+        ).hexdigest(),
+        'target_sha256': _sha(entrypoint),
+    }
+    with TemporaryDirectory(prefix='candidate-c-canary-') as directory:
+        player: protocol.Player | None = None
+        try:
+            player = protocol.Player(
+                entrypoint,
+                startup_timeout=LIMITS['startup'],
+                command_timeout=LIMITS['routine'],
+                genmove_timeout=LIMITS['genmove'],
+                evaluation_config=config,
+                evaluation_trace=Path(directory) / 'trace.jsonl',
+                evaluation_context=context,
+            )
+            startup = float(player.startup_seconds or (perf_counter() - started))
+        except Exception as failure:  # noqa: BLE001 - canaryは起動失敗を記録して停止する
+            startup = perf_counter() - started
+            error = repr(failure)
+        finally:
+            if player is not None:
+                try:
+                    player.finish()
+                except Exception:  # noqa: BLE001 - 終了失敗は起動判定を上書きしない
+                    pass
     samples = environment._cpu_probe()
     return {
         'startup_s': startup,
@@ -1057,8 +1099,32 @@ class Campaign:
         """登録されるwrapperの実bytes hashを返す。"""
         return sha256(_launcher_text(self.config, self.root).encode('utf-8')).hexdigest()
 
+    def _baseline_launcher(self) -> tuple[Path, str, Path] | None:
+        """凍結版を読み込む計測用 launcher と登録済みアダプターを返す。"""
+        expected = self.config['instrumentation'].get('baseline_adapter_sha256')
+        if expected is None:
+            return None
+        adapter = self.root / 'tools/submission_candidate_b_preflight.py'
+        if _sha(adapter) != expected:
+            raise ValueError('candidate_c_baseline_adapter_hash_changed')
+        launcher = self.output / 'launchers' / 'B.py'
+        code = f"""import json, os, runpy, sys
+from pathlib import Path
+runtime = Path(__file__).resolve().parents[1] / 'frozen' / 'B'
+context = json.loads(os.environ['REVERSI_EVAL_TRACE_CONTEXT'])
+if context.get('purpose') == 'canary':
+    sys.path.insert(0, str(runtime))
+    runpy.run_path(str(runtime / 'reversi.py'), run_name='__main__')
+else:
+    runpy.run_path({str(adapter)!r})['run_child'](runtime, 'B')
+"""
+        return launcher, code, adapter
+
     def _baseline_sha(self, frozen: Raw) -> str:
-        """凍結比較対象の起動ファイルhashを返す。"""
+        """凍結版または計測用 launcher の起動ファイルのハッシュを返す。"""
+        launcher = self._baseline_launcher()
+        if launcher is not None:
+            return sha256(launcher[1].encode('utf-8')).hexdigest()
         return _require_sha(frozen['entrypoint_sha256'], 'frozen.entrypoint_sha256')
 
     def _entrypoints(self) -> tuple[Path, Path, list[Path], list[Path], Raw, Raw]:
@@ -1074,6 +1140,11 @@ class Campaign:
         if not a_entry.is_file() or _sha(a_entry) != self._launcher_sha():
             raise ValueError('candidate_c_launcher_missing_or_changed')
         b_entry = b_root / str(self._b()['entrypoint'])
+        baseline_launcher = self._baseline_launcher()
+        if baseline_launcher is not None:
+            b_entry, _, _ = baseline_launcher
+            if not b_entry.is_file() or _sha(b_entry) != self._baseline_sha(frozen):
+                raise ValueError('candidate_c_baseline_launcher_missing_or_changed')
         config_a, config_b = _budget_configs(self.config, _sha(b_entry))
         a_assets = [a_root / name for name in a_files] + [
             self.root / name for name in cast(dict[str, str], self._a()['external_assets'])
@@ -1081,6 +1152,8 @@ class Campaign:
         b_assets = [b_root / name for name in b_files] + [
             self.root / name for name in cast(dict[str, str], self._b()['external_assets'])
         ]
+        if baseline_launcher is not None:
+            b_assets.append(baseline_launcher[2])
         return a_entry, b_entry, a_assets, b_assets, config_a, config_b
 
     def launch(self, *, resume: bool) -> Raw:
@@ -1208,6 +1281,15 @@ class Campaign:
         entries = self._selected_entries()
         self.output.mkdir(parents=True, exist_ok=True)
         _write_launcher(self.config, self.root, self.output)
+        baseline_launcher = self._baseline_launcher()
+        if baseline_launcher is not None:
+            path, code, _ = baseline_launcher
+            if path.is_file():
+                if _sha(path) != self._baseline_sha(frozen):
+                    raise ValueError('candidate_c_baseline_launcher_bytes_changed')
+            else:
+                with path.open('x', encoding='utf-8', newline='\n') as stream:
+                    stream.write(code)
         payload = self._registration_payload(head, quality, frozen, entries)
         path = self.output / 'registration.json'
         if path.is_file():

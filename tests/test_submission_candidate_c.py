@@ -852,3 +852,27 @@ def test_power_policy_default_remains_backward_compatible() -> None:
     assert environment.PowerPolicy().require_ac is False
     assert candidate_c.POWER.require_ac is True
     assert candidate_c.POWER.battery_stop_percent == 20
+
+
+def test_native_candidate_starts_with_registered_time_priority(tmp_path: Path) -> None:
+    """計測用の設定と環境変数が競合せず、実プロセスが起動することを確認する。"""
+    root = Path(__file__).resolve().parents[1]
+    config = _base_config(tmp_path)
+    config['candidates']['A'].update(source_root='reversi_player', entrypoint='reversi.py')
+    config['candidates']['A']['environment'].update(
+        REVERSI_BOARD_BACKEND='bitboard',
+        REVERSI_MANUAL_EVALUATION='manual-mobility',
+        REVERSI_RESEARCH_DEPTH='time',
+    )
+    entrypoint = candidate_c._write_launcher(config, root, tmp_path)
+    budget, _ = candidate_c._budget_configs(config, '0' * 64)
+    path = tmp_path / 'config.json'
+    candidate_c.replace_json(path, budget)
+    assert budget['search'] == {
+        'deterministic': False,
+        'board_backend': 'bitboard',
+        'manual_evaluation': 'manual-mobility',
+        'research_depth': 'time',
+        'move_ordering': 'adap-d3-ekh-m1',
+    }
+    assert candidate_c._protocol_probe(entrypoint, path, role='A')['error'] is None

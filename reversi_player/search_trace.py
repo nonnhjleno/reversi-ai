@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, replace
+from dataclasses import asdict, dataclass
 from functools import partial
 import hashlib
 import json
@@ -170,12 +170,22 @@ def load(
     allowed = {'algorithm', 'ordered', 'deterministic', 'counting_definition_id', 'tt_capacity'}
     if kind == 'time':
         allowed.update(
-            ('max_depth', 'move_ordering', 'board_backend', 'ntuple_backend', 'manual_evaluation')
+            (
+                'max_depth',
+                'move_ordering',
+                'board_backend',
+                'ntuple_backend',
+                'manual_evaluation',
+                'research_depth',
+            )
         )
     if set(search) - (allowed | _MODEL_FIELDS):
         raise ValueError('unsupported_search_setting')
     algorithm = search.get('algorithm', 'iterative' if kind == 'time' else 'alphabeta')
     ordered = search.get('ordered', True)
+    research_depth = search.get('research_depth')
+    if 'research_depth' in search and (research_depth != 'time' or 'max_depth' in search):
+        raise ValueError('unsupported_research_depth')
     maximum = search.get('max_depth', DEFAULT_TRACE_DEPTH)
     tt_capacity = ai_engine.validate_tt_capacity(search.get('tt_capacity', 0))
     if algorithm == 'minimax' and tt_capacity:
@@ -253,6 +263,7 @@ def load(
         apply_move,
         time_limit_ns=time_limit,
         max_depth=maximum,
+        research_depth='time' if research_depth == 'time' else None,
         model=model,
         tt_capacity=tt_capacity,
         move_ordering=move_ordering,
@@ -283,6 +294,7 @@ class SearchTrace:
         *,
         time_limit_ns: int | None = None,
         max_depth: int = DEFAULT_TRACE_DEPTH,
+        research_depth: str | None = None,
         model: SearchModel | None = None,
         tt_capacity: int = 0,
         move_ordering: str = 'static',
@@ -304,7 +316,7 @@ class SearchTrace:
             timed_search.TimedSelector(
                 legal_moves_for,
                 apply_move,
-                replace(timed_search.load_policy(), max_depth=max_depth),
+                timed_search.load_policy(max_depth=max_depth, research_depth=research_depth),
                 limit_ns=time_limit_ns,
                 ordered=ordered,
                 leaf_evaluator=self._leaf_evaluator,
