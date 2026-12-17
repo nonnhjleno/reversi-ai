@@ -90,7 +90,10 @@ def _extra_history() -> tuple[set[str], set[str], dict[str, str]]:
         if relative not in relatives:
             relatives.append(relative)
     for relative in relatives:
-        path = _asset(relative)
+        if relative.startswith('benchmark_sets/'):
+            path = ROOT / relative
+        else:
+            path = _asset(relative)
         sources[relative] = sha(path)
         if relative.startswith('benchmark_sets/'):
             value = cast(object, json.loads(path.read_text(encoding='utf-8')))
