@@ -9,6 +9,8 @@
 - 正式候補 `adap-d3-ekh-m1` と凍結比較対象 `frozen-submission-phase10b` を固定した設定 [`20261217-01.json`](../../benchmark_sets/submission_candidate_c/20261217-01.json) を作成し、事前登録した（`e00cf2c`、品質証拠参照更新 `164faa3`）。
 - 独立序盤母集合・監査・選択manifestを許可済み研究資産root（`evaluation_results/submission-c/20261217-01/`）へ保存し、`plan` と `register` を成功させた。本番対局は起動していない。
 - mainの実バイトに対する Quality Full と Candidate-C用 Research Full が成功した。
+- 事前登録状態の `plan` を再実行し、`ready=true`（候補A source hash・凍結ZIP・Research Full証拠・序盤選択・seed再利用）を確認した。
+- `main` を `origin/main` へ push し（`3e4a6c6..a604c0e`）、同一commitのGitHub Actions `Quality`（run 143）が `success` で完了した。
 
 ## 2. 固定した比較条件
 
@@ -49,6 +51,7 @@
 | Quality Full | 終了コード0、11工程PASS、pytest 2,568件成功（869.42秒）、smoke 1件成功 | `evaluation_results/quality-f869f407abec47ce875a03f99436f7ed/quality.json`、SHA-256 `8e88f8d8e4614793c045cd2a6f3739011cbf778a98ae6922b98b4bc93de6fd1a` |
 | Candidate-C Research Full | 終了コード0、`scope=research-full`、13工程PASS、pytest 2,568件成功（848.70秒）、research suite 2件成功、登録資産`phase10b-frozen-candidate`照合成功 | `evaluation_results/quality-59cb09a4687c4d74a16353db3f191b7d/quality.json`、SHA-256 `45f9a4afad421ce1f93535f7d8bf3bcae86a84d92b02312404b377e271ae8874` |
 | 正式設定の検証 | `plan` 成功（`ready=true`）、`register` 成功、登録内容を再照合 | `evaluation_results/submission-c/20261217-01/registration.json`、SHA-256 `b8295aea46b9f315525a4138969dc2ca8b3a47aa59a87d58c2799ab2a535b9d4` |
+| 統合・CI | `origin/main` push済み、GitHub Actions `Quality` run 143 が `success` | https://github.com/nonnhjleno/reversi-ai/actions/runs/49986452866 |
 
 両Quality実行のsource fingerprintは139ファイルで一致し、`verify_quality_report` による現在sourceとの照合に成功した。pytest対象は通常Fullと同じで、研究suiteは別工程として実行された。
 
@@ -56,4 +59,5 @@
 
 - 本番対局の起動（`launch` / `run`）と100局の取得は、指示により実施していない。登録済み状態で停止している。
 - 実行時は、AC電源・バッテリー残量・性能canaryの安全条件をCandidate-Cランナーが検査する。起動は運用者が行い、その前に設定・source・資産hashが変わっていないことを確認する。
+- 登録済み状態のため、本番起動の前に `plan` が `ready=true` を返すこと、対象source（`reversi_player/`）と設定・序盤資産hashが登録時と一致することを確認する。
 - 実AC/バッテリー/スタンバイ環境での長時間検証と、提出サーバーでの実機互換性・時間・メモリ確認は別途必要である。
