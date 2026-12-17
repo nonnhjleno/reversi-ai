@@ -1,0 +1,125 @@
+{
+  "manifest_version": 1,
+  "baseline_id": "adap_d3_ekh_m1_v1",
+  "status": "frozen_submission_candidate_pending_user_adoption",
+  "frozen_at": "2026-12-18",
+  "candidate_id": "adap-d3-ekh-m1",
+  "experiment": "20261217-01",
+  "source_branch": "submission/candidate-c-freeze",
+  "submission_source_commit": "2a891a8a3fd01d83fedf57ef875ff5fe01446152",
+  "artifact_commit": "e78927e0616b745d99a409fca393aa665033aa9b",
+  "evaluated_source_commit": "58653c6de4bc5ecc7ebb673154089a37feaa312b",
+  "evaluation_target_commit": "c701f0ccff73439ab5e9f3aebd0ab333bb9d2aee",
+  "submission_artifacts": {
+    "branch": "submission/candidate-c-freeze",
+    "zip_path": "submissions/candidate-c/ranger-candidate-c-adap-d3-ekh-m1-20261218-2a891a8.zip",
+    "zip_sha256": "0e0ac3ce5604684b50ca7b0dbfc5b82575e36c1a80a72c844f95593349c48d91",
+    "zip_size_bytes": 35966,
+    "manifest_path": "submissions/candidate-c/ranger-candidate-c-adap-d3-ekh-m1-20261218-2a891a8.manifest.json",
+    "manifest_sha256": "3c37736d10f40be7c91086f595125c37d448bbc15e342d4d9e3268962a28e59c"
+  },
+  "members": {
+    "ai_engine.py": "7183233c3f79557f0d83db9cadb1b19d340ca63308f9197a2d781f65b171b35f",
+    "bitboard.py": "5c18c1943194a29734d4c8791f19155604fb2cb6b1e40c7f87d62891507b7b4b",
+    "manual_evaluation.py": "26e77140c35fa67e51f76154a20d14a0f5384c9106c83dc0d32b4c8336f12011",
+    "response_config.json": "092b2c88fdc3c341c3bbb72e88eb8df853135c882a0f8e0f7bd4535ee28526ef",
+    "reversi.py": "e075bf4aa8fa412219282e577e79035c9f03a69b54a994614fbc814b543a17b6",
+    "search_trace.py": "4ca99029ef8f62a6b787d68d681a61a330c7e02fa1640d70731d6df9556551f9",
+    "timed_search.py": "880a81dd53c44732566809fb74e6df3d5d25aa3165ce59cdeeac61f7048b43a2"
+  },
+  "evaluated_members_sha256": {
+    "ai_engine.py": "7183233c3f79557f0d83db9cadb1b19d340ca63308f9197a2d781f65b171b35f",
+    "bitboard.py": "5c18c1943194a29734d4c8791f19155604fb2cb6b1e40c7f87d62891507b7b4b",
+    "manual_evaluation.py": "26e77140c35fa67e51f76154a20d14a0f5384c9106c83dc0d32b4c8336f12011",
+    "response_config.json": "092b2c88fdc3c341c3bbb72e88eb8df853135c882a0f8e0f7bd4535ee28526ef",
+    "reversi.py": "03873e319c9d604c7be02530f28a7ee786db5c0f2f3afd86f2503efb564d0ddc",
+    "search_trace.py": "4ca99029ef8f62a6b787d68d681a61a330c7e02fa1640d70731d6df9556551f9",
+    "timed_search.py": "880a81dd53c44732566809fb74e6df3d5d25aa3165ce59cdeeac61f7048b43a2"
+  },
+  "changed_members": [
+    "reversi.py"
+  ],
+  "change_scope": "Submission-only default profile: unconfigured launch uses move_ordering adap-d3-ekh-m1 instead of static. Other runtime files are byte-identical to the formally evaluated source.",
+  "configuration": {
+    "evaluation": "manual-mobility",
+    "weights": [100, 32, 5, -6, 25, -35, -12, 0],
+    "algorithm": "Alpha-Beta",
+    "depth": "time-priority iterative deepening (maximum depth equals empty squares)",
+    "move_ordering": "adap-d3-ekh-m1",
+    "ordering_parameters": {
+      "board_metric": "m1",
+      "use_killer": true,
+      "use_history": true,
+      "eager_killer": true,
+      "min_remaining": 3,
+      "reorders_root": true,
+      "apply_internal": true,
+      "apply_root": true
+    },
+    "transposition_table_capacity": 0,
+    "board_backend": "bitboard",
+    "response_policy": {
+      "internal_limit_seconds": 6.5,
+      "target_seconds": 7,
+      "stop_margin_seconds": 0.5,
+      "new_depth_margin_seconds": 1.0,
+      "external_genmove_seconds": 10,
+      "routine_seconds": 1,
+      "startup_seconds": 5
+    },
+    "response_config_sha256": "092b2c88fdc3c341c3bbb72e88eb8df853135c882a0f8e0f7bd4535ee28526ef",
+    "timed_search_max_time_budget_ns": 6500000000
+  },
+  "evaluation": {
+    "experiment": "20261217-01",
+    "preregistration": "benchmark_sets/submission_candidate_c/20261217-01.json",
+    "preregistration_sha256": "67e5568048fa998d872038e3f408e46f1ce75be276aa3600fb75146d76c038d8",
+    "registration_sha256": "9ba9f821b059b9f6ed78cfb5c3c8682fc52591468cae9dc489a81da2720e8ba9",
+    "opponent": "frozen_phase10b_submission_zip",
+    "opponent_zip_sha256": "5f7ab8381d5782149bb2a38e94c10043cc8f7336f00f134c46813b8ca4146196",
+    "results": {
+      "pairs": 50,
+      "games": 100,
+      "wins": 84,
+      "losses": 13,
+      "draws": 3,
+      "point_rate": 0.855,
+      "point_rate_ci95": [0.795, 0.915],
+      "mean_margin_stones": 20.66,
+      "mean_margin_ci95": [17.31, 23.89],
+      "black": {"wins": 44, "losses": 4, "draws": 2},
+      "white": {"wins": 40, "losses": 9, "draws": 1},
+      "timeouts_over_7_seconds": 0,
+      "retries": 0,
+      "errors": 0,
+      "cpu_unstable_diagnostic_pairs": 37
+    },
+    "formal_eligibility": "eligible_final for all 50 pairs; all 8 axes verified; 0 safety violations",
+    "decision": "conditional adoption recommended; final adoption decision by user",
+    "comparison_scope": "equal external time limits practical playing strength, not equal nodes or equal CPU time",
+    "analysis_sha256": "959f1d285cafe8cb1f18e9bd94f8203252d1b70daae34f0b364df63aad2e0891",
+    "evidence_archive": {
+      "path": "evaluation_results/submission-c/20261217-01-evidence.tar.gz",
+      "sha256": "859d8ad2da6d13559579373feee4facf256bdfc0a404512848582cf084b032a0",
+      "file_count": 1082
+    }
+  },
+  "report": "docs/reports/submission_candidate_c_final_review.md",
+  "reproduction": {
+    "python": "CPython 3.13.5 (Windows AMD64); CPython 3.7.9 compatibility verified",
+    "environment": {
+      "REVERSI_MANUAL_EVALUATION": "manual-mobility",
+      "REVERSI_RESEARCH_DEPTH": "time",
+      "REVERSI_MOVE_ORDERING": "adap-d3-ekh-m1",
+      "REVERSI_BOARD_BACKEND": "bitboard"
+    },
+    "command": "python -B reversi.py"
+  },
+  "notes": [
+    "採用候補として凍結したものであり、正式採用済みbaselineではない。",
+    "凍結提出ZIPとmanifestはブランチ submission/candidate-c-freeze に保存している。",
+    "採用済み研究基準 baselines/manual_mt_v1/ と既存Candidate-B資産は変更していない。",
+    "原証拠本体・非公開研究資産はGitHubへ公開していない。",
+    "大学提出サーバーへのアップロードは実施していない。"
+  ]
+}
