@@ -183,7 +183,7 @@
     "target_s": 7.0
   },
   "quality": {
-    "report": "evaluation_results/quality-PENDING-RESEARCH-FULL"
+    "report": "evaluation_results/quality-59cb09a4687c4d74a16353db3f191b7d"
   },
   "canary": {
     "startup_cap_s": 3.0,
