@@ -1,0 +1,89 @@
+{
+  "experiment": "tt-2-20261218-01",
+  "branch": "research/tt-2",
+  "base_commit": "f40a242",
+  "population": "benchmark_sets/search_quality/20261215-01/development.json",
+  "population_sha256": "7d0028b37144827fbf406fe6aaf163fac633c2fe08ac7ed3a264f11763bbda09",
+  "main_position_ids": [
+    "SQ-081", "SQ-082", "SQ-083", "SQ-084",
+    "SQ-065", "SQ-066", "SQ-067", "SQ-068",
+    "SQ-049", "SQ-050", "SQ-051", "SQ-052",
+    "SQ-033", "SQ-034", "SQ-035", "SQ-036",
+    "SQ-017", "SQ-018", "SQ-019", "SQ-020",
+    "SQ-001", "SQ-002", "SQ-003", "SQ-004"
+  ],
+  "holdout_position_ids": [
+    "SQ-085", "SQ-086", "SQ-087", "SQ-088",
+    "SQ-069", "SQ-070", "SQ-071", "SQ-072",
+    "SQ-053", "SQ-054", "SQ-055", "SQ-056",
+    "SQ-037", "SQ-038", "SQ-039", "SQ-040",
+    "SQ-021", "SQ-022", "SQ-023", "SQ-024",
+    "SQ-005", "SQ-006", "SQ-007", "SQ-008"
+  ],
+  "critical_position_ids": ["SQ-074", "SQ-076", "SQ-089", "SQ-072", "SQ-087", "SQ-092"],
+  "mode": "adap-d3-ekh-m1",
+  "board_backend": "bitboard",
+  "manual_evaluation": "manual-mobility",
+  "workers": 1,
+  "require_ac": true,
+  "fixed_depth_screening": {
+    "budget": "fixed6.5",
+    "max_depth": 6,
+    "internal_stop_ns": 6500000000,
+    "positions": "main_position_ids",
+    "target": "TT OFFに対する総固定深度探索時間5%以上短縮",
+    "selection_rule": "mismatch_count==0 かつ全24局面D6完了の候補から、総探索時間、総ノード数、ピークメモリ、ラベルの順で最小を選ぶ"
+  },
+  "stages": {
+    "profile": {
+      "conditions": ["tt_off", "tt1_object_profile", "tt1_packed_profile"],
+      "purpose": "TT-1のキー生成・照会・格納・初期化費用を計測し、通常性能測定と分離する"
+    },
+    "capacity": {
+      "capacities": [4096, 16384, 65536, 262144, 1048576],
+      "key_mode": "object",
+      "replacement": "tt1",
+      "ways": 1,
+      "min_probe_depth": 0,
+      "min_store_depth": 0
+    },
+    "structure": {
+      "key_modes": ["object", "packed", "dict"],
+      "capacity": "capacity段階の選択値",
+      "replacement": "tt1",
+      "ways": 1
+    },
+    "replacement": {
+      "policies": [
+        ["tt1", 1], ["always", 1], ["depth", 1], ["newest", 1],
+        ["depth_newest", 1], ["depth_newest", 2]
+      ],
+      "capacity": "structure段階の選択値",
+      "key_mode": "structure段階でobject/packedのうち上位の方式"
+    },
+    "threshold": {
+      "probe_store_min_remaining": [[0, 0], [1, 1], [2, 2], [3, 3], [4, 4], [5, 5], [1, 0]],
+      "structure_capacity_policy_ways": "replacement段階の選択値"
+    }
+  },
+  "final_benchmark": {
+    "conditions": {
+      "tt_off": "TT無効（容量0）",
+      "tt1_4096": "TT-1既存構成（容量4096・objectキー・直接配置・tt1置換）",
+      "tt2_best": "threshold段階の最有力候補"
+    },
+    "fixed_depth": {"main": "fixed6.5", "holdout": "fixed6.5"},
+    "time65": {"internal_ns": 6500000000, "response_target_ns": 7000000000, "external_limit_ns": 10000000000},
+    "time90": {"internal_ns": 9000000000, "response_target_ns": 9500000000, "external_limit_ns": 10000000000, "preflight": "最有力候補1探索"},
+    "time65_holdout": {"internal_ns": 6500000000, "response_target_ns": 7000000000, "external_limit_ns": 10000000000},
+    "endgame": "TT-1と同じ6 fixtureと独立oracle",
+    "critical": "保存済みCritical 6局面×3条件×固定D6・時間優先6.5秒",
+    "time90_policy": "事前安全確認を通過し、時間に余裕がある場合に実施"
+  },
+  "safety": {
+    "mismatch_retained": "不一致がある構成を性能上の優良候補にしない",
+    "formal_data": "正式独立評価用データ・seedは使用しない",
+    "adoption": "100局対戦・正式採用・main統合・pushは行わない",
+    "ordering": "TT最善手Orderingは無効のまま（TT-3へ分離）"
+  }
+}

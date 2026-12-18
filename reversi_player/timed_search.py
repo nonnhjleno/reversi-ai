@@ -387,6 +387,12 @@ def search_iterative(
     bitboard_evaluator: BitboardEvaluator | None = None,
     reuse_ordering_children: bool = True,
     tt_move_ordering: bool = False,
+    tt_key_mode: str = 'object',
+    tt_replacement: str = 'tt1',
+    tt_ways: int = 1,
+    tt_min_probe_depth: int = 0,
+    tt_min_store_depth: int = 0,
+    tt_profile: bool = False,
 ) -> TimedResult:
     """全反復で期限を共有し、完全rootが戻った深度だけを採用する。
 
@@ -432,15 +438,23 @@ def search_iterative(
             time_stop - min(1_000_000, limit_ns // 20),
         )
     nodes = leaves = passes = cutoffs = started = completed = 0
+    profile_key_ns = 0
     stop_requested: int | None = None
     chosen = min(root_moves, key=lambda m: (m[1], m[0])) if root_moves else None
     exact_value: float | None = None
     reason = 'max_depth_completed' if root_moves else 'no_legal_move'
     capacity = ai_engine.validate_tt_capacity(tt_capacity)
     table: ai_engine._TranspositionTable | None = None
+    key_mode, replacement, tt_ways_value, min_probe_depth, min_store_depth, profile = (
+        ai_engine.validate_tt_options(
+            tt_key_mode, tt_replacement, tt_ways, tt_min_probe_depth, tt_min_store_depth, tt_profile
+        )
+    )
     mode = validate_move_ordering(move_ordering, ordered, capacity)
     spec = _ORDERING_SPECS[mode]
     backend = validate_board_backend(board_backend, ordered, mode, capacity)
+    if capacity and key_mode != 'object' and backend != 'bitboard':
+        raise ValueError('packed_tt_key_requires_bitboard')
     if bitboard_evaluator is not None and (
         backend != 'bitboard' or not callable(bitboard_evaluator)
     ):
@@ -516,6 +530,14 @@ def search_iterative(
             return child
         return snapshot.play(turn, move)
 
+    def _tt_key(snapshot: _Snapshot, turn: str) -> ai_engine._TTKey:
+        """選択したキー方式で局面と手番を識別する。packed/dictはBitboard専用。"""
+        if key_mode == 'object':
+            return (snapshot, turn)
+        if isinstance(snapshot, tuple):
+            raise ValueError('packed_tt_key_requires_bitboard')
+        return (snapshot.black << 65) | (snapshot.white << 1) | (1 if turn == 'W' else 0)
+
     def _board_metric_for(
         child: _Snapshot,
         turn: str,
@@ -590,7 +612,7 @@ def search_iterative(
         precomputed_moves: ai_engine.LegalMoves | None = None,
     ) -> tuple[float, ai_engine.Move | None]:
         """root順と厳密改善を保つAlpha-Beta。実呼出しを中断前に計数する。"""
-        nonlocal nodes, leaves, passes, cutoffs, used_heuristic
+        nonlocal nodes, leaves, passes, cutoffs, used_heuristic, profile_key_ns
         nodes += 1
         _check()
         if lines is not None:
@@ -600,16 +622,23 @@ def search_iterative(
         window = None
         tt_move: ai_engine.Move | None = None
         if table is not None and known is None:
-            # 行tupleとBitPositionはどちらも不変で、実体の等価性を照合する。
-            key = (snapshot, turn)
-            index_slot = table.index(key)
-            cached = table.probe(index_slot, key, remaining, alpha, beta)
-            _check()
-            if cached is not None:
-                return cached, None
-            window = (alpha, beta)
-            if tt_move_ordering:
-                tt_move = table.move_for(index_slot, key)
+            use_probe = remaining >= min_probe_depth
+            use_store = remaining >= min_store_depth
+            if use_probe or use_store:
+                if profile:
+                    key_started = time.perf_counter_ns()
+                key = _tt_key(snapshot, turn)
+                if profile:
+                    profile_key_ns += time.perf_counter_ns() - key_started
+                index_slot = table.index(key)
+                if use_probe:
+                    cached = table.probe(index_slot, key, remaining, alpha, beta)
+                    _check()
+                    if cached is not None:
+                        return cached, None
+                    window = (alpha, beta)
+                    if tt_move_ordering:
+                        tt_move = table.move_for(index_slot, key)
         moves = (
             known
             if known is not None
@@ -654,7 +683,7 @@ def search_iterative(
                 )
             leaves += 1
             _check()
-            if table is not None and key is not None:
+            if table is not None and key is not None and remaining >= min_store_depth:
                 table.store(index_slot, key, remaining, value, None)
                 _check()
             return value, None
@@ -666,7 +695,7 @@ def search_iterative(
             if lines is not None:
                 lines[ply] = (None,) + lines[ply + 1]
             _check()
-            if table is not None and key is not None:
+            if table is not None and key is not None and remaining >= min_store_depth:
                 table.store(index_slot, key, remaining, value, window)
                 _check()
             return value, None
@@ -860,7 +889,7 @@ def search_iterative(
             for eager_idx, eager_move in enumerate(eager_moves):
                 if _explore_one(eager_idx, eager_move, None, None, eager=True):
                     _check()
-                    if table is not None and key is not None:
+                    if table is not None and key is not None and remaining >= min_store_depth:
                         table.store(index_slot, key, remaining, best, window, selected)
                         _check()
                     return best, selected
@@ -976,7 +1005,7 @@ def search_iterative(
             ordering_stats.pv_exact_nodes += 1
             ordering_stats.pv_exact_best += selected == preferred
         _check()
-        if table is not None and key is not None:
+        if table is not None and key is not None and remaining >= min_store_depth:
             table.store(index_slot, key, remaining, best, window, selected)
             _check()
         return best, selected
@@ -991,7 +1020,19 @@ def search_iterative(
                     reason = 'new_depth_deadline'
                     break
                 if capacity and table is None:
-                    table = ai_engine._TranspositionTable(capacity, tt_stats)
+                    init_started = time.perf_counter_ns() if profile else 0
+                    table = ai_engine._TranspositionTable(
+                        capacity,
+                        tt_stats,
+                        key_mode=key_mode,
+                        replacement=replacement,
+                        ways=tt_ways_value,
+                        min_probe_depth=min_probe_depth,
+                        min_store_depth=min_store_depth,
+                        profile=profile,
+                    )
+                    if profile and tt_stats is not None:
+                        tt_stats.init_ns += time.perf_counter_ns() - init_started
                     _check()
                 iteration_start = previous
                 started = depth
@@ -1027,6 +1068,8 @@ def search_iterative(
                 )
             if reason in ('time_limit', 'terminal_depth_completed'):
                 break
+    if profile and tt_stats is not None:
+        tt_stats.key_ns += profile_key_ns
     return TimedResult(
         chosen,
         exact_value,

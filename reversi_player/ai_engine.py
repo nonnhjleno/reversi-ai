@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import random
+import time
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Callable, Optional, Tuple
+from typing import TYPE_CHECKING, Callable, Optional, Tuple, Union
 
 if TYPE_CHECKING:
     from typing import TypeAlias
@@ -367,9 +368,14 @@ class AlphaBetaResult(SearchResult):
 
 
 TT_CAPACITY_ENV = 'REVERSI_TT_CAPACITY'
-MAX_TT_CAPACITY = 16_384
-# 行tupleとBitPositionの双方を、手番と組にした不変キーとして扱う。
-_TTKey: TypeAlias = Tuple[object, ...]
+MAX_TT_CAPACITY = 1_048_576
+TT_KEY_MODES = ('object', 'packed', 'dict')
+TT_REPLACEMENTS = ('tt1', 'always', 'depth', 'newest', 'depth_newest')
+TT_DEPTH_THRESHOLD_MAX = 12
+# depth+新しさ方式で、この回数以上保存されなかった古いエントリは深さに関係なく置換する。
+_TT_AGE_LIMIT = 2048
+# 行tupleとBitPositionの双方を、手番と組にした不変キー、またはBitboard由来の整数キーとして扱う。
+_TTKey: TypeAlias = Union[Tuple[object, ...], int]
 
 
 def validate_tt_capacity(value: object) -> int:
@@ -377,6 +383,30 @@ def validate_tt_capacity(value: object) -> int:
     if type(value) is not int or not 0 <= value <= MAX_TT_CAPACITY or value & (value - 1):
         raise ValueError('invalid_tt_capacity')
     return value
+
+
+def validate_tt_options(
+    key_mode: object,
+    replacement: object,
+    ways: object,
+    min_probe_depth: object,
+    min_store_depth: object,
+    profile: object,
+) -> tuple[str, str, int, int, int, bool]:
+    """TT-2のキー方式・置換方針・way数・適用深度・計測フラグを検査して返す。"""
+    if not isinstance(key_mode, str) or key_mode not in TT_KEY_MODES:
+        raise ValueError('invalid_tt_key_mode')
+    if not isinstance(replacement, str) or replacement not in TT_REPLACEMENTS:
+        raise ValueError('invalid_tt_replacement')
+    if type(ways) is not int or ways not in (1, 2):
+        raise ValueError('invalid_tt_ways')
+    if type(min_probe_depth) is not int or not 0 <= min_probe_depth <= TT_DEPTH_THRESHOLD_MAX:
+        raise ValueError('invalid_tt_depth_threshold')
+    if type(min_store_depth) is not int or not 0 <= min_store_depth <= TT_DEPTH_THRESHOLD_MAX:
+        raise ValueError('invalid_tt_depth_threshold')
+    if type(profile) is not bool:
+        raise ValueError('invalid_tt_profile')
+    return key_mode, replacement, ways, min_probe_depth, min_store_depth, profile
 
 
 @dataclass
@@ -396,6 +426,13 @@ class TTDiagnostics:
     replacements: int = 0
     peak_entries: int = 0
     best_move_stores: int = 0
+    probe_skips: int = 0
+    store_skips: int = 0
+    index_ns: int = 0
+    probe_ns: int = 0
+    store_ns: int = 0
+    key_ns: int = 0
+    init_ns: int = 0
 
 
 def _valid_tt_move(move: Move | None) -> bool:
@@ -416,21 +453,69 @@ class _TTEntry:
     value: float
     bound: str
     best_move: Move | None = None
+    generation: int = 0
 
 
 class _TranspositionTable:
-    """1回の根探索が所有する直接配置の固定長表。着手順に関与しない。"""
+    """1回の根探索が所有する置換表。キー方式・置換方針・way数を設定できる。"""
 
-    def __init__(self, capacity: int, stats: TTDiagnostics | None) -> None:
-        """空スロットを事前確保する。根視点と評価は呼出元の探索中に固定される。"""
-        self._slots: list[_TTEntry | None] = [None] * capacity
-        self._mask = capacity - 1
+    def __init__(
+        self,
+        capacity: int,
+        stats: TTDiagnostics | None,
+        *,
+        key_mode: str = 'object',
+        replacement: str = 'tt1',
+        ways: int = 1,
+        min_probe_depth: int = 0,
+        min_store_depth: int = 0,
+        profile: bool = False,
+    ) -> None:
+        """設定を検証し、必要なスロットまたは辞書を事前確保する。
+
+        既定値はTT-1と同じobjectキー・直接配置・tt1置換であり、
+        既存呼出しの結果と診断を変えない。dictは容量超過時に最古の
+        キーをFIFOで退避する。"""
+        if capacity and (capacity < ways or capacity % ways):
+            raise ValueError('invalid_tt_ways')
+        self._key_mode = key_mode
+        self._replacement = replacement
+        self._ways = ways
+        self._capacity = capacity
+        self.min_probe_depth = min_probe_depth
+        self.min_store_depth = min_store_depth
+        self._profile = profile
+        self._generation = 0
+        self._slots: list[_TTEntry | None] | None = (
+            None if key_mode == 'dict' else [None] * capacity
+        )
+        self._dict: dict[_TTKey, _TTEntry] | None = {} if key_mode == 'dict' else None
+        buckets = capacity // ways if capacity else 0
+        self._mask = buckets - 1 if buckets else 0
         self.stats = stats if stats is not None else TTDiagnostics()
         self.stats.capacity = capacity
 
     def index(self, key: _TTKey) -> int:
         """hashは添字にだけ使い、等価性は探索値を読む前に別途照合する。"""
-        return hash(key) & self._mask
+        if self._dict is not None:
+            return 0
+        started = time.perf_counter_ns() if self._profile else 0
+        slot = (hash(key) & self._mask) * self._ways
+        if self._profile:
+            self.stats.index_ns += time.perf_counter_ns() - started
+        return slot
+
+    def _find(self, index: int, key: _TTKey) -> _TTEntry | None:
+        """同じ実体キーを持つエントリを辞書またはway内から返す。"""
+        if self._dict is not None:
+            return self._dict.get(key)
+        slots = self._slots
+        assert slots is not None
+        for slot_index in range(index, index + self._ways):
+            entry = slots[slot_index]
+            if entry is not None and entry.key == key:
+                return entry
+        return None
 
     def probe(self, index: int, key: _TTKey, depth: int, alpha: float, beta: float) -> float | None:
         """完全一致かつ同じ残り深さの正確値または十分な境界だけを返す。
@@ -440,15 +525,26 @@ class _TranspositionTable:
         """
         stats = self.stats
         stats.probes += 1
-        entry = self._slots[index]
-        if entry is None:
+        if depth < self.min_probe_depth:
+            stats.probe_skips += 1
             return None
-        if entry.key != key:
-            stats.collisions += 1
+        started = time.perf_counter_ns() if self._profile else 0
+        entry = self._find(index, key)
+        if entry is None:
+            if self._dict is None and self._slots is not None:
+                if any(
+                    self._slots[slot_index] is not None
+                    for slot_index in range(index, index + self._ways)
+                ):
+                    stats.collisions += 1
+            if self._profile:
+                stats.probe_ns += time.perf_counter_ns() - started
             return None
         stats.state_hits += 1
         if entry.depth != depth:
             stats.depth_misses += 1
+            if self._profile:
+                stats.probe_ns += time.perf_counter_ns() - started
             return None
         stats.depth_hits += 1
         if entry.bound == 'EXACT':
@@ -458,8 +554,97 @@ class _TranspositionTable:
         elif entry.bound == 'UPPER' and entry.value <= alpha:
             stats.upper += 1
         else:
+            if self._profile:
+                stats.probe_ns += time.perf_counter_ns() - started
             return None
+        if self._profile:
+            stats.probe_ns += time.perf_counter_ns() - started
         return entry.value
+
+    def _same_key_replaceable(self, old: _TTEntry, new_entry: _TTEntry) -> bool:
+        """同じ局面の既存値を残すか判定する。alwaysだけが常に置換する。"""
+        if self._replacement == 'always':
+            return True
+        return not (
+            old.depth > new_entry.depth
+            or (
+                old.depth == new_entry.depth and old.bound == 'EXACT' and new_entry.bound != 'EXACT'
+            )
+        )
+
+    def _store_dict(self, key: _TTKey, new_entry: _TTEntry) -> bool:
+        """辞書へ保存し、容量超過時は最古のキーを退避する。"""
+        table = self._dict
+        assert table is not None
+        stats = self.stats
+        old = table.get(key)
+        if old is not None:
+            if not self._same_key_replaceable(old, new_entry):
+                stats.store_skips += 1
+                return False
+            table[key] = new_entry
+            stats.replacements += 1
+            return True
+        if len(table) >= self._capacity:
+            del table[next(iter(table))]
+            stats.replacements += 1
+        else:
+            stats.peak_entries += 1
+        table[key] = new_entry
+        return True
+
+    def _store_array(self, index: int, key: _TTKey, new_entry: _TTEntry) -> bool:
+        """固定長スロットへ保存し、設定した置換方針で犠牲スロットを選ぶ。"""
+        slots = self._slots
+        assert slots is not None
+        stats = self.stats
+        matching_slot = -1
+        empty_slot = -1
+        for slot_index in range(index, index + self._ways):
+            entry = slots[slot_index]
+            if entry is None:
+                if empty_slot < 0:
+                    empty_slot = slot_index
+            elif entry.key == key:
+                matching_slot = slot_index
+                break
+        if matching_slot >= 0:
+            old = slots[matching_slot]
+            assert old is not None
+            if not self._same_key_replaceable(old, new_entry):
+                stats.store_skips += 1
+                return False
+            slots[matching_slot] = new_entry
+            stats.replacements += 1
+            return True
+        if empty_slot >= 0:
+            slots[empty_slot] = new_entry
+            stats.peak_entries += 1
+            return True
+        victim_index = index
+        victim = slots[victim_index]
+        assert victim is not None
+        for slot_index in range(index + 1, index + self._ways):
+            entry = slots[slot_index]
+            assert entry is not None
+            if self._replacement in ('depth', 'depth_newest'):
+                if (entry.depth, entry.generation) < (victim.depth, victim.generation):
+                    victim_index, victim = slot_index, entry
+            elif entry.generation < victim.generation:
+                victim_index, victim = slot_index, entry
+        if self._replacement == 'depth' and new_entry.depth < victim.depth:
+            stats.store_skips += 1
+            return False
+        if (
+            self._replacement == 'depth_newest'
+            and new_entry.depth < victim.depth
+            and self._generation - victim.generation < _TT_AGE_LIMIT
+        ):
+            stats.store_skips += 1
+            return False
+        slots[victim_index] = new_entry
+        stats.replacements += 1
+        return True
 
     def store(
         self,
@@ -473,35 +658,39 @@ class _TranspositionTable:
         """確定した値を登録する。葉は正確値、内部は探索開始窓で境界を分類する。
 
         moveはこのノードで選択した合法手だけを渡す。時間切れで未確定の値は
-        呼出元が登録しない。異なる局面の添字衝突は新しい結果で置き換える。
-        """
+        呼出元が登録しない。設定した置換方針が保存を拒否した場合は診断だけを
+        更新し、storesを増やさない。"""
         if not _valid_tt_move(move):
             raise ValueError('invalid_tt_move')
+        stats = self.stats
+        if depth < self.min_store_depth:
+            stats.store_skips += 1
+            return
+        started = time.perf_counter_ns() if self._profile else 0
         bound = 'EXACT'
         if window is not None:
             if value <= window[0]:
                 bound = 'UPPER'
             elif value >= window[1]:
                 bound = 'LOWER'
-        old = self._slots[index]
-        if old is not None:
-            if old.key == key and (
-                old.depth > depth
-                or (old.depth == depth and old.bound == 'EXACT' and bound != 'EXACT')
-            ):
-                return
-            self.stats.replacements += 1
-        else:
-            self.stats.peak_entries += 1
-        self._slots[index] = _TTEntry(key, depth, value, bound, move)
-        self.stats.stores += 1
-        if move is not None:
-            self.stats.best_move_stores += 1
+        self._generation += 1
+        new_entry = _TTEntry(key, depth, value, bound, move, self._generation)
+        stored = (
+            self._store_dict(key, new_entry)
+            if self._dict is not None
+            else self._store_array(index, key, new_entry)
+        )
+        if stored:
+            stats.stores += 1
+            if move is not None:
+                stats.best_move_stores += 1
+        if self._profile:
+            stats.store_ns += time.perf_counter_ns() - started
 
     def move_for(self, index: int, key: _TTKey) -> Move | None:
         """同じ局面に保存された最善手を返す。深さ・境界は呼出元が別途照合する。"""
-        entry = self._slots[index]
-        if entry is None or entry.key != key:
+        entry = self._find(index, key)
+        if entry is None:
             return None
         move = entry.best_move
         return move if _valid_tt_move(move) else None

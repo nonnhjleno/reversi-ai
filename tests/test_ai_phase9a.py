@@ -13,7 +13,7 @@ def _legal(rows, turn):
     return tuple(referee.legal_moves(rows, turn))
 
 
-@pytest.mark.parametrize('capacity', [-1, True, 3, 32768, 4.0, '4096'])
+@pytest.mark.parametrize('capacity', [-1, True, 3, 2_097_152, 4.0, '4096'])
 def test_invalid_capacity(capacity):
     with pytest.raises(ValueError, match='invalid_tt_capacity'):
         ai_engine.validate_tt_capacity(capacity)
