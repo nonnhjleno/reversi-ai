@@ -417,11 +417,13 @@ def _request(
     board: list[str],
     to_move: str,
     budget: str,
+    repeat: int = 0,
 ) -> Raw:
-    """1探索の固定requestを作る。"""
+    """1探索の固定requestを作る。repeatは同じ条件の反復番号を表す。"""
     label = str(candidate['label'])
+    suffix = f'-r{repeat}' if repeat else ''
     return {
-        'run_id': f'{position_id}-{label}',
+        'run_id': f'{position_id}-{label}{suffix}',
         'stage': stage,
         'position_id': position_id,
         'condition': label,
@@ -436,33 +438,42 @@ def _request(
         'mode': MODE,
         'board': board,
         'to_move': to_move,
+        'repeat': repeat,
     }
 
 
 def _run_positions(
-    output: Path, stage: str, conditions: list[Raw], positions: list[Raw], budget: str
+    output: Path,
+    stage: str,
+    conditions: list[Raw],
+    positions: list[Raw],
+    budget: str,
+    repeats: int = 1,
 ) -> None:
-    """候補と局面の条件順を回転し、各1探索を独立プロセスで実行する。"""
+    """候補と局面の条件順を回転し、指定反復数だけ独立プロセスで実行する。"""
     for index, record in enumerate(positions):
-        ordered = conditions if index % 2 == 0 else list(reversed(conditions))
-        for candidate in ordered:
-            request = _request(
-                stage,
-                candidate,
-                str(record['id']),
-                cast(list[str], record['board']),
-                str(record['to_move']),
-                budget,
-            )
-            receipt = _run_worker(request, output)
-            print(
-                stage,
-                record['id'],
-                candidate['label'],
-                receipt['worker']['result']['completed_depth'],
-                receipt['worker']['result']['stop_reason'],
-                flush=True,
-            )
+        for repeat in range(repeats):
+            ordered = conditions if (index + repeat) % 2 == 0 else list(reversed(conditions))
+            for candidate in ordered:
+                request = _request(
+                    stage,
+                    candidate,
+                    str(record['id']),
+                    cast(list[str], record['board']),
+                    str(record['to_move']),
+                    budget,
+                    repeat=repeat,
+                )
+                receipt = _run_worker(request, output)
+                print(
+                    stage,
+                    record['id'],
+                    candidate['label'],
+                    repeat,
+                    receipt['worker']['result']['completed_depth'],
+                    receipt['worker']['result']['stop_reason'],
+                    flush=True,
+                )
 
 
 def _run_endgame(output: Path, conditions: list[Raw]) -> None:
@@ -584,6 +595,20 @@ def _run_profile(output: Path, conditions: list[Raw]) -> None:
     _run_positions(output, 'profile', conditions, _main_positions(), 'fixed6.5')
 
 
+def _grouped_receipts(rows: list[Raw]) -> dict[str, dict[str, list[Raw]]]:
+    """局面ID、条件、反復番号の順でreceiptをまとめる。"""
+    grouped: dict[str, dict[str, list[Raw]]] = {}
+    for receipt in rows:
+        request = receipt['request']
+        position_id = str(request['position_id'])
+        condition = str(request['condition'])
+        grouped.setdefault(position_id, {}).setdefault(condition, []).append(receipt)
+    for pair in grouped.values():
+        for receipts in pair.values():
+            receipts.sort(key=lambda item: int(item['request'].get('repeat', 0)))
+    return grouped
+
+
 def _aggregate_condition(rows: list[Raw]) -> Raw:
     """1条件の探索量・時間・TT・メモリ・プロファイルを集計する。"""
     if not rows:
@@ -664,71 +689,85 @@ def _analyze_fixed(output: Path, stage: str, conditions: list[Raw]) -> Raw:
     if not rows:
         raise ValueError('stage_receipts_required:' + stage)
     reference_label = 'tt_off'
-    grouped: dict[str, dict[str, Raw]] = {}
-    for receipt in rows:
-        request = receipt['request']
-        grouped.setdefault(str(request['position_id']), {})[str(request['condition'])] = receipt
+    grouped = _grouped_receipts(rows)
     labels = [str(candidate['label']) for candidate in conditions]
     pair_rows: list[Raw] = []
     correctness: dict[str, Raw] = {}
     for label in labels:
         mismatches: list[Raw] = []
         for position_id, pair in sorted(grouped.items()):
-            reference = pair.get(reference_label)
-            tested = pair.get(label)
-            if reference is None or tested is None:
+            references = pair.get(reference_label)
+            tested_list = pair.get(label)
+            if not references or not tested_list:
                 raise ValueError('incomplete_pair:' + position_id + ':' + label)
-            ref_result = reference['worker']['result']
-            our_result = tested['worker']['result']
             if label == reference_label:
                 continue
-            if (ref_result['move'], ref_result['value'], ref_result['completed_depth']) != (
-                our_result['move'],
-                our_result['value'],
-                our_result['completed_depth'],
-            ):
-                mismatches.append(
-                    {
-                        'position_id': position_id,
-                        'reference': {
-                            'move': ref_result['move'],
-                            'value': ref_result['value'],
-                            'completed_depth': ref_result['completed_depth'],
-                        },
-                        'tested': {
-                            'move': our_result['move'],
-                            'value': our_result['value'],
-                            'completed_depth': our_result['completed_depth'],
-                        },
-                    }
-                )
-            ref_steps = {
-                int(item['depth']): item
-                for item in reference['worker']['iterations']
-                if item['completed']
-            }
-            our_steps = {
-                int(item['depth']): item
-                for item in tested['worker']['iterations']
-                if item['completed']
-            }
-            for depth in sorted(ref_steps.keys() & our_steps.keys()):
-                left, right = ref_steps[depth], our_steps[depth]
-                pair_rows.append(
-                    {
-                        'position_id': position_id,
-                        'condition': label,
-                        'depth': depth,
-                        'reference_move': left['move'],
-                        'tested_move': right['move'],
-                        'reference_value': left['value'],
-                        'tested_value': right['value'],
-                        'reference_nodes': left['nodes'],
-                        'tested_nodes': right['nodes'],
-                        'reference_elapsed_ns': left['elapsed_ns'],
-                        'tested_elapsed_ns': right['elapsed_ns'],
-                    }
-                )
+            if len(references) != len(tested_list):
+                raise ValueError('repeat_count_mismatch:' + position_id + ':' + label)
+            for repeat, (reference, tested) in enumerate(zip(references, tested_list)):
+                ref_result = reference['worker']['result']
+                our_result = tested['worker']['result']
+                if (ref_result['move'], ref_result['value'], ref_result['completed_depth']) != (
+                    our_result['move'],
+                    our_result['value'],
+                    our_result['completed_depth'],
+                ):
+                    mismatches.append(
+                        {
+                            'position_id': position_id,
+                            'repeat': repeat,
+                            'reference': {
+                                'move': ref_result['move'],
+                                'value': ref_result['value'],
+                                'completed_depth': ref_result['completed_depth'],
+                            },
+                            'tested': {
+                                'move': our_result['move'],
+                                'value': our_result['value'],
+                                'completed_depth': our_result['completed_depth'],
+                            },
+                        }
+                    )
+                ref_steps = {
+                    int(item['depth']): item
+                    for item in reference['worker']['iterations']
+                    if item['completed']
+                }
+                our_steps = {
+                    int(item['depth']): item
+                    for item in tested['worker']['iterations']
+                    if item['completed']
+                }
+                for depth in sorted(ref_steps.keys() & our_steps.keys()):
+                    left, right = ref_steps[depth], our_steps[depth]
+                    if (left['move'], left['value']) != (right['move'], right['value']):
+                        mismatches.append(
+                            {
+                                'position_id': position_id,
+                                'repeat': repeat,
+                                'depth': depth,
+                                'reference_move': left['move'],
+                                'tested_move': right['move'],
+                                'reference_value': left['value'],
+                                'tested_value': right['value'],
+                            }
+                        )
+                    pair_rows.append(
+                        {
+                            'position_id': position_id,
+                            'condition': label,
+                            'repeat': repeat,
+                            'depth': depth,
+                            'reference_move': left['move'],
+                            'tested_move': right['move'],
+                            'reference_value': left['value'],
+                            'tested_value': right['value'],
+                            'reference_nodes': left['nodes'],
+                            'tested_nodes': right['nodes'],
+                            'reference_elapsed_ns': left['elapsed_ns'],
+                            'tested_elapsed_ns': right['elapsed_ns'],
+                        }
+                    )
         correctness[label] = {'mismatch_count': len(mismatches), 'mismatches': mismatches}
     aggregates: dict[str, Raw] = {}
     for label in labels:
@@ -1075,7 +1114,7 @@ def analyze(output: Path, stage: str) -> Raw:
     return tt_1._read_json(output / 'summary.json')
 
 
-def _registration(stage: str, candidates: list[Raw]) -> Raw:
+def _registration(stage: str, candidates: list[Raw], repeats: int = 1) -> Raw:
     """段階の事前登録内容を返す。"""
     return {
         'format_version': 1,
@@ -1109,15 +1148,16 @@ def _registration(stage: str, candidates: list[Raw]) -> Raw:
         'require_ac': True,
         'cpu_ratio_limit': CPU_RATIO_LIMIT,
         'endgame_limits': ENDGAME_LIMITS,
+        'repeats': repeats,
         'source_manifest': _source_manifest(),
     }
 
 
-def run(output: Path, stage: str) -> int:
+def run(output: Path, stage: str, repeats: int = 1) -> int:
     """登録を固定し、指定段階を1ワーカーで実行して集計する。"""
     output.mkdir(parents=True, exist_ok=True)
     conditions, _ = _stage_candidates(stage, output.parent)
-    registration = _registration(stage, conditions)
+    registration = _registration(stage, conditions, repeats)
     with _lease(output / 'run.lock'):
         reg_path = output / 'registration.json'
         if reg_path.is_file():
@@ -1140,25 +1180,25 @@ def run(output: Path, stage: str) -> int:
             if stage == 'profile':
                 _run_profile(output, conditions)
             elif stage in SCREENING_STAGES:
-                _run_positions(output, stage, conditions, _main_positions(), 'fixed6.5')
+                _run_positions(output, stage, conditions, _main_positions(), 'fixed6.5', repeats)
             elif stage == 'final_fixed':
-                _run_positions(output, stage, conditions, _main_positions(), 'fixed6.5')
+                _run_positions(output, stage, conditions, _main_positions(), 'fixed6.5', repeats)
             elif stage == 'holdout_fixed':
-                _run_positions(output, stage, conditions, _holdout_positions(), 'fixed6.5')
+                _run_positions(output, stage, conditions, _holdout_positions(), 'fixed6.5', repeats)
             elif stage == 'endgame':
                 _run_endgame(output, conditions)
             elif stage == 'time65':
-                _run_positions(output, stage, conditions, _main_positions(), 'time6.5')
+                _run_positions(output, stage, conditions, _main_positions(), 'time6.5', repeats)
             elif stage == 'time90':
                 if _run_time9_safe(output, conditions):
-                    _run_positions(output, stage, conditions, _main_positions(), 'time9.0')
+                    _run_positions(output, stage, conditions, _main_positions(), 'time9.0', repeats)
                 else:
                     _write_json(
                         output / 'time90-preflight' / 'skipped.json',
                         {'reason': 'time90_safety_preflight_failed', 'at': tt_1._now()},
                     )
             elif stage == 'holdout_time65':
-                _run_positions(output, stage, conditions, _holdout_positions(), 'time6.5')
+                _run_positions(output, stage, conditions, _holdout_positions(), 'time6.5', repeats)
             elif stage == 'critical':
                 _run_critical(output, conditions)
             else:
@@ -1175,6 +1215,7 @@ def main() -> int:
     worker.add_argument('--request', type=Path, required=True)
     run_parser = subparsers.add_parser('run')
     run_parser.add_argument('--output', type=Path, default=DEFAULT_OUTPUT)
+    run_parser.add_argument('--repeats', type=int, default=1)
     run_parser.add_argument(
         '--stage',
         required=True,
@@ -1202,7 +1243,9 @@ def main() -> int:
     if args.command == 'analyze':
         analyze(args.output, args.stage)
         return 0
-    return run(args.output, args.stage)
+    if args.repeats < 1 or args.repeats > 10:
+        raise ValueError('invalid_repeats')
+    return run(args.output, args.stage, args.repeats)
 
 
 if __name__ == '__main__':
