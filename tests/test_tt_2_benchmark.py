@@ -12,8 +12,12 @@ def test_stage_candidates_follow_preregistered_plan() -> None:
     base = tt_2.DEFAULT_OUTPUT
     capacity, off = tt_2._stage_candidates('capacity', base)
     assert [row['label'] for row in off] == ['tt_off']
-    assert [row['tt_capacity'] for row in capacity] == list(tt_2.CAPACITIES)
-    assert all(row['tt_key_mode'] == 'object' for row in capacity)
+    assert [row['label'] for row in capacity] == [
+        'tt_off',
+        *[f'cap_{value}' for value in tt_2.CAPACITIES],
+    ]
+    assert [row['tt_capacity'] for row in capacity[1:]] == list(tt_2.CAPACITIES)
+    assert all(row['tt_key_mode'] == 'object' for row in capacity[1:])
 
     profile, _ = tt_2._stage_candidates('profile', base)
     assert [row['label'] for row in profile] == [

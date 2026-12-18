@@ -183,12 +183,15 @@ def _stage_candidates(stage: str, base: Path) -> tuple[list[Raw], list[Raw]]:
         ]
         return conditions, off
     if stage == 'capacity':
-        conditions = [_candidate(f'cap_{capacity}', capacity=capacity) for capacity in CAPACITIES]
+        conditions = [
+            _tt_off(),
+            *[_candidate(f'cap_{capacity}', capacity=capacity) for capacity in CAPACITIES],
+        ]
         return conditions, off
     if stage == 'structure':
         selected = _read_selection(base / 'capacity' / 'selection.json')
         capacity = int(selected['selected']['tt_capacity'])
-        conditions = []
+        conditions = [_tt_off()]
         for key_mode in STRUCTURES:
             conditions.append(
                 _candidate(f'struct_{key_mode}', capacity=capacity, key_mode=key_mode)
@@ -198,32 +201,34 @@ def _stage_candidates(stage: str, base: Path) -> tuple[list[Raw], list[Raw]]:
         selected = _read_selection(base / 'structure' / 'selection.json')
         capacity = int(selected['selected']['tt_capacity'])
         key_mode = str(selected['array_key_mode'])
-        conditions = [
-            _candidate(
-                f'rep_{replacement}_{ways}way',
-                capacity=capacity,
-                key_mode=key_mode,
-                replacement=replacement,
-                ways=ways,
+        conditions = [_tt_off()]
+        for replacement, ways in REPLACEMENTS:
+            conditions.append(
+                _candidate(
+                    f'rep_{replacement}_{ways}way',
+                    capacity=capacity,
+                    key_mode=key_mode,
+                    replacement=replacement,
+                    ways=ways,
+                )
             )
-            for replacement, ways in REPLACEMENTS
-        ]
         return conditions, off
     if stage == 'threshold':
         selected = _read_selection(base / 'replacement' / 'selection.json')
         chosen = selected['selected']
-        conditions = [
-            _candidate(
-                f'thr_probe{probe}_store{store}',
-                capacity=int(chosen['tt_capacity']),
-                key_mode=str(chosen['tt_key_mode']),
-                replacement=str(chosen['tt_replacement']),
-                ways=int(chosen['tt_ways']),
-                min_probe_depth=probe,
-                min_store_depth=store,
+        conditions = [_tt_off()]
+        for probe, store in THRESHOLDS:
+            conditions.append(
+                _candidate(
+                    f'thr_probe{probe}_store{store}',
+                    capacity=int(chosen['tt_capacity']),
+                    key_mode=str(chosen['tt_key_mode']),
+                    replacement=str(chosen['tt_replacement']),
+                    ways=int(chosen['tt_ways']),
+                    min_probe_depth=probe,
+                    min_store_depth=store,
+                )
             )
-            for probe, store in THRESHOLDS
-        ]
         return conditions, off
     if stage in (
         'final_fixed',

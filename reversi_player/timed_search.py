@@ -531,12 +531,16 @@ def search_iterative(
         return snapshot.play(turn, move)
 
     def _tt_key(snapshot: _Snapshot, turn: str) -> ai_engine._TTKey:
-        """選択したキー方式で局面と手番を識別する。packed/dictはBitboard専用。"""
+        """選択したキー方式で局面と手番を識別する。packed/dictはBitboard専用。
+
+        packedは1個の大きな整数を使うと下位ビットの偏りで添字が集中するため、
+        BitPositionの実体を経由せず黒白の64bit整数と手番を直接タプルにする。
+        """
         if key_mode == 'object':
             return (snapshot, turn)
         if isinstance(snapshot, tuple):
             raise ValueError('packed_tt_key_requires_bitboard')
-        return (snapshot.black << 65) | (snapshot.white << 1) | (1 if turn == 'W' else 0)
+        return (snapshot.black, snapshot.white, turn)
 
     def _board_metric_for(
         child: _Snapshot,
