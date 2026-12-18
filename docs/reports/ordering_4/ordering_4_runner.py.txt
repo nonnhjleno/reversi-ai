@@ -1,0 +1,246 @@
+"""Ordering-4の開発用局面実験。登録設定と各探索の証拠を保存する。"""
+from __future__ import annotations
+
+import argparse
+import ctypes
+from dataclasses import asdict
+import hashlib
+import json
+from pathlib import Path
+import statistics
+import subprocess
+import sys
+import time
+
+from harness import referee
+from reversi_player import bitboard, manual_evaluation, timed_search
+from tools import ordering_2, search_quality
+from tools.development_pairs import _lease
+from tools.experiment_environment import Environment, PowerPolicy, read_power, stop_reason
+from tools.phase7_longrun_os import replace_json
+
+ROOT = Path(__file__).resolve().parents[1]
+CONFIG = ROOT / 'configs/ordering_4/20261218-01.json'
+OUTPUT = ROOT / 'evaluation_results/ordering-4/20261218-01'
+POWER = PowerPolicy(require_ac=True)
+
+
+def digest(path):
+    """実バイトのSHA-256を返す。"""
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def load():
+    """事前登録と開発局面を読み、固定順の二組に分ける。"""
+    config = json.loads(CONFIG.read_text(encoding='utf-8-sig'))
+    pop = json.loads((ROOT / config['population']).read_text(encoding='utf-8'))
+    if pop['split'] != 'development':
+        raise ValueError('development_required')
+    groups = {}
+    for item in pop['positions']:
+        groups.setdefault(item['empties'], []).append(item)
+    main, validation = [], []
+    for empty in sorted(groups, reverse=True):
+        group = sorted(groups[empty], key=lambda p: p['id'])
+        if len(group) < 8:
+            raise ValueError('insufficient_development_positions')
+        main.extend(group[:4])
+        validation.extend(group[4:8])
+    if len(main) != 24 or len(validation) != 24:
+        raise ValueError('unexpected_population')
+    return config, main, validation
+
+
+def check_power():
+    """AC以外または取得不能を拒否する。"""
+    p = read_power()
+    reason = stop_reason(p, POWER)
+    if reason:
+        raise RuntimeError(reason)
+    return p
+
+
+def worker(record, mode, stage):
+    """一局面を単一プロセスで探索し、生の診断を返す。"""
+    board, color = search_quality._position_from_record(record)
+    legal = bitboard.BitPosition.from_rows(board).legal_moves(color)
+    iterations, actions = [], []
+    diag = timed_search.OrderingDiagnostics()
+    started = time.perf_counter_ns()
+    next_power = started
+    def clock():
+        """探索中も定期的にACを検査する。"""
+        nonlocal next_power
+        now = time.perf_counter_ns()
+        if now >= next_power:
+            check_power()
+            next_power = now + 250_000_000
+        return now
+    policy = timed_search.ResponsePolicy(
+        target_ns=9_500_000_000 if stage != 'fixed' else 9_900_000_000,
+        new_depth_margin_ns=1_000_000_000,
+        stop_margin_ns=510_000_000 if stage != 'fixed' else 500_000_000,
+        max_depth=6,
+        research_depth='time' if stage != 'fixed' else 6,
+    )
+    result = timed_search.search_iterative(
+        board, color, legal, search_quality._legal, referee.apply_move,
+        command_received_ns=started, clock=clock, policy=policy,
+        board_backend='bitboard', bitboard_evaluator=manual_evaluation.evaluator('manual-mobility'),
+        move_ordering=mode, iterations=iterations, root_action_trace=actions,
+        ordering_stats=diag, tt_capacity=0,
+    )
+    elapsed = time.perf_counter_ns() - started
+    counters = (ctypes.c_size_t * 10)()
+    counters[0] = ctypes.sizeof(counters)
+    ok = ctypes.windll.psapi.GetProcessMemoryInfo(ctypes.windll.kernel32.GetCurrentProcess(), ctypes.byref(counters), ctypes.sizeof(counters))
+    peak_working_set = counters[1] if ok else None
+    return {'peak_working_set_bytes': peak_working_set, 'id': record['id'], 'mode': mode, 'stage': stage, 'elapsed_ns': elapsed,
+            'legal': result.move in legal if legal else result.move is None,
+            'result': asdict(result), 'iterations': [asdict(i) for i in iterations],
+            'root_actions': [asdict(a) for a in actions], 'ordering': asdict(diag)}
+
+
+def identity(config, main, validation):
+    """実験の入力と重要ソースを実バイトで固定する。"""
+    paths = [CONFIG, Path(__file__), ROOT / config['population'], ROOT / 'tools/ordering_2.py',
+             ROOT / 'tools/search_quality.py', ROOT / 'tools/experiment_environment.py',
+             ROOT / 'reversi_player/timed_search.py', ROOT / 'reversi_player/bitboard.py',
+             ROOT / 'reversi_player/manual_evaluation.py', ROOT / 'harness/referee.py']
+    return {'files': {str(p.relative_to(ROOT)): digest(p) for p in paths},
+            'main': [p['id'] for p in main], 'validation': [p['id'] for p in validation],
+            'python': sys.version, 'executable': sys.executable}
+
+
+def run_one(record, mode, stage):
+    """外部プロセスを監視し、部分失敗も含めて即座に保存する。"""
+    target = OUTPUT / stage / (record['id'] + '-' + mode + '.json')
+    if target.exists():
+        saved = json.loads(target.read_text(encoding='utf-8'))
+        if saved['sha256'] != search_quality._row_digest(saved['row']):
+            raise RuntimeError('receipt_digest_mismatch')
+        return saved['row']
+    before = check_power()
+    started = time.perf_counter_ns()
+    command = [sys.executable, '-B', '-m', 'tools.ordering_4', 'worker', stage, record['id'], mode]
+    try:
+        proc = subprocess.run(command, cwd=ROOT, capture_output=True, text=True,
+                              encoding='utf-8', timeout=10.0)
+        external = time.perf_counter_ns() - started
+        receipt = {'argv': command, 'returncode': proc.returncode, 'stdout': proc.stdout,
+                   'stderr': proc.stderr, 'external_ns': external, 'power_before': before,
+                   'power_after': read_power()}
+    except subprocess.TimeoutExpired as exc:
+        receipt = {'argv': command, 'error': 'external_timeout', 'stdout': str(exc.stdout),
+                   'stderr': str(exc.stderr), 'external_ns': time.perf_counter_ns() - started,
+                   'power_before': before, 'power_after': read_power()}
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if receipt.get('returncode') != 0 or stop_reason(receipt['power_after'], POWER):
+        replace_json(target.with_suffix('.failure.json'), receipt)
+        raise RuntimeError('worker_or_power_failure:' + str(target))
+    try:
+        row = json.loads(receipt['stdout'])
+    except ValueError:
+        replace_json(target.with_suffix('.failure.json'), receipt)
+        raise
+    row['external_ns'] = receipt['external_ns']
+    row['power_before'] = receipt['power_before']
+    row['power_after'] = receipt['power_after']
+    row['argv'] = command
+    if not row['legal'] or (stage != 'fixed' and (row['elapsed_ns'] > 9_000_000_000 or row['external_ns'] > 9_500_000_000)):
+        replace_json(target.with_suffix('.failure.json'), {'receipt': receipt, 'row': row})
+        raise RuntimeError('safety_failure:' + str(target))
+    replace_json(target, {'row': row, 'sha256': search_quality._row_digest(row)})
+    print(stage, record['id'], mode, round(row['elapsed_ns']/1e9, 3), flush=True)
+    return row
+
+
+def run_group(positions, modes, stage):
+    """局面順に方式の順番を回転し、完了済みの検証可能な結果を再利用する。"""
+    rows = {}
+    for index, pos in enumerate(positions):
+        rotated = modes[index % len(modes):] + modes[:index % len(modes)]
+        for mode in rotated:
+            rows[(pos['id'], mode)] = run_one(pos, mode, stage)
+    return rows
+
+
+def main():
+    """事前登録を照合し、固定深度、安全確認、本測定、追加検証を順に実行する。"""
+    parser = argparse.ArgumentParser()
+    parser.add_argument('action', choices=['run', 'worker'])
+    parser.add_argument('stage', nargs='?')
+    parser.add_argument('position', nargs='?')
+    parser.add_argument('mode', nargs='?')
+    args = parser.parse_args()
+    config, main_positions, validation = load()
+    if args.action == 'worker':
+        pos = next(p for p in main_positions + validation if p['id'] == args.position)
+        print(json.dumps(worker(pos, args.mode, args.stage), ensure_ascii=False))
+        return
+    OUTPUT.mkdir(parents=True, exist_ok=True)
+    with _lease(OUTPUT / 'run.lock'):
+        ident = identity(config, main_positions, validation)
+        registration = OUTPUT / 'registration.json'
+        if registration.exists() and json.loads(registration.read_text(encoding='utf-8')) != ident:
+            raise RuntimeError('registration_changed')
+        if not registration.exists():
+            replace_json(registration, ident)
+        modes = tuple(config['modes'])
+        env = Environment(OUTPUT, POWER, stage='ordering4')
+        with env.hold():
+            fixed = run_group(main_positions, ('static',) + modes, 'fixed')
+            mismatches = []
+            for pos in main_positions:
+                base = fixed[(pos['id'], 'static')]
+                base_steps = {i['depth']: i for i in base['iterations'] if i['completed']}
+                for mode in modes:
+                    row = fixed[(pos['id'], mode)]
+                    steps = {i['depth']: i for i in row['iterations'] if i['completed']}
+                    for depth in base_steps.keys() & steps.keys():
+                        if (base_steps[depth]['move'], base_steps[depth]['value']) != (steps[depth]['move'], steps[depth]['value']):
+                            mismatches.append([pos['id'], mode, depth])
+            replace_json(OUTPUT / 'fixed_summary.json', {'mismatches': mismatches})
+            if mismatches:
+                raise RuntimeError('fixed_depth_mismatch')
+            run_group(main_positions[:1], modes, 'safety')
+            rows = run_group(main_positions, modes, 'main')
+            summary = summarize(rows, main_positions, modes, config)
+            replace_json(OUTPUT / 'main_summary.json', summary)
+            ranked = sorted((m for m in modes if m != 'adap-d3-ekh-m1'),
+                            key=lambda m: (-summary[m]['depth'], m))[:2]
+            finalists = ('adap-d3-ekh-m1', *ranked)
+            val = run_group(validation, finalists, 'validation')
+            replace_json(OUTPUT / 'validation_summary.json', summarize(val, validation, finalists, config))
+
+
+def summarize(rows, positions, modes, config):
+    """開発用D8参照と深度・費用・期限を方式別に集計する。"""
+    refs = ordering_2._load_reference_map(ROOT / config['reference'])
+    output = {}
+    for mode in modes:
+        depths, nps, shares, regrets, matches = [], [], [], [], []
+        terminal = 0
+        for pos in positions:
+            row = rows[(pos['id'], mode)]
+            result = row['result']
+            depths.append(result['completed_depth'])
+            nps.append(result['nodes'] * 1e9 / row['elapsed_ns'])
+            shares.append(row['ordering']['ordering_ns'] / row['elapsed_ns'])
+            terminal += result['stop_reason'] == 'terminal_depth_completed'
+            ref, scale, _, _ = ordering_2._position_reference(refs[pos['id']])
+            if scale == 'w0_d8' and result['move'] is not None:
+                score = search_quality.metrics(tuple(result['move']), {}, ref)
+                if score['regret'] is not None:
+                    regrets.append(score['regret'])
+                    matches.append(score['best_move_accuracy'])
+        output[mode] = {'n': len(positions), 'depth': statistics.mean(depths),
+                        'nps_median': statistics.median(nps), 'ordering_share_median': statistics.median(shares),
+                        'terminal_count': terminal, 'd8_n': len(regrets),
+                        'd8_accuracy': statistics.mean(matches) if matches else None,
+                        'd8_regret': statistics.mean(regrets) if regrets else None}
+    return output
+
+
+if __name__ == '__main__':
+    main()

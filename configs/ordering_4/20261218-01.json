@@ -1,0 +1,13 @@
+{
+  "experiment": "ordering-4-20261218-01",
+  "population": "benchmark_sets/search_quality/20261215-01/development.json",
+  "reference": "evaluation_results/worktrees/main-integration/evaluation_results/search-quality/20261215-01/development",
+  "modes": ["adap-int-ekh-m1", "adap-d2-ekh-m1", "adap-d3-ekh-m1", "adap-d4-ekh-m1", "adap-d5-ekh-m1"],
+  "selection": "Sort development positions by ID within each empty-count stratum. Use first four per stratum for main 24, next four for validation 24. No held-out data or seed is used.",
+  "execution": "one worker; rotate mode order by position index; enforce AC before and after each search; preserve each receipt and incomplete results",
+  "policy": {"target_ns": 9500000000, "stop_margin_ns": 510000000, "new_depth_margin_ns": 1000000000, "research_depth": "time", "tt_capacity": 0},
+  "fixed_depth": "D1-D6: compare value and selected move against static, only complete matching depths; any mismatch disqualifies candidate",
+  "safety": "zero illegal moves, abnormal exits, internal time over 9 seconds, or external response over 10 seconds; report count over 9.5 seconds, and exclude candidates on any such event pending investigation",
+  "selection_rule": "After correctness and safety, compare paired depth against d3; a challenger must improve mean depth by at least 0.25 and have no lower D8 reference match rate and no higher mean D8 regret, then reproduce a positive paired depth difference on validation with no worse reference measures. Among qualifying choose greatest validation depth gain, ties use lower ordering cost; if none qualify retain d3. D8 is a reference not ground truth. Never mix W0 and exact-disc regret.",
+  "limitations": "Development screening only. No formal adoption, independent evaluation or claimed general playing strength. Retain Candidate-C and its 6.5-second contract."
+}
