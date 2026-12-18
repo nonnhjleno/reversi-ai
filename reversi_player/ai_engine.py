@@ -434,11 +434,14 @@ class TTDiagnostics:
     best_move_stores: int = 0
     probe_skips: int = 0
     store_skips: int = 0
+    move_lookups: int = 0
+    move_hits: int = 0
     index_ns: int = 0
     probe_ns: int = 0
     store_ns: int = 0
     key_ns: int = 0
     init_ns: int = 0
+    move_ns: int = 0
 
 
 def _valid_tt_move(move: Move | None) -> bool:
@@ -598,6 +601,7 @@ class _TranspositionTable:
         self._mask = buckets - 1 if buckets else 0
         self.stats = stats if stats is not None else TTDiagnostics()
         self.stats.capacity = capacity
+        self._last_move_depth: int | None = None
 
     def index(self, key: _TTKey) -> int:
         """hashは添字にだけ使い、等価性は探索値を読む前に別途照合する。
@@ -688,38 +692,54 @@ class _TranspositionTable:
         assert turn_arr is not None
         return turn_arr[index] >= 0
 
-    def _move_new(self, index: int, key: _TTKey) -> Move | None:
-        """TT-2B方式で同一キーに保存された最善手を返す。"""
+    def _move_new(self, index: int, key: _TTKey) -> tuple[Move | None, int | None]:
+        """TT-2B方式で同一キーの最善手と保存深度を返す。"""
         if self._key_mode == 'light':
             slots = self._light_slots
             assert slots is not None
             entry = slots[index]
             if entry is None or entry.key != key:
-                return None
-            return entry.best_move
+                return None, None
+            return entry.best_move, entry.depth
         if type(key) is not int:
             raise ValueError('invalid_tt2b_key')
         if self._key_mode in ('intkey', 'mixed'):
             keys = self._ik_keys
             move_arr = self._ik_move
-            assert keys is not None and move_arr is not None
+            depth_arr = self._ik_depth
+            assert keys is not None and move_arr is not None and depth_arr is not None
             if keys[index] != key:
-                return None
-            return _decode_tt_move(int(move_arr[index]))
+                return None, None
+            return _decode_tt_move(int(move_arr[index])), int(depth_arr[index])
         black = key & _TT_BOARD_MASK
         white = (key >> 64) & _TT_BOARD_MASK
         turn = key >> _TT_SIDE_SHIFT
         pb, pw, pt = self._pb, self._pw, self._pt
         assert pb is not None and pw is not None and pt is not None
         if pt[index] < 0 or pb[index] != black or pw[index] != white or pt[index] != turn:
-            return None
+            return None, None
         if self._key_mode == 'parallel':
             move_arr_p = self._pmove
-            assert move_arr_p is not None
-            return _decode_tt_move(int(move_arr_p[index]))
+            depth_arr_p = self._pd
+            assert move_arr_p is not None and depth_arr_p is not None
+            return _decode_tt_move(int(move_arr_p[index])), int(depth_arr_p[index])
         meta_arr = self._cmeta
         assert meta_arr is not None
-        return _decode_tt_move(int(meta_arr[index]) >> 10)
+        meta = int(meta_arr[index])
+        return _decode_tt_move(meta >> 10), meta & 0xFF
+
+    def _move_with_depth(self, index: int, key: _TTKey) -> tuple[Move | None, int | None]:
+        """方式に応じて同一キーの最善手と保存深度を取り出す。"""
+        if self._new_mode:
+            return self._move_new(index, key)
+        entry = self._find(index, key)
+        if entry is None:
+            return None, None
+        return entry.best_move, entry.depth
+
+    def last_move_depth(self) -> int | None:
+        """直前のmove_forで取得した最善手の保存深度を返す。見つからなければNone。"""
+        return self._last_move_depth
 
     def probe(self, index: int, key: _TTKey, depth: int, alpha: float, beta: float) -> float | None:
         """完全一致かつ同じ残り深さの正確値または十分な境界だけを返す。
@@ -1004,15 +1024,28 @@ class _TranspositionTable:
         if self._profile:
             stats.store_ns += time.perf_counter_ns() - started
 
-    def move_for(self, index: int, key: _TTKey) -> Move | None:
-        """同じ局面に保存された最善手を返す。深さ・境界は呼出元が別途照合する。"""
-        if self._new_mode:
-            return self._move_new(index, key)
-        entry = self._find(index, key)
-        if entry is None:
-            return None
-        move = entry.best_move
-        return move if _valid_tt_move(move) else None
+    def move_for(self, index: int, key: _TTKey, *, depth: int | None = None) -> Move | None:
+        """同じ局面に保存された最善手を返す。
+
+        depthを指定した場合は保存深度が一致する場合だけ返す。指定しない場合は
+        既存契約どおり保存深度を問わず返し、取得した深度はlast_move_depthで参照できる。
+        """
+        started = time.perf_counter_ns() if self._profile else 0
+        stats = self.stats
+        stats.move_lookups += 1
+        move, entry_depth = self._move_with_depth(index, key)
+        if move is not None and not _valid_tt_move(move):
+            move = None
+        if depth is not None and entry_depth != depth:
+            move = None
+        if move is None:
+            self._last_move_depth = None
+        else:
+            self._last_move_depth = entry_depth
+            stats.move_hits += 1
+        if self._profile:
+            stats.move_ns += time.perf_counter_ns() - started
+        return move
 
 
 def _run_alpha_beta(

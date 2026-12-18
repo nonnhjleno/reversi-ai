@@ -1,0 +1,226 @@
+{
+  "experiment": "tt-3-20261219-01",
+  "branch": "research/tt-3",
+  "base_commit": "a2f885d",
+  "registered_at": "2026-12-19",
+  "population": "benchmark_sets/search_quality/20261215-01/development.json",
+  "population_sha256": "7d0028b37144827fbf406fe6aaf163fac633c2fe08ac7ed3a264f11763bbda09",
+  "main_position_ids": [
+    "SQ-081", "SQ-082", "SQ-083", "SQ-084",
+    "SQ-065", "SQ-066", "SQ-067", "SQ-068",
+    "SQ-049", "SQ-050", "SQ-051", "SQ-052",
+    "SQ-033", "SQ-034", "SQ-035", "SQ-036",
+    "SQ-017", "SQ-018", "SQ-019", "SQ-020",
+    "SQ-001", "SQ-002", "SQ-003", "SQ-004"
+  ],
+  "holdout_position_ids": [
+    "SQ-085", "SQ-086", "SQ-087", "SQ-088",
+    "SQ-069", "SQ-070", "SQ-071", "SQ-072",
+    "SQ-053", "SQ-054", "SQ-055", "SQ-056",
+    "SQ-037", "SQ-038", "SQ-039", "SQ-040",
+    "SQ-021", "SQ-022", "SQ-023", "SQ-024",
+    "SQ-005", "SQ-006", "SQ-007", "SQ-008"
+  ],
+  "critical_position_ids": ["SQ-074", "SQ-076", "SQ-089", "SQ-072", "SQ-087", "SQ-092"],
+  "stage_e_position_ids": [
+    "SQ-009", "SQ-010", "SQ-011", "SQ-025",
+    "SQ-026", "SQ-041", "SQ-042", "SQ-057",
+    "SQ-058", "SQ-073", "SQ-090", "SQ-091"
+  ],
+  "stage_e_endgame_ids": ["SQ-073", "SQ-090", "SQ-091"],
+  "stage_e_critical_ids": ["SQ-074", "SQ-076", "SQ-089", "SQ-092"],
+  "edge_position_ids": {
+    "pass_or_no_legal_move": "SQ-075",
+    "few_legal_moves": "SQ-090",
+    "many_legal_moves": "SQ-026"
+  },
+  "hmo_unavailable_position_ids": ["SQ-073", "SQ-091"],
+  "mode": "adap-d3-ekh-m1",
+  "board_backend": "bitboard",
+  "manual_evaluation": "manual-mobility",
+  "workers": 1,
+  "require_ac": true,
+  "cpu_ratio_limit": 1.2,
+  "endgame_limits": {"max_nodes": 20000000, "max_seconds": 30.0},
+  "stage_a_audit": {
+    "finding": "search_iterativeはTT probeで値を再利用できない場合に限らず、保存済み最善手をtt_move_orderingでeager先頭探索していた。値再利用・Hash Move Orderingの有無は独立しておらず、Hash Move専用診断も未実装だった。",
+    "changes": [
+      "tt_value_reuse、tt_move_ordering、tt_iteration_reuseを独立したboolオプションとして実装し、型不正を拒否する",
+      "tt_iteration_reuse=Falseでは保存深度が現在のremainingと一致するHash Moveだけを取得し、Trueでは過去反復の異なる深度の着手情報も取得する",
+      "HashMoveDiagnosticsで取得、合法、不正、最初の探索、初手枝刈り、同一反復内、反復間、重複除外、照会時間を記録する",
+      "値再利用無効時もstore用の探索窓(alpha,beta)を渡し、境界をEXACTとして保存しない",
+      "不正なTT着手は探索に使わず診断へ記録し、正しく拒否する"
+    ],
+    "fixed_inputs": {
+      "baseline": "tt2_best（容量262144・packedキー・always置換・1way・probe2/store2・Hash Move Ordering無効）",
+      "tt_off": "容量0でTTを無効化",
+      "conditions": "s0=TT無効, s1=tt2_best, s2=Hash Move Ordering単独（値再利用なし・同一残り深度のみ）, s3=値再利用+Hash Move Ordering（同一残り深度のみ）, s4=s3+反復間の異なる深度のHash Move再利用",
+      "separation": "s2 vs s0でHMO単独、s3 vs s1で値再利用上のHMO、s4 vs s3で反復間再利用、s3 vs s2でHMO下の値再利用を分離する"
+    }
+  },
+  "fixed_conditions": {
+    "capacity": 262144,
+    "key_mode": "packed",
+    "replacement": "always",
+    "ways": 1,
+    "min_probe_depth": 2,
+    "min_store_depth": 2,
+    "searcher": "timed_search.search_iterative",
+    "move_ordering": "adap-d3-ekh-m1",
+    "board_backend": "bitboard",
+    "evaluation": "manual-mobility",
+    "threads": 1,
+    "ac_required": true
+  },
+  "candidates": {
+    "s0": "TT無効（tt_capacity=0）",
+    "s1": "tt2_best（packed・always・1way・p2s2、値再利用のみ）",
+    "s2": "Hash Move Ordering単独（tt_value_reuse=false, tt_move_ordering=true, tt_iteration_reuse=false）",
+    "s3": "値再利用+Hash Move Ordering（tt_value_reuse=true, tt_move_ordering=true, tt_iteration_reuse=false）",
+    "s4": "s3+反復間のHash Move再利用（tt_value_reuse=true, tt_move_ordering=true, tt_iteration_reuse=true）"
+  },
+  "stages": {
+    "profile": {
+      "positions": "main_position_ids",
+      "purpose": "s0〜s4のTT管理時間・Hash Move照会時間・Ordering時間・ノード・NPS・メモリを計測する",
+      "tt_profile": true,
+      "repeats": 1
+    },
+    "correctness": {
+      "positions": "E2-pass, E6-tie, E12, main_position_ids先頭4局面",
+      "purpose": "D1〜D6の着手・値・完了深度をs0と照合し、不正Hash Moveと反復間境界再利用を記録する",
+      "repeats": 1
+    },
+    "screening": {
+      "positions": "main_position_ids",
+      "max_depth": 6,
+      "repeats": 3,
+      "purpose": "s0〜s4の固定深度性能とStage C計測を比較し、s2〜s4から最有力候補を選ぶ"
+    },
+    "final_fixed": {
+      "positions": "main_position_ids",
+      "budget": "fixed6.5（探索最大D6）",
+      "conditions": ["s0", "s1", "screened_best"],
+      "repeats": 3
+    },
+    "holdout_fixed": {
+      "positions": "holdout_position_ids",
+      "budget": "fixed6.5（探索最大D6）",
+      "conditions": ["s0", "s1", "screened_best"],
+      "repeats": 3
+    },
+    "time65": {
+      "positions": "main_position_ids",
+      "internal_limit_ns": 6500000000,
+      "response_target_ns": 7000000000,
+      "external_limit_ns": 10000000000,
+      "repeats": 1
+    },
+    "time90": {
+      "positions": "main_position_ids",
+      "internal_limit_ns": 9000000000,
+      "response_target_ns": 9500000000,
+      "external_limit_ns": 10000000000,
+      "preflight": "最有力候補で主集合先頭局面の9秒探索と実通信環境を事前確認する",
+      "repeats": 1
+    },
+    "holdout_time65": {
+      "positions": "holdout_position_ids",
+      "internal_limit_ns": 6500000000,
+      "response_target_ns": 7000000000,
+      "external_limit_ns": 10000000000,
+      "repeats": 1
+    },
+    "endgame": {
+      "fixtures": "TT-1の固定6 fixture（E2-pass, SQ-081, E6-tie, E8-tie, E10-tie, E12）",
+      "oracle": "search_quality.exact_endgame（独立oracle）",
+      "repeats": 1
+    },
+    "critical": {
+      "positions": "critical_position_ids 6局面",
+      "budgets": ["fixed6.5", "time6.5"],
+      "oracle": "保存済み独立oracle",
+      "repeats": 1
+    },
+    "stage_e_fixed": {
+      "positions": "stage_e_position_ids（主集合・検証集合・Criticalに未使用の開発12局面）",
+      "budget": "fixed6.5（探索最大D6）",
+      "repeats": 3
+    },
+    "stage_e_time65": {
+      "positions": "stage_e_position_ids",
+      "budget": "time6.5",
+      "repeats": 1
+    },
+    "stage_e_time90": {
+      "positions": "stage_e_position_ids",
+      "internal_limit_ns": 9000000000,
+      "response_target_ns": 9500000000,
+      "external_limit_ns": 10000000000,
+      "preflight": "最有力候補でStage E先頭局面の9秒安全性を事前確認する",
+      "repeats": 1
+    },
+    "stage_e_endgame": {
+      "positions": "stage_e_endgame_ids（未使用開発の終盤3局面）",
+      "oracle": "search_quality.exact_endgame",
+      "repeats": 1
+    },
+    "stage_e_critical": {
+      "positions": "stage_e_critical_ids（未使用開発の敗着・Critical 4局面）",
+      "budgets": ["fixed6.5", "time6.5"],
+      "oracle": "保存済み独立oracle",
+      "repeats": 1
+    },
+    "stage_e_edge_fixed": {
+      "positions": {
+        "SQ-075": "合法手0のパス局面",
+        "SQ-090": "合法手2の少分岐",
+        "SQ-026": "合法手17の多分岐"
+      },
+      "budget": "fixed6.5",
+      "conditions": ["s0", "screened_best", "screened_bestの容量2版（Hash Move miss誘発用で性能比較対象外）"],
+      "repeats": 1
+    },
+    "stage_e_hmo_unavailable": {
+      "positions": "hmo_unavailable_position_ids",
+      "budget": "fixed2（Hash Move照会が発生しない深さ）",
+      "conditions": ["s0", "screened_best"],
+      "purpose": "Hash Moveを取得できない場合のフォールバック一致を確認する",
+      "repeats": 1
+    }
+  },
+  "preregistration": {
+    "selection_rule": "screeningでs2〜s4のうちmismatch_count==0、全局面D1〜D6完了、不正Hash Move 0の候補から総固定深度探索時間、総ノード数、ピークメモリ、ラベルの順で最小を選ぶ。s1は値再利用のみの比較基準であり選定候補に含めない。",
+    "screening_target": "総固定深度探索時間がs0比95%以下（5%以上短縮）で目標達成とする。",
+    "adoption_criteria": [
+      "固定深度の着手・値・完了深度がs0と全件一致し、不正Hash Move、異常終了、不正手が0件である",
+      "終盤oracle（Stage DとStage E）とCritical oracleの不一致が0件である",
+      "最終検証final_fixed（主集合）とholdout_fixed（検証集合）の両方で総固定深度探索時間がs0比95%以下となり、5%以上短縮を再現する",
+      "時間制限探索で応答目標超過（6.5秒条件7秒、9秒条件9.5秒）と外部10秒超過が0件で、最大応答時間と内部探索時間を保存する",
+      "時間制限探索の平均完了深度がStage Dの主集合6.5秒・9秒・検証集合6.5秒のすべてでs0以上である",
+      "Stage E追加検証で不一致・不正Hash Move・安全性違反が0件である"
+    ],
+    "diagnostic_only": [
+      "平均完了深度・D8参照一致率・平均Regret・ノード数・NPS・ピークメモリのs1との差は改善量の分析に使うが、上記の採否基準を緩和しない",
+      "s2/s3/s4の因子別比較時間差は効果分離のため報告する"
+    ],
+    "time_budgets": {
+      "fixed6.5": {"target_ns": 7000000000, "new_depth_margin_ns": 1000000000, "stop_margin_ns": 500000000, "max_depth": 6, "research_depth": 6},
+      "endgame": {"target_ns": 9900000000, "new_depth_margin_ns": 500000000, "stop_margin_ns": 100000000, "research_depth": "time"},
+      "time6.5": {"internal_target_ns": 6500000000, "response_target_ns": 7000000000, "external_limit_ns": 10000000000},
+      "time9.0": {"internal_target_ns": 9000000000, "response_target_ns": 9500000000, "external_limit_ns": 10000000000}
+    },
+    "metrics": {
+      "stage_c": "探索時間、ノード、NPS、値・着手一致、Hash Move取得率・合法率・最初に探索された割合・初手枝刈り率、TT値境界有効再利用、反復間着手情報命中率、重複削減、Ordering時間、TT管理時間、ピークメモリ",
+      "stage_d": "平均完了深度、局面別差、完全読み到達率、ノード、NPS、W0_D8参照一致率、平均Regret、独立oracle、最大応答時間、内部探索上限超過、ピークメモリ、不正手・異常終了",
+      "stage_e": "固定深度、6.5秒・9秒、終盤oracle、敗着・Critical、Hash Move取得不能、合法手数0/2/17の追加検証"
+    },
+    "no_post_hoc_relaxation": "目標未達時に候補・局面・反復数・閾値・採否基準を事後変更しない。未達はそのまま記録し、既定無効のまま保留する。",
+    "formal_data_restriction": "TT-2/TT-2Bの局面・seedは回帰検証用であり正式独立評価データ・seedには使わない。100局対戦、Candidate-D採用審査、Candidate-C変更、main統合・pushは行わない。"
+  },
+  "safety": {
+    "mismatch_retained": "不一致または不正Hash Moveがある構成を性能比較の優良候補にしない",
+    "evidence": "全receipt、stdout/stderr、環境前後、source/config/population hash、失敗候補の診断を保存する",
+    "adoption": "上記採用基準を満たさない場合は既定無効のまま保留し、Speed-1およびTT-4への課題を整理する"
+  }
+}

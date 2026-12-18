@@ -159,6 +159,22 @@ class OrderingDiagnostics:
     board_evals: int = 0
 
 
+@dataclass
+class HashMoveDiagnostics:
+    """TT最善手を着手順に使った回数と合法性・初手探索・反復間再利用を記録する。"""
+
+    lookups: int = 0
+    hits: int = 0
+    legal: int = 0
+    illegal: int = 0
+    first_explored: int = 0
+    first_cutoffs: int = 0
+    same_iteration_hits: int = 0
+    cross_iteration_hits: int = 0
+    duplicate_moves_avoided: int = 0
+    lookup_ns: int = 0
+
+
 @dataclass(frozen=True)
 class _OrderingSpec:
     """着手順方式ごとの盤面評価・履歴・先行探索・適応条件を保持する。"""
@@ -387,6 +403,9 @@ def search_iterative(
     bitboard_evaluator: BitboardEvaluator | None = None,
     reuse_ordering_children: bool = True,
     tt_move_ordering: bool = False,
+    tt_value_reuse: bool = True,
+    tt_iteration_reuse: bool = True,
+    hash_move_stats: HashMoveDiagnostics | None = None,
     tt_key_mode: str = 'object',
     tt_replacement: str = 'tt1',
     tt_ways: int = 1,
@@ -418,6 +437,9 @@ def search_iterative(
         type(ordered) is not bool
         or type(reuse_ordering_children) is not bool
         or type(tt_move_ordering) is not bool
+        or type(tt_value_reuse) is not bool
+        or type(tt_iteration_reuse) is not bool
+        or (hash_move_stats is not None and not isinstance(hash_move_stats, HashMoveDiagnostics))
         or (clock is not None and not callable(clock))
     ):
         raise ValueError('invalid_search_order_or_clock')
@@ -629,23 +651,43 @@ def search_iterative(
         window = None
         tt_move: ai_engine.Move | None = None
         if table is not None and known is None:
-            use_probe = remaining >= min_probe_depth
+            use_value = tt_value_reuse and remaining >= min_probe_depth
+            use_move = tt_move_ordering and remaining >= min_probe_depth
             use_store = remaining >= min_store_depth
-            if use_probe or use_store:
+            if use_value or use_move or use_store:
                 if profile:
                     key_started = time.perf_counter_ns()
                 key = _tt_key(snapshot, turn)
                 if profile:
                     profile_key_ns += time.perf_counter_ns() - key_started
                 index_slot = table.index(key)
-                if use_probe:
+                if use_value:
                     cached = table.probe(index_slot, key, remaining, alpha, beta)
                     _check()
                     if cached is not None:
                         return cached, None
                     window = (alpha, beta)
-                    if tt_move_ordering:
+                elif use_store:
+                    window = (alpha, beta)
+                if use_move:
+                    move_started = (
+                        time.perf_counter_ns() if profile and hash_move_stats is not None else 0
+                    )
+                    if tt_iteration_reuse:
                         tt_move = table.move_for(index_slot, key)
+                    else:
+                        tt_move = table.move_for(index_slot, key, depth=remaining)
+                    if hash_move_stats is not None:
+                        hash_move_stats.lookups += 1
+                        if tt_move is not None:
+                            hash_move_stats.hits += 1
+                            entry_depth = table.last_move_depth()
+                            if entry_depth is not None and entry_depth != remaining:
+                                hash_move_stats.cross_iteration_hits += 1
+                            else:
+                                hash_move_stats.same_iteration_hits += 1
+                        if profile and move_started:
+                            hash_move_stats.lookup_ns += time.perf_counter_ns() - move_started
         moves = (
             known
             if known is not None
@@ -653,6 +695,12 @@ def search_iterative(
             if precomputed_moves is not None
             else _legal(snapshot, turn)
         )
+        if hash_move_stats is not None and tt_move is not None:
+            if tt_move in moves:
+                hash_move_stats.legal += 1
+            else:
+                hash_move_stats.illegal += 1
+                tt_move = None
         other = 'W' if turn == 'B' else 'B'
         if remaining == 0 or (not moves and not _legal(snapshot, other)):
             _check()
@@ -887,6 +935,8 @@ def search_iterative(
         eager_list = []
         if tt_move_ordering and tt_move is not None and tt_move in moves:
             eager_list.append(tt_move)
+            if hash_move_stats is not None:
+                hash_move_stats.duplicate_moves_avoided += 1
         if spec.eager_killer and prior_killers:
             eager_list.extend(k for k in prior_killers if k in moves and k not in eager_list)
         if eager_list:
@@ -894,7 +944,12 @@ def search_iterative(
             if ordering_stats is not None:
                 ordering_stats.eager_attempts += 1
             for eager_idx, eager_move in enumerate(eager_moves):
+                is_tt_eager = eager_idx == 0 and tt_move is not None and eager_move == tt_move
+                if is_tt_eager and hash_move_stats is not None:
+                    hash_move_stats.first_explored += 1
                 if _explore_one(eager_idx, eager_move, None, None, eager=True):
+                    if is_tt_eager and hash_move_stats is not None:
+                        hash_move_stats.first_cutoffs += 1
                     _check()
                     if table is not None and key is not None and remaining >= min_store_depth:
                         table.store(index_slot, key, remaining, best, window, selected)

@@ -326,8 +326,11 @@ def _worker(request_path: Path) -> int:
     return 0
 
 
-def _run_worker(request: Raw, output: Path) -> Raw:
-    """環境を前後確認し、原stdout/stderrを保存して1探索を実行する。"""
+def _run_worker(request: Raw, output: Path, *, worker_module: str = 'tools.tt_2') -> Raw:
+    """環境を前後確認し、原stdout/stderrを保存して1探索を実行する。
+
+    worker_moduleは同じrequest契約を実装する独立実行モジュールを選ぶ。
+    """
     stage = str(request['stage'])
     run_id = str(request['run_id'])
     base = output / 'runs' / stage / run_id
@@ -353,7 +356,7 @@ def _run_worker(request: Raw, output: Path) -> Raw:
             sys.executable,
             '-B',
             '-m',
-            'tools.tt_2',
+            worker_module,
             'worker',
             '--request',
             str(base / 'request.json'),
