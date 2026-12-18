@@ -368,7 +368,8 @@ class AlphaBetaResult(SearchResult):
 
 TT_CAPACITY_ENV = 'REVERSI_TT_CAPACITY'
 MAX_TT_CAPACITY = 16_384
-_TTKey: TypeAlias = Tuple[BoardRows, str]
+# 行tupleとBitPositionの双方を、手番と組にした不変キーとして扱う。
+_TTKey: TypeAlias = Tuple[object, ...]
 
 
 def validate_tt_capacity(value: object) -> int:
@@ -394,16 +395,27 @@ class TTDiagnostics:
     stores: int = 0
     replacements: int = 0
     peak_entries: int = 0
+    best_move_stores: int = 0
+
+
+def _valid_tt_move(move: Move | None) -> bool:
+    """TTに保持する最善手が座標tupleとして妥当かを検査する。"""
+    return move is None or (
+        type(move) is tuple
+        and len(move) == 2
+        and all(type(value) is int and 0 <= value < 8 for value in move)
+    )
 
 
 @dataclass(frozen=True)
 class _TTEntry:
-    """根視点の値を、照合用の状態・残り深さ・境界種別と保持する。"""
+    """根視点の値を、照合用の状態・残り深さ・境界種別・最善手と保持する。"""
 
     key: _TTKey
     depth: int
     value: float
     bound: str
+    best_move: Move | None = None
 
 
 class _TranspositionTable:
@@ -421,7 +433,11 @@ class _TranspositionTable:
         return hash(key) & self._mask
 
     def probe(self, index: int, key: _TTKey, depth: int, alpha: float, beta: float) -> float | None:
-        """完全一致かつ同じ残り深さの正確値または十分な境界だけを返す。"""
+        """完全一致かつ同じ残り深さの正確値または十分な境界だけを返す。
+
+        キーはハッシュ値ではなく実体を照合する。境界値は現在の探索窓で
+        安全に判定できる場合だけ返し、照会で窓を狭めない。
+        """
         stats = self.stats
         stats.probes += 1
         entry = self._slots[index]
@@ -446,9 +462,21 @@ class _TranspositionTable:
         return entry.value
 
     def store(
-        self, index: int, key: _TTKey, depth: int, value: float, window: tuple[float, float] | None
+        self,
+        index: int,
+        key: _TTKey,
+        depth: int,
+        value: float,
+        window: tuple[float, float] | None,
+        move: Move | None = None,
     ) -> None:
-        """確定した値を登録する。葉は正確値、内部は探索開始窓で境界を分類する。"""
+        """確定した値を登録する。葉は正確値、内部は探索開始窓で境界を分類する。
+
+        moveはこのノードで選択した合法手だけを渡す。時間切れで未確定の値は
+        呼出元が登録しない。異なる局面の添字衝突は新しい結果で置き換える。
+        """
+        if not _valid_tt_move(move):
+            raise ValueError('invalid_tt_move')
         bound = 'EXACT'
         if window is not None:
             if value <= window[0]:
@@ -465,8 +493,18 @@ class _TranspositionTable:
             self.stats.replacements += 1
         else:
             self.stats.peak_entries += 1
-        self._slots[index] = _TTEntry(key, depth, value, bound)
+        self._slots[index] = _TTEntry(key, depth, value, bound, move)
         self.stats.stores += 1
+        if move is not None:
+            self.stats.best_move_stores += 1
+
+    def move_for(self, index: int, key: _TTKey) -> Move | None:
+        """同じ局面に保存された最善手を返す。深さ・境界は呼出元が別途照合する。"""
+        entry = self._slots[index]
+        if entry is None or entry.key != key:
+            return None
+        move = entry.best_move
+        return move if _valid_tt_move(move) else None
 
 
 def _run_alpha_beta(
@@ -550,7 +588,7 @@ def _run_alpha_beta(
                 cutoffs += 1
                 break
         if table is not None and key is not None:
-            table.store(index_slot, key, remaining, best, window)
+            table.store(index_slot, key, remaining, best, window, selected)
         return best, selected
 
     value, move = _visit(rows, color, depth, float('-inf'), float('inf'), root_moves)

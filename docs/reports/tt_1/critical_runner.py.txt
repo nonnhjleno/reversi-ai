@@ -1,0 +1,186 @@
+"""TT-1追加診断: 開発用の敗着・Critical局面でTT OFF/ONを照合する一回限りの実験コード。"""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from tools import tt_1  # noqa: E402
+
+OUTPUT = ROOT / 'evaluation_results/tt-1/20261218-02-critical'
+REFERENCE_DIR = tt_1.REFERENCE_DIR
+CRITICAL_IDS = ('SQ-074', 'SQ-076', 'SQ-089', 'SQ-072', 'SQ-087', 'SQ-092')
+
+
+def _positions() -> dict[str, dict[str, Any]]:
+    """開発母集団からCritical局面の盤面と手番を取り出す。"""
+    data = tt_1._read_json(tt_1.POPULATION)
+    positions = data.get('positions')
+    if not isinstance(positions, list):
+        raise ValueError('positions_required')
+    wanted = {str(pid) for pid in CRITICAL_IDS}
+    result: dict[str, dict[str, Any]] = {}
+    for item in positions:
+        if isinstance(item, dict) and str(item.get('id')) in wanted:
+            result[str(item['id'])] = item
+    if set(result) != wanted:
+        raise ValueError('critical_positions_missing')
+    return result
+
+
+def _reference(position_id: str) -> dict[str, Any]:
+    """保存済み独立oracleの確定値とCritical分類を返す。"""
+    receipt = tt_1._read_json(REFERENCE_DIR / f'{position_id}.json')
+    row = receipt.get('row')
+    if not isinstance(row, dict):
+        raise ValueError('reference_row_required')
+    exact = row.get('exact')
+    classification = row.get('classification')
+    if row.get('exact_status') != 'oracle_agrees' or not isinstance(exact, dict):
+        raise ValueError('oracle_reference_required:' + position_id)
+    if not isinstance(classification, dict):
+        raise ValueError('classification_required:' + position_id)
+    return {
+        'optimal_moves': [str(move) for move in exact['optimal_moves']],
+        'margin': int(exact['margin']),
+        'move_values': {str(k): int(v) for k, v in exact['move_values'].items()},
+        'critical_wdl_losses': list(classification.get('critical_wdl_losses', [])),
+    }
+
+
+def main() -> int:
+    """6局面×2条件×2予算を独立プロセスで実行し、oracleと照合して保存する。"""
+    positions = _positions()
+    references = {pid: _reference(pid) for pid in CRITICAL_IDS}
+    OUTPUT.mkdir(parents=True, exist_ok=True)
+    tt_1._write_json(OUTPUT / 'registration.json', {
+        'experiment': 'tt-1-critical-20261218-02',
+        'position_ids': list(CRITICAL_IDS),
+        'conditions': tt_1.CONDITIONS,
+        'budgets': ['fixed6.5', 'time6.5'],
+        'mode': tt_1.MODE,
+        'reference_dir': REFERENCE_DIR.relative_to(ROOT).as_posix(),
+        'source_manifest': tt_1._source_manifest(),
+    })
+    rows: list[dict[str, Any]] = []
+    for budget, stage in (('fixed6.5', 'critical-fixed65'), ('time6.5', 'critical-time65')):
+        for pid in CRITICAL_IDS:
+            record = positions[pid]
+            for condition in ('tt_off', 'tt_on'):
+                request = tt_1._request(
+                    stage,
+                    condition,
+                    pid,
+                    list(record['board']),
+                    str(record['to_move']),
+                    budget,
+                )
+                receipt = tt_1._run_worker(request, OUTPUT)
+                worker = receipt['worker']
+                result = worker['result']
+                move = result['move']
+                selected = f'{move[0]} {move[1]}' if move is not None else None
+                reference = references[pid]
+                expected = tt_1._terminal_value(reference['margin'])
+                completed = result['stop_reason'] in ('max_depth_completed', 'terminal_depth_completed')
+                row = {
+                    'position_id': pid,
+                    'budget': budget,
+                    'condition': condition,
+                    'critical_wdl_losses': reference['critical_wdl_losses'],
+                    'optimal_moves': reference['optimal_moves'],
+                    'oracle_margin': reference['margin'],
+                    'selected_move': selected,
+                    'selected_value': result['value'],
+                    'optimal': selected in reference['optimal_moves'],
+                    'value_matches': result['value'] == expected,
+                    'completed_depth': result['completed_depth'],
+                    'stop_reason': result['stop_reason'],
+                    'terminal_completed': completed,
+                    'nodes': result['nodes'],
+                    'leaves': result['leaves'],
+                    'elapsed_ns': worker['search_elapsed_ns'],
+                    'process_wall_ns': receipt['process_wall_ns'],
+                    'peak_working_set_bytes': worker['peak_working_set_bytes'],
+                    'tt_diagnostics': worker['tt_diagnostics'],
+                    'environment_ok': receipt['environment_ok'],
+                }
+                rows.append(row)
+                print(budget, pid, condition, selected, result['value'], result['stop_reason'], flush=True)
+    summary: dict[str, Any] = {
+        'rows': len(rows),
+        'mismatch_count': sum(1 for row in rows if not (row['optimal'] and row['value_matches'])),
+        'incomplete_count': sum(1 for row in rows if not row['terminal_completed']),
+        'by_condition': {},
+        'positions': {},
+    }
+    for budget in ('fixed6.5', 'time6.5'):
+        by_condition: dict[str, Any] = {}
+        for condition in ('tt_off', 'tt_on'):
+            selected_rows = [
+                row for row in rows if row['budget'] == budget and row['condition'] == condition
+            ]
+            tt = selected_rows[0]['tt_diagnostics']
+            total_tt: dict[str, Any] = dict(tt)
+            for row in selected_rows[1:]:
+                for key, value in row['tt_diagnostics'].items():
+                    if key in ('peak_entries', 'capacity'):
+                        continue
+                    if isinstance(value, int) and type(value) is int:
+                        total_tt[key] = int(total_tt.get(key, 0)) + value
+            total_tt['peak_entries'] = max(
+                int(row['tt_diagnostics']['peak_entries']) for row in selected_rows
+            )
+            by_condition[condition] = {
+                'runs': len(selected_rows),
+                'optimal_rate': sum(1 for row in selected_rows if row['optimal']) / len(selected_rows),
+                'value_match_rate': sum(1 for row in selected_rows if row['value_matches'])
+                / len(selected_rows),
+                'total_nodes': sum(int(row['nodes']) for row in selected_rows),
+                'total_elapsed_ns': sum(int(row['elapsed_ns']) for row in selected_rows),
+                'elapsed_ns_max': max(int(row['elapsed_ns']) for row in selected_rows),
+                'peak_working_set_bytes_max': max(
+                    int(row['peak_working_set_bytes'])
+                    for row in selected_rows
+                    if isinstance(row['peak_working_set_bytes'], int)
+                ),
+                'tt': total_tt,
+                'tt_rates': tt_1._tt_rates(total_tt),
+            }
+        summary['by_condition'][budget] = by_condition
+    for pid in CRITICAL_IDS:
+        pid_rows = [row for row in rows if row['position_id'] == pid]
+        summary['positions'][pid] = {
+            'critical_wdl_losses': references[pid]['critical_wdl_losses'],
+            'oracle_margin': references[pid]['margin'],
+            'optimal_moves': references[pid]['optimal_moves'],
+            'fixed65_tt_off_move': next(
+                row['selected_move'] for row in pid_rows
+                if row['budget'] == 'fixed6.5' and row['condition'] == 'tt_off'
+            ),
+            'fixed65_tt_on_move': next(
+                row['selected_move'] for row in pid_rows
+                if row['budget'] == 'fixed6.5' and row['condition'] == 'tt_on'
+            ),
+            'time65_tt_off_move': next(
+                row['selected_move'] for row in pid_rows
+                if row['budget'] == 'time6.5' and row['condition'] == 'tt_off'
+            ),
+            'time65_tt_on_move': next(
+                row['selected_move'] for row in pid_rows
+                if row['budget'] == 'time6.5' and row['condition'] == 'tt_on'
+            ),
+        }
+    tt_1._write_json(OUTPUT / 'summary.json', summary)
+    print(json.dumps({'mismatch_count': summary['mismatch_count']}, ensure_ascii=False))
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

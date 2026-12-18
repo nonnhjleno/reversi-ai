@@ -311,11 +311,20 @@ _ORDERING_SPECS: dict[str, _OrderingSpec] = {
 }
 
 
+_TT_COMPATIBLE_ORDERINGS = frozenset(('static', 'adap-d3-ekh-m1'))
+
+
 def validate_move_ordering(value: object, ordered: bool, tt_capacity: int) -> str:
-    """従来順と、実験用の着手順設定を受け付ける。"""
+    """従来順と、実験用の着手順設定を受け付ける。
+
+    TT-1の検証対象は固定したadap-d3-ekh-m1とstaticだけとし、
+    それ以外のOrdering実験とTTの同時有効化は拒否する。
+    """
     if not isinstance(value, str) or value not in _ORDERING_SPECS:
         raise ValueError('invalid_move_ordering')
-    if value != 'static' and (not ordered or tt_capacity):
+    if value != 'static' and (
+        not ordered or (tt_capacity and value not in _TT_COMPATIBLE_ORDERINGS)
+    ):
         raise ValueError('pv_requires_static_order_and_disabled_tt')
     return value
 
@@ -323,10 +332,14 @@ def validate_move_ordering(value: object, ordered: bool, tt_capacity: int) -> st
 def validate_board_backend(
     value: object, ordered: bool, move_ordering: str, tt_capacity: int
 ) -> str:
-    """盤面方式を検証し、Bitboardに他の探索実験を混ぜる設定を拒否する。"""
+    """盤面方式を検証し、Bitboardに未対応の探索実験を混ぜる設定を拒否する。"""
     if not isinstance(value, str) or value not in ('array', 'bitboard'):
         raise ValueError('invalid_board_backend')
-    if value == 'bitboard' and (not ordered or move_ordering == 'pv' or tt_capacity):
+    if value == 'bitboard' and (
+        not ordered
+        or move_ordering == 'pv'
+        or (tt_capacity and move_ordering not in _TT_COMPATIBLE_ORDERINGS)
+    ):
         raise ValueError('bitboard_requires_static_order_and_disabled_tt')
     return value
 
@@ -373,6 +386,7 @@ def search_iterative(
     board_backend: str = 'array',
     bitboard_evaluator: BitboardEvaluator | None = None,
     reuse_ordering_children: bool = True,
+    tt_move_ordering: bool = False,
 ) -> TimedResult:
     """全反復で期限を共有し、完全rootが戻った深度だけを採用する。
 
@@ -397,6 +411,7 @@ def search_iterative(
     if (
         type(ordered) is not bool
         or type(reuse_ordering_children) is not bool
+        or type(tt_move_ordering) is not bool
         or (clock is not None and not callable(clock))
     ):
         raise ValueError('invalid_search_order_or_clock')
@@ -580,10 +595,12 @@ def search_iterative(
         _check()
         if lines is not None:
             lines[ply] = ()
-        key = None
+        key: ai_engine._TTKey | None = None
         index_slot = 0
         window = None
-        if table is not None and known is None and isinstance(snapshot, tuple):
+        tt_move: ai_engine.Move | None = None
+        if table is not None and known is None:
+            # 行tupleとBitPositionはどちらも不変で、実体の等価性を照合する。
             key = (snapshot, turn)
             index_slot = table.index(key)
             cached = table.probe(index_slot, key, remaining, alpha, beta)
@@ -591,6 +608,8 @@ def search_iterative(
             if cached is not None:
                 return cached, None
             window = (alpha, beta)
+            if tt_move_ordering:
+                tt_move = table.move_for(index_slot, key)
         moves = (
             known
             if known is not None
@@ -829,19 +848,22 @@ def search_iterative(
             return False
 
         eager_moves: tuple[ai_engine.Move, ...] = ()
+        eager_list = []
+        if tt_move_ordering and tt_move is not None and tt_move in moves:
+            eager_list.append(tt_move)
         if spec.eager_killer and prior_killers:
-            eager_list = [k for k in prior_killers if k in moves]
-            if eager_list:
-                eager_moves = tuple(eager_list)
-                if ordering_stats is not None:
-                    ordering_stats.eager_attempts += 1
-                for eager_idx, eager_move in enumerate(eager_moves):
-                    if _explore_one(eager_idx, eager_move, None, None, eager=True):
+            eager_list.extend(k for k in prior_killers if k in moves and k not in eager_list)
+        if eager_list:
+            eager_moves = tuple(eager_list)
+            if ordering_stats is not None:
+                ordering_stats.eager_attempts += 1
+            for eager_idx, eager_move in enumerate(eager_moves):
+                if _explore_one(eager_idx, eager_move, None, None, eager=True):
+                    _check()
+                    if table is not None and key is not None:
+                        table.store(index_slot, key, remaining, best, window, selected)
                         _check()
-                        if table is not None and key is not None:
-                            table.store(index_slot, key, remaining, best, window)
-                            _check()
-                        return best, selected
+                    return best, selected
 
         remaining_moves: ai_engine.LegalMoves = (
             tuple(m for m in moves if m not in eager_moves) if eager_moves else moves
@@ -955,7 +977,7 @@ def search_iterative(
             ordering_stats.pv_exact_best += selected == preferred
         _check()
         if table is not None and key is not None:
-            table.store(index_slot, key, remaining, best, window)
+            table.store(index_slot, key, remaining, best, window, selected)
             _check()
         return best, selected
 
@@ -1036,6 +1058,7 @@ class TimedSelector:
         move_ordering: str = 'static',
         board_backend: str = 'array',
         bitboard_evaluator: BitboardEvaluator | None = None,
+        tt_move_ordering: bool = False,
     ) -> None:
         """純粋callbackと設定を保持し、呼出しごとの結果は置き換える。"""
         self._legal, self._apply, self._policy = legal_moves_for, apply_move, policy
@@ -1047,6 +1070,9 @@ class TimedSelector:
         self._board_backend = validate_board_backend(
             board_backend, ordered, self._move_ordering, self._tt_capacity
         )
+        if type(tt_move_ordering) is not bool:
+            raise ValueError('invalid_tt_move_ordering')
+        self._tt_move_ordering = tt_move_ordering
         self._received: int | None = None
         self.result: TimedResult | None = None
 
@@ -1084,6 +1110,7 @@ class TimedSelector:
                 move_ordering=self._move_ordering,
                 board_backend=self._board_backend,
                 bitboard_evaluator=self._bitboard_evaluator,
+                tt_move_ordering=self._tt_move_ordering,
             )
             return self.result.move
         finally:

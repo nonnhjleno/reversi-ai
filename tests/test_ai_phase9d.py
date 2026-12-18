@@ -270,7 +270,7 @@ def test_incomplete_depth_keeps_last_result(depth):
         ('time', 'bitboard', {}, True),
         ('time', 'array', {}, True),
         ('time', 'wrong', {}, False),
-        ('time', 'bitboard', {'tt_capacity': 4}, False),
+        ('time', 'bitboard', {'tt_capacity': 4}, True),
         ('time', 'bitboard', {'move_ordering': 'pv'}, False),
         ('time', 'bitboard', {'ordered': False}, False),
         ('depth', 'bitboard', {}, False),
