@@ -20,6 +20,8 @@
 | Phase 7.1の長期自己対戦 | [Windows操作説明書](docs/phase7_longrun_user_guide.md)・[設計](docs/phase7_longrun_design.md)・[10万局の実行報告](docs/reports/20261120_phase7_longrun_100k_results.md) |
 | Phase 7.2のZero-TD 50万局実験 | [Windows操作説明書](docs/phase7_zero_500k_user_guide.md)・[自動化の検証](docs/reports/20261121_phase7_zero_500k_automation.md)・[50万局の実行結果](docs/reports/20261124_phase7_zero_500k_results.md) |
 | 提出ZIP・復旧・後日の実機試行 | [ZIP形式・提出物](docs/提出パッケージ.md)・[実機試行と復旧](docs/reports/20261108_phase5_server_trials.md) |
+| 今後の研究方針・ロードマップ | [研究ロードマップ](docs/研究ロードマップ.md) |
+| 新しい提出環境の仕様と制限 | [提出環境](docs/提出環境.md) |
 | テスト・品質ゲート・対戦評価・GUIの操作 | [ハーネス](docs/ハーネス.md) |
 | 現行の責務・依存・データフロー・状態 | [アーキテクチャ](docs/harness_architecture.md) |
 | 現行の識別子・予算・時計・正式評価資格 | [データ契約](docs/harness_contracts.md) |
