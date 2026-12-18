@@ -535,11 +535,14 @@ def search_iterative(
 
         packedは1個の大きな整数を使うと下位ビットの偏りで添字が集中するため、
         BitPositionの実体を経由せず黒白の64bit整数と手番を直接タプルにする。
+        TT-2Bの整数キー方式は黒白の64bit整数と手番を可逆な1個の整数へ符号化する。
         """
         if key_mode == 'object':
             return (snapshot, turn)
         if isinstance(snapshot, tuple):
             raise ValueError('packed_tt_key_requires_bitboard')
+        if key_mode in ('intkey', 'mixed', 'parallel', 'compact'):
+            return snapshot.black | (snapshot.white << 64) | ((1 if turn == 'W' else 0) << 128)
         return (snapshot.black, snapshot.white, turn)
 
     def _board_metric_for(

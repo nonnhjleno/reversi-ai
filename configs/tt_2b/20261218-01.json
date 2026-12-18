@@ -1,0 +1,96 @@
+{
+  "experiment": "tt-2b-20261218-01",
+  "branch": "research/tt-2b",
+  "base_commit": "b1005ae",
+  "population": "benchmark_sets/search_quality/20261215-01/development.json",
+  "population_sha256": "7d0028b37144827fbf406fe6aaf163fac633c2fe08ac7ed3a264f11763bbda09",
+  "main_position_ids": [
+    "SQ-081", "SQ-082", "SQ-083", "SQ-084",
+    "SQ-065", "SQ-066", "SQ-067", "SQ-068",
+    "SQ-049", "SQ-050", "SQ-051", "SQ-052",
+    "SQ-033", "SQ-034", "SQ-035", "SQ-036",
+    "SQ-017", "SQ-018", "SQ-019", "SQ-020",
+    "SQ-001", "SQ-002", "SQ-003", "SQ-004"
+  ],
+  "holdout_position_ids": [
+    "SQ-085", "SQ-086", "SQ-087", "SQ-088",
+    "SQ-069", "SQ-070", "SQ-071", "SQ-072",
+    "SQ-053", "SQ-054", "SQ-055", "SQ-056",
+    "SQ-037", "SQ-038", "SQ-039", "SQ-040",
+    "SQ-021", "SQ-022", "SQ-023", "SQ-024",
+    "SQ-005", "SQ-006", "SQ-007", "SQ-008"
+  ],
+  "critical_position_ids": ["SQ-074", "SQ-076", "SQ-089", "SQ-072", "SQ-087", "SQ-092"],
+  "mode": "adap-d3-ekh-m1",
+  "board_backend": "bitboard",
+  "manual_evaluation": "manual-mobility",
+  "workers": 1,
+  "require_ac": true,
+  "fixed_conditions": {
+    "capacity": 262144,
+    "replacement": "always",
+    "ways": 1,
+    "min_probe_depth": 2,
+    "min_store_depth": 2,
+    "hash_move_ordering": false,
+    "iterative_deepening_reuse": "unchanged"
+  },
+  "candidates": {
+    "tt_off": "TT無効（容量0）",
+    "tt2_best": "TT-2最有力構成（packedキー・不変_TTEntry）",
+    "dict_p2s2": "A: dictキー・probe2/store2（容量262144、FIFO退避）",
+    "light_p2s2": "B: 再利用可能な軽量エントリ・packedタプルキー",
+    "intkey_p2s2": "D基準: 黒白64bitと手番を可逆符号化した単一整数キー・整数hash",
+    "mixed_p2s2": "D: 単一整数キー・混合関数で添字を作る",
+    "parallel_p2s2": "C: Bitboard整数と並列固定長配列（array）",
+    "compact_p2s2": "F: 並列配列＋深さ・境界・最善手の圧縮メタデータ"
+  },
+  "omitted_candidates": {
+    "zobrist_search": "Stage Aの予備計測で毎回再計算の費用が添字計算より大きく、差分更新は探索再帰の引数変更を伴うため本探索比較から除外する。整合性・費用はStage Aで記録する。"
+  },
+  "stages": {
+    "profile": {
+      "purpose": "TT-2B各方式のキー生成・添字・照会・格納費用と添字分布、Zobristの再計算・差分更新費用を計測する",
+      "probe_store_min_remaining": [0, 0]
+    },
+    "correctness": {
+      "positions": "主集合4局面とPASS盤面",
+      "purpose": "D1〜D6の着手・値・完了深度をtt_offと照合する"
+    },
+    "screening": {
+      "positions": "main_position_ids",
+      "max_depth": 6,
+      "repeats": 3,
+      "target": "TT OFFに対する総固定深度探索時間5%以上短縮",
+      "selection_rule": "mismatch_count==0 かつ全24局面D6完了の候補から、総探索時間、総ノード数、ピークメモリ、ラベルの順で最小を選ぶ"
+    }
+  },
+  "final_benchmark": {
+    "conditions": {
+      "tt_off": "TT無効（容量0）",
+      "tt2_best": "TT-2最有力構成",
+      "tt2b_best": "screening段階の最有力候補"
+    },
+    "fixed_depth": {"main": "fixed6.5", "holdout": "fixed6.5", "repeats": 3},
+    "time65": {"internal_ns": 6500000000, "response_target_ns": 7000000000, "external_limit_ns": 10000000000},
+    "time90": {"internal_ns": 9000000000, "response_target_ns": 9500000000, "external_limit_ns": 10000000000, "preflight": "最有力候補1探索"},
+    "time65_holdout": {"internal_ns": 6500000000, "response_target_ns": 7000000000, "external_limit_ns": 10000000000},
+    "endgame": "TT-1と同じ6 fixtureと独立oracle",
+    "critical": "保存済みCritical 6局面×3条件×固定D6・時間優先6.5秒",
+    "time90_policy": "事前安全確認を通過し、時間に余裕がある場合に実施"
+  },
+  "goals": {
+    "correctness": "探索結果の不一致0",
+    "fixed_depth": "固定深度性能をtt2_bestより改善し、TTなし比5%以上の時間短縮を目指す。最終検証でも再現すること",
+    "time_limited": "6.5秒・9秒条件で探索深度と着手品質を改善し、時間安全性を悪化させない",
+    "memory": "メモリ増加を測定・評価する",
+    "selection_policy": "目標未達時に事後的に選定条件を緩和しない。有効な候補が得られない場合は研究結果として受け入れる"
+  },
+  "safety": {
+    "mismatch_retained": "不一致がある構成を性能上の優良候補にしない",
+    "formal_data": "正式独立評価用データ・seedは使用しない",
+    "adoption": "100局対戦・正式採用・main統合・pushは行わない",
+    "ordering": "TT最善手Orderingは無効のまま（TT-3へ分離）",
+    "frozen_candidate_c": "変更しない"
+  }
+}

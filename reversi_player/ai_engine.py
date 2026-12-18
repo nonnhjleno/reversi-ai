@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from array import array
 import random
 import time
 from dataclasses import dataclass
@@ -369,7 +370,12 @@ class AlphaBetaResult(SearchResult):
 
 TT_CAPACITY_ENV = 'REVERSI_TT_CAPACITY'
 MAX_TT_CAPACITY = 1_048_576
-TT_KEY_MODES = ('object', 'packed', 'dict')
+TT_KEY_MODES = ('object', 'packed', 'dict', 'light', 'intkey', 'mixed', 'parallel', 'compact')
+TT2B_KEY_MODES = ('light', 'intkey', 'mixed', 'parallel', 'compact')
+_TT_BOARD_MASK = (1 << 64) - 1
+_TT_SIDE_SHIFT = 128
+_TT_BOUND_CODES = {'EXACT': 0, 'LOWER': 1, 'UPPER': 2}
+_TT_BOUND_NAMES = ('EXACT', 'LOWER', 'UPPER')
 TT_REPLACEMENTS = ('tt1', 'always', 'depth', 'newest', 'depth_newest')
 TT_DEPTH_THRESHOLD_MAX = 12
 # depth+新しさ方式で、この回数以上保存されなかった古いエントリは深さに関係なく置換する。
@@ -444,6 +450,63 @@ def _valid_tt_move(move: Move | None) -> bool:
     )
 
 
+def _mix_tt_key(key: int) -> int:
+    """大きな整数キーを64bitに畳み込み、添字の下位ビット偏りを減らす。
+
+    SplitMix64と同じ混合関数を使い、等価性の判定には使わない。
+    """
+    # 単純なXORでは黒白の配置差が消えるため、白のbitを回転してから混ぜる。
+    low = key & _TT_BOARD_MASK
+    high = (key >> 64) & _TT_BOARD_MASK
+    turn = key >> 128
+    rotated = ((high << 17) | (high >> 47)) & _TT_BOARD_MASK
+    value = (low ^ rotated ^ ((turn * 0x9E3779B97F4A7C15) & _TT_BOARD_MASK)) & _TT_BOARD_MASK
+    value ^= value >> 30
+    value = (value * 0xBF58476D1CE4E5B9) & _TT_BOARD_MASK
+    value ^= value >> 27
+    value = (value * 0x94D049BB133111EB) & _TT_BOARD_MASK
+    value ^= value >> 31
+    return value
+
+
+def _encode_tt_move(move: Move | None) -> int:
+    """最善手を0（なし）または1〜64の整数へ変換する。"""
+    if move is None:
+        return 0
+    return 1 + (move[1] << 3) + move[0]
+
+
+def _decode_tt_move(code: int) -> Move | None:
+    """0〜64の整数を最善手の座標tupleへ戻す。"""
+    if code == 0:
+        return None
+    value = code - 1
+    return (value & 7, value >> 3)
+
+
+class _LightEntry:
+    """TT-2Bの軽量エントリ。スロット確保後は書き換えだけで再利用する。"""
+
+    __slots__ = ('key', 'depth', 'value', 'bound', 'best_move', 'generation')
+
+    def __init__(
+        self,
+        key: _TTKey,
+        depth: int,
+        value: float,
+        bound: str,
+        best_move: Move | None,
+        generation: int,
+    ) -> None:
+        """エントリの初期値を保持する。"""
+        self.key = key
+        self.depth = depth
+        self.value = value
+        self.bound = bound
+        self.best_move = best_move
+        self.generation = generation
+
+
 @dataclass(frozen=True)
 class _TTEntry:
     """根視点の値を、照合用の状態・残り深さ・境界種別・最善手と保持する。"""
@@ -490,17 +553,67 @@ class _TranspositionTable:
             None if key_mode == 'dict' else [None] * capacity
         )
         self._dict: dict[_TTKey, _TTEntry] | None = {} if key_mode == 'dict' else None
+        self._new_mode = key_mode in TT2B_KEY_MODES
+        if self._new_mode and (replacement != 'always' or ways != 1):
+            raise ValueError('tt2b_mode_requires_always_1way')
+        # TT-2Bの各方式はway=1を前提に、キーと付随情報を別々の配列へ格納する。
+        self._light_slots: list[_LightEntry | None] | None = (
+            [None] * capacity if key_mode == 'light' else None
+        )
+        self._ik_keys: list[int] | None = None
+        self._ik_depth: array[int] | None = None
+        self._ik_value: array[float] | None = None
+        self._ik_bound: array[int] | None = None
+        self._ik_move: array[int] | None = None
+        self._ik_gen: array[int] | None = None
+        self._pb: array[int] | None = None
+        self._pw: array[int] | None = None
+        self._pt: array[int] | None = None
+        self._pd: array[int] | None = None
+        self._pv: array[float] | None = None
+        self._pbound: array[int] | None = None
+        self._pmove: array[int] | None = None
+        self._pgen: array[int] | None = None
+        self._cmeta: array[int] | None = None
+        if key_mode in ('intkey', 'mixed'):
+            self._ik_keys = [-1] * capacity
+            self._ik_depth = array('i', [0]) * capacity
+            self._ik_value = array('d', [0.0]) * capacity
+            self._ik_bound = array('i', [0]) * capacity
+            self._ik_move = array('i', [0]) * capacity
+            self._ik_gen = array('i', [0]) * capacity
+        if key_mode in ('parallel', 'compact'):
+            self._pb = array('Q', [0]) * capacity
+            self._pw = array('Q', [0]) * capacity
+            self._pt = array('i', [-1]) * capacity
+            self._pv = array('d', [0.0]) * capacity
+            self._pgen = array('i', [0]) * capacity
+        if key_mode == 'parallel':
+            self._pd = array('i', [0]) * capacity
+            self._pbound = array('i', [0]) * capacity
+            self._pmove = array('i', [0]) * capacity
+        if key_mode == 'compact':
+            self._cmeta = array('i', [0]) * capacity
         buckets = capacity // ways if capacity else 0
         self._mask = buckets - 1 if buckets else 0
         self.stats = stats if stats is not None else TTDiagnostics()
         self.stats.capacity = capacity
 
     def index(self, key: _TTKey) -> int:
-        """hashは添字にだけ使い、等価性は探索値を読む前に別途照合する。"""
+        """hashは添字にだけ使い、等価性は探索値を読む前に別途照合する。
+
+        TT-2Bの整数キー方式は完全な盤面と手番を1個の整数に符号化する。
+        mixed/parallel/compactは混合関数で添字を作り、intkeyは整数hashをそのまま使う。
+        """
         if self._dict is not None:
             return 0
         started = time.perf_counter_ns() if self._profile else 0
-        slot = (hash(key) & self._mask) * self._ways
+        if self._key_mode in ('intkey', 'mixed', 'parallel', 'compact'):
+            if type(key) is not int or key < 0:
+                raise ValueError('invalid_tt2b_key')
+            slot = (hash(key) if self._key_mode == 'intkey' else _mix_tt_key(key)) & self._mask
+        else:
+            slot = (hash(key) & self._mask) * self._ways
         if self._profile:
             self.stats.index_ns += time.perf_counter_ns() - started
         return slot
@@ -517,6 +630,97 @@ class _TranspositionTable:
                 return entry
         return None
 
+    def _lookup_new(self, index: int, key: _TTKey) -> tuple[int, float, str] | None:
+        """TT-2B方式のスロットから深さ・値・境界を返す。キー全体を照合する。"""
+        if self._key_mode == 'light':
+            slots = self._light_slots
+            assert slots is not None
+            entry = slots[index]
+            if entry is None or entry.key != key:
+                return None
+            return entry.depth, entry.value, entry.bound
+        if type(key) is not int:
+            raise ValueError('invalid_tt2b_key')
+        if self._key_mode in ('intkey', 'mixed'):
+            keys = self._ik_keys
+            assert keys is not None and self._ik_depth is not None
+            assert self._ik_value is not None and self._ik_bound is not None
+            if keys[index] != key:
+                return None
+            return (
+                int(self._ik_depth[index]),
+                float(self._ik_value[index]),
+                _TT_BOUND_NAMES[int(self._ik_bound[index])],
+            )
+        black = key & _TT_BOARD_MASK
+        white = (key >> 64) & _TT_BOARD_MASK
+        turn = key >> _TT_SIDE_SHIFT
+        pb, pw, pt = self._pb, self._pw, self._pt
+        assert pb is not None and pw is not None and pt is not None
+        if pt[index] < 0 or pb[index] != black or pw[index] != white or pt[index] != turn:
+            return None
+        value = self._pv
+        assert value is not None
+        if self._key_mode == 'parallel':
+            depth_arr, bound_arr = self._pd, self._pbound
+            assert depth_arr is not None and bound_arr is not None
+            return (
+                int(depth_arr[index]),
+                float(value[index]),
+                _TT_BOUND_NAMES[int(bound_arr[index])],
+            )
+        meta_arr = self._cmeta
+        assert meta_arr is not None
+        meta = int(meta_arr[index])
+        return meta & 0xFF, float(value[index]), _TT_BOUND_NAMES[(meta >> 8) & 3]
+
+    def _occupied_new(self, index: int) -> bool:
+        """TT-2B方式のスロットに既存エントリがあるかを返す。"""
+        if self._key_mode == 'light':
+            slots = self._light_slots
+            assert slots is not None
+            return slots[index] is not None
+        if self._key_mode in ('intkey', 'mixed'):
+            keys = self._ik_keys
+            assert keys is not None
+            return keys[index] != -1
+        turn_arr = self._pt
+        assert turn_arr is not None
+        return turn_arr[index] >= 0
+
+    def _move_new(self, index: int, key: _TTKey) -> Move | None:
+        """TT-2B方式で同一キーに保存された最善手を返す。"""
+        if self._key_mode == 'light':
+            slots = self._light_slots
+            assert slots is not None
+            entry = slots[index]
+            if entry is None or entry.key != key:
+                return None
+            return entry.best_move
+        if type(key) is not int:
+            raise ValueError('invalid_tt2b_key')
+        if self._key_mode in ('intkey', 'mixed'):
+            keys = self._ik_keys
+            move_arr = self._ik_move
+            assert keys is not None and move_arr is not None
+            if keys[index] != key:
+                return None
+            return _decode_tt_move(int(move_arr[index]))
+        black = key & _TT_BOARD_MASK
+        white = (key >> 64) & _TT_BOARD_MASK
+        turn = key >> _TT_SIDE_SHIFT
+        pb, pw, pt = self._pb, self._pw, self._pt
+        assert pb is not None and pw is not None and pt is not None
+        if pt[index] < 0 or pb[index] != black or pw[index] != white or pt[index] != turn:
+            return None
+        if self._key_mode == 'parallel':
+            move_arr_p = self._pmove
+            assert move_arr_p is not None
+            return _decode_tt_move(int(move_arr_p[index]))
+        meta_arr = self._cmeta
+        assert meta_arr is not None
+        return _decode_tt_move(int(meta_arr[index]) >> 10)
+
     def probe(self, index: int, key: _TTKey, depth: int, alpha: float, beta: float) -> float | None:
         """完全一致かつ同じ残り深さの正確値または十分な境界だけを返す。
 
@@ -529,29 +733,41 @@ class _TranspositionTable:
             stats.probe_skips += 1
             return None
         started = time.perf_counter_ns() if self._profile else 0
-        entry = self._find(index, key)
-        if entry is None:
-            if self._dict is None and self._slots is not None:
-                if any(
-                    self._slots[slot_index] is not None
-                    for slot_index in range(index, index + self._ways)
-                ):
+        if self._new_mode:
+            cached = self._lookup_new(index, key)
+            if cached is None:
+                if self._occupied_new(index):
                     stats.collisions += 1
-            if self._profile:
-                stats.probe_ns += time.perf_counter_ns() - started
-            return None
-        stats.state_hits += 1
-        if entry.depth != depth:
+                if self._profile:
+                    stats.probe_ns += time.perf_counter_ns() - started
+                return None
+            entry_depth, entry_value, entry_bound = cached
+            stats.state_hits += 1
+        else:
+            entry = self._find(index, key)
+            if entry is None:
+                if self._dict is None and self._slots is not None:
+                    if any(
+                        self._slots[slot_index] is not None
+                        for slot_index in range(index, index + self._ways)
+                    ):
+                        stats.collisions += 1
+                if self._profile:
+                    stats.probe_ns += time.perf_counter_ns() - started
+                return None
+            stats.state_hits += 1
+            entry_depth, entry_value, entry_bound = entry.depth, entry.value, entry.bound
+        if entry_depth != depth:
             stats.depth_misses += 1
             if self._profile:
                 stats.probe_ns += time.perf_counter_ns() - started
             return None
         stats.depth_hits += 1
-        if entry.bound == 'EXACT':
+        if entry_bound == 'EXACT':
             stats.exact += 1
-        elif entry.bound == 'LOWER' and entry.value >= beta:
+        elif entry_bound == 'LOWER' and entry_value >= beta:
             stats.lower += 1
-        elif entry.bound == 'UPPER' and entry.value <= alpha:
+        elif entry_bound == 'UPPER' and entry_value <= alpha:
             stats.upper += 1
         else:
             if self._profile:
@@ -559,7 +775,7 @@ class _TranspositionTable:
             return None
         if self._profile:
             stats.probe_ns += time.perf_counter_ns() - started
-        return entry.value
+        return entry_value
 
     def _same_key_replaceable(self, old: _TTEntry, new_entry: _TTEntry) -> bool:
         """同じ局面の既存値を残すか判定する。alwaysだけが常に置換する。"""
@@ -646,6 +862,97 @@ class _TranspositionTable:
         stats.replacements += 1
         return True
 
+    def _store_new(
+        self,
+        index: int,
+        key: _TTKey,
+        depth: int,
+        value: float,
+        bound_code: int,
+        move: Move | None,
+        generation: int,
+    ) -> None:
+        """TT-2B方式のスロットを常に置換し、占有数か置換数を更新する。"""
+        stats = self.stats
+        if self._key_mode == 'light':
+            slots = self._light_slots
+            assert slots is not None
+            entry = slots[index]
+            if entry is None:
+                slots[index] = _LightEntry(
+                    key, depth, value, _TT_BOUND_NAMES[bound_code], move, generation
+                )
+                stats.peak_entries += 1
+            else:
+                entry.key = key
+                entry.depth = depth
+                entry.value = value
+                entry.bound = _TT_BOUND_NAMES[bound_code]
+                entry.best_move = move
+                entry.generation = generation
+                stats.replacements += 1
+            return
+        if type(key) is not int:
+            raise ValueError('invalid_tt2b_key')
+        move_code = _encode_tt_move(move)
+        if self._key_mode in ('intkey', 'mixed'):
+            keys, depth_arr, value_arr = self._ik_keys, self._ik_depth, self._ik_value
+            bound_arr, move_arr, gen_arr = (
+                self._ik_bound,
+                self._ik_move,
+                self._ik_gen,
+            )
+            assert (
+                keys is not None
+                and depth_arr is not None
+                and value_arr is not None
+                and bound_arr is not None
+                and move_arr is not None
+                and gen_arr is not None
+            )
+            if keys[index] == -1:
+                stats.peak_entries += 1
+            else:
+                stats.replacements += 1
+            keys[index] = key
+            depth_arr[index] = depth
+            value_arr[index] = value
+            bound_arr[index] = bound_code
+            move_arr[index] = move_code
+            gen_arr[index] = generation
+            return
+        black = key & _TT_BOARD_MASK
+        white = (key >> 64) & _TT_BOARD_MASK
+        turn = key >> _TT_SIDE_SHIFT
+        pb, pw, pt = self._pb, self._pw, self._pt
+        value_arr_p, gen_arr_p = self._pv, self._pgen
+        assert (
+            pb is not None
+            and pw is not None
+            and pt is not None
+            and value_arr_p is not None
+            and gen_arr_p is not None
+        )
+        if pt[index] < 0:
+            stats.peak_entries += 1
+        else:
+            stats.replacements += 1
+        pb[index] = black
+        pw[index] = white
+        pt[index] = turn
+        value_arr_p[index] = value
+        gen_arr_p[index] = generation
+        if self._key_mode == 'parallel':
+            depth_arr_p, bound_arr_p, move_arr_p = self._pd, self._pbound, self._pmove
+            assert depth_arr_p is not None and bound_arr_p is not None and move_arr_p is not None
+            depth_arr_p[index] = depth
+            bound_arr_p[index] = bound_code
+            move_arr_p[index] = move_code
+            return
+        meta_arr = self._cmeta
+        assert meta_arr is not None
+        meta_arr[index] = depth | (bound_code << 8) | (move_code << 10)
+
     def store(
         self,
         index: int,
@@ -674,6 +981,16 @@ class _TranspositionTable:
             elif value >= window[1]:
                 bound = 'LOWER'
         self._generation += 1
+        if self._new_mode:
+            self._store_new(
+                index, key, depth, value, _TT_BOUND_CODES[bound], move, self._generation
+            )
+            stats.stores += 1
+            if move is not None:
+                stats.best_move_stores += 1
+            if self._profile:
+                stats.store_ns += time.perf_counter_ns() - started
+            return
         new_entry = _TTEntry(key, depth, value, bound, move, self._generation)
         stored = (
             self._store_dict(key, new_entry)
@@ -689,6 +1006,8 @@ class _TranspositionTable:
 
     def move_for(self, index: int, key: _TTKey) -> Move | None:
         """同じ局面に保存された最善手を返す。深さ・境界は呼出元が別途照合する。"""
+        if self._new_mode:
+            return self._move_new(index, key)
         entry = self._find(index, key)
         if entry is None:
             return None
