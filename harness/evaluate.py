@@ -876,12 +876,20 @@ def _game_quality_after(report: _SourceReport) -> None:
     evidence = Path(report['evidence']['root'])
     project = Path(__file__).resolve().parents[1]
     try:
-        outcome = subprocess.run(
-            [sys.executable, '-B', '-m', 'tools.game_quality', 'analyze',
-             '--source', str(evidence / 'run-state.json'),
-             '--output', str(evidence / 'game_quality')],
-            cwd=project, stdout=subprocess.DEVNULL, check=False,
-        )
+        command = [
+            sys.executable, '-B', '-m', 'tools.game_quality', 'analyze',
+            '--source', str(evidence / 'run-state.json'),
+            '--output', str(evidence / 'game_quality'),
+        ]
+        if sys.platform == 'win32':
+            outcome = subprocess.run(
+                command, cwd=project, stdout=subprocess.DEVNULL, check=False,
+                creationflags=subprocess.CREATE_NO_WINDOW,
+            )
+        else:
+            outcome = subprocess.run(
+                command, cwd=project, stdout=subprocess.DEVNULL, check=False,
+            )
         if outcome.returncode:
             print(f'Game Quality stopped: {outcome.returncode} ({evidence})', file=sys.stderr)
     except (OSError, KeyboardInterrupt) as error:

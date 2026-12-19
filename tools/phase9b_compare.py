@@ -4,12 +4,11 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
+import ctypes
 from hashlib import sha256
 import json
 import os
 from pathlib import Path
-import shutil
-import subprocess
 import sys
 import time
 from typing import TYPE_CHECKING
@@ -51,26 +50,50 @@ def _environment() -> dict[str, object]:
     return {**phase8_compare._environment(), 'sources': quality._source_hashes(ROOT)}
 
 
+class _ProcessMemoryCounters(ctypes.Structure):
+    """Windows PROCESS_MEMORY_COUNTERSの定義。"""
+
+    _fields_ = [
+        ('cb', ctypes.c_uint32),
+        ('PageFaultCount', ctypes.c_uint32),
+        ('PeakWorkingSetSize', ctypes.c_size_t),
+        ('WorkingSetSize', ctypes.c_size_t),
+        ('QuotaPeakPagedPoolUsage', ctypes.c_size_t),
+        ('QuotaPagedPoolUsage', ctypes.c_size_t),
+        ('QuotaPeakNonPagedPoolUsage', ctypes.c_size_t),
+        ('QuotaNonPagedPoolUsage', ctypes.c_size_t),
+        ('PagefileUsage', ctypes.c_size_t),
+        ('PeakPagefileUsage', ctypes.c_size_t),
+    ]
+
+
 def _peak_bytes(pid: int) -> int | None:
-    """生存中の子のピークworking setをWindowsから取得する。"""
+    """生存中の子のピークworking setをWindows APIから取得する。"""
     if sys.platform != 'win32':
         return None
-    shell = shutil.which('powershell.exe')
-    if shell is None:
-        raise ValueError('windows_powershell_missing')
-    return int(
-        subprocess.check_output(
-            [
-                shell,
-                '-NoProfile',
-                '-NonInteractive',
-                '-Command',
-                f'(Get-Process -Id {pid} -ErrorAction Stop).PeakWorkingSet64',
-            ],
-            timeout=10,
-            creationflags=subprocess.CREATE_NO_WINDOW,
-        ).strip()
-    )
+    kernel = ctypes.WinDLL('kernel32', use_last_error=True)
+    psapi = ctypes.WinDLL('psapi', use_last_error=True)
+    kernel.OpenProcess.argtypes = [ctypes.c_uint32, ctypes.c_int, ctypes.c_uint32]
+    kernel.OpenProcess.restype = ctypes.c_void_p
+    kernel.CloseHandle.argtypes = [ctypes.c_void_p]
+    kernel.CloseHandle.restype = ctypes.c_int
+    psapi.GetProcessMemoryInfo.argtypes = [
+        ctypes.c_void_p,
+        ctypes.POINTER(_ProcessMemoryCounters),
+        ctypes.c_uint32,
+    ]
+    psapi.GetProcessMemoryInfo.restype = ctypes.c_int
+    handle = kernel.OpenProcess(0x0400 | 0x0010, 0, pid)
+    if not handle:
+        raise OSError('OpenProcess')
+    try:
+        counters = _ProcessMemoryCounters()
+        counters.cb = ctypes.sizeof(counters)
+        if not psapi.GetProcessMemoryInfo(handle, ctypes.byref(counters), counters.cb):
+            raise OSError('GetProcessMemoryInfo')
+        return int(counters.PeakWorkingSetSize)
+    finally:
+        kernel.CloseHandle(handle)
 
 
 def _check_iterations(event: dict[str, object], limit: int) -> None:

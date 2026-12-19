@@ -502,7 +502,7 @@ class Player:
                        str(self.script), str(seed)]
         options: _LaunchOptions
         if sys.platform == 'win32':
-            options = {'creationflags': subprocess.CREATE_NEW_PROCESS_GROUP}
+            options = {'creationflags': subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW}
         else:
             options = {'start_new_session': True}
         self.spawn_before_ns = time.perf_counter_ns()
@@ -747,6 +747,7 @@ class Player:
                     subprocess.run(
                         ['taskkill', '/PID', str(self.process.pid), '/T', '/F'],
                         capture_output=True, timeout=3,
+                        creationflags=subprocess.CREATE_NO_WINDOW,
                     )
                 except (OSError, subprocess.TimeoutExpired):
                     pass

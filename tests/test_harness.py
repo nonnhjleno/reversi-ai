@@ -2139,10 +2139,11 @@ def test_protocol_typing_preserves_os_abort_and_cleanup(monkeypatch, platform, o
     monkeypatch.setattr(protocol, 'subprocess', SimpleNamespace(
         run=lambda command, **kwargs: events.append(('taskkill', command, kwargs)),
         TimeoutExpired=subprocess.TimeoutExpired,
+        CREATE_NO_WINDOW=0x08000000,
     ))
     player.abort()
     expected = ([('taskkill', ['taskkill', '/PID', '123', '/T', '/F'],
-                  {'capture_output': True, 'timeout': 3}), ('kill',)]
+                  {'capture_output': True, 'timeout': 3, 'creationflags': 0x08000000}), ('kill',)]
                 if platform == 'win32' else [('killpg', 123, 9)])
     assert events == expected + [('wait', 3)]
     assert player._closed and all(pipe.closed for pipe in (
@@ -2213,7 +2214,7 @@ def test_protocol_typing_preserves_spawn_endpoints_context_and_options(
         Thread=lambda **kwargs: SimpleNamespace(start=lambda: events.append('reader')),
     ))
     monkeypatch.setattr(protocol, 'subprocess', SimpleNamespace(
-        Popen=spawn, PIPE=-1, CREATE_NEW_PROCESS_GROUP=512,
+        Popen=spawn, PIPE=-1, CREATE_NEW_PROCESS_GROUP=512, CREATE_NO_WINDOW=0x08000000,
     ))
     monkeypatch.setattr(Player, '_exchange', exchange)
     if spawn_error:
@@ -2237,7 +2238,7 @@ def test_protocol_typing_preserves_spawn_endpoints_context_and_options(
     assert supplied['text'] is True and supplied['encoding'] == 'utf-8'
     assert supplied['errors'] == 'replace' and supplied['bufsize'] == 1
     if platform == 'win32':
-        assert supplied['creationflags'] == 512 and 'start_new_session' not in supplied
+        assert supplied['creationflags'] == 0x08000200 and 'start_new_session' not in supplied
     else:
         assert supplied['start_new_session'] is True and 'creationflags' not in supplied
 

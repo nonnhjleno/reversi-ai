@@ -347,6 +347,7 @@ def _terminate(process: subprocess.Popen[bytes] | subprocess.Popen[str]) -> None
                 capture_output=True,
                 timeout=15,
                 check=False,
+                creationflags=subprocess.CREATE_NO_WINDOW,
             )
             if killed.returncode != 0:
                 raise OSError('taskkillによる子tree回収を確認できない')
@@ -365,7 +366,7 @@ def run_step(step: Step, root: Path, log: Path) -> StepResult:
     error = None
     environment = {**os.environ, 'PYTHONIOENCODING': 'utf-8', 'PYTHONDONTWRITEBYTECODE': '1'}
     options = (
-        {'creationflags': subprocess.CREATE_NEW_PROCESS_GROUP}
+        {'creationflags': subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW}
         if os.name == 'nt'
         else {'start_new_session': True}
     )

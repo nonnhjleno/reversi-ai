@@ -14,9 +14,10 @@ class Process(object):
     def __init__(self):
         """明示指定時はPhase 6の子プロセスを起動する。"""
         script = PHASE6_SCRIPT if 'REVERSI_NTUPLE_MODEL' in os.environ else SCRIPT
+        options = {'creationflags': subprocess.CREATE_NO_WINDOW} if sys.platform == 'win32' else {}
         self.proc = subprocess.Popen(
             [sys.executable, script], stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE, universal_newlines=True)
+            stdout=subprocess.PIPE, universal_newlines=True, **options)
 
     def command(self, command, lines=1):
         print('[ in] {}'.format(command))
