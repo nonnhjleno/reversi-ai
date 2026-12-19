@@ -39,11 +39,11 @@ Stage Dでは基準、1a、`s5` を、7局面・2反復・A/B・2予算で比較
 
 前回は検証用局面 `SQ-072` のワーカーが `0xC000026B` で終了した。このコードは、Windowsがウィンドウステーションを終了する際にアプリケーションの初期化に失敗したことを示す。同じ登録・同じ出力先で再開し、完了ペアは保存内容のハッシュを照合して再利用した。再開後のランナーは終了コード0。3件の中断ペアのディレクトリと過去のログも保存した。[Microsoftの終了コード定義](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-erref/596a1078-e883-4972-9bbc-49e60bebca55)
 
-原証拠は専用worktreeの `evaluation_results/s3r/` に保存した。登録済み28ファイルのSHA-256、2,464の完了ペアのハッシュと4,928試行の終了コード、前後9,856の環境記録を照合した。照合結果には試行数、候補の順位、結果ファイルのSHA-256を記録した。[照合結果](../../evaluation_results/s3r/final-audit.json)・[Stage C](../../evaluation_results/s3r/stage_c.json)・[Stage D](../../evaluation_results/s3r/stage_d.json)・[実行ログ](../../evaluation_results/s3r/process-003.stdout.log)
+原証拠は専用worktreeの `evaluation_results/s3r/` に保存した。登録済み28ファイルのSHA-256、2,464の完了ペアのハッシュと4,928試行の終了コード、前後9,856の環境記録を照合した。照合結果には試行数、候補の順位、結果ファイルのSHA-256を記録した。final-audit.json、stage_c.json、stage_d.json、process-003.stdout.log は同ディレクトリにある。
 
 ## 品質検証
 
-関連pytestは87件合格。`python -B tools/quality.py` は終了コード0で、全pytest 2,736件と独立smoke 1件が合格した。既存の `verify_quality_report` で、品質証拠と現在のソースのハッシュを照合した。`quality.json` のSHA-256は `ffba31dd2bf16b2464ad28f5ee7f570b0a330bd7f813379743508d79fe64840f`。[Full品質報告](../../evaluation_results/quality-5f5dd4f35c8d47b1a9e0800bbd15e660/quality.json)
+関連pytestは87件合格。`python -B tools/quality.py` は終了コード0で、全pytest 2,736件と独立smoke 1件が合格した。既存の `verify_quality_report` で、品質証拠と現在のソースのハッシュを照合した。`quality.json` のSHA-256は `ffba31dd2bf16b2464ad28f5ee7f570b0a330bd7f813379743508d79fe64840f`。品質証拠は同じ専用worktreeの evaluation_results/quality-5f5dd4f35c8d47b1a9e0800bbd15e660/ に保存した。
 
 開発計画と研究ロードマップの更新箇所はyomiyasuで検査し、保存した最終稿と照合した。状態の変更と候補名・予算・報告への参照の追加は、事前登録と完了した計測に基づく。
 
