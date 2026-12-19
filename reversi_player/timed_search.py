@@ -380,6 +380,57 @@ def _moves(value: ai_engine.LegalMoves) -> ai_engine.LegalMoves:
     return value
 
 
+_SPEED_OPTIONS = frozenset(
+    (
+        'baseline',
+        'share_leaf_mask',
+        'skip_leaf_coordinates',
+        'reuse_pass_moves',
+        'known_coordinate',
+        'unroll_w0_sum',
+    )
+)
+_SPEED_CANDIDATE_ORDER = (
+    'share_leaf_mask',
+    'skip_leaf_coordinates',
+    'reuse_pass_moves',
+    'known_coordinate',
+    'unroll_w0_sum',
+)
+
+
+def _resolve_speed_options(speed_option: object, speed_options: object) -> tuple[str, ...]:
+    """単独指定と複数指定を検証し、順序に依存しない候補名の組へ正規化する。"""
+    if not isinstance(speed_option, str) or speed_option not in _SPEED_OPTIONS:
+        raise ValueError('invalid_speed_option')
+    legacy = () if speed_option == 'baseline' else (speed_option,)
+    if speed_options is None:
+        return legacy
+    if not isinstance(speed_options, (list, tuple)) or any(
+        not isinstance(item, str) for item in speed_options
+    ):
+        raise ValueError('invalid_speed_options')
+    items = cast(tuple[str, ...], tuple(speed_options))
+    if not items:
+        if legacy:
+            raise ValueError('conflicting_speed_option')
+        return ()
+    if 'baseline' in items:
+        if items != ('baseline',) or legacy:
+            raise ValueError('invalid_speed_option_combination')
+        return ()
+    if any(item not in _SPEED_OPTIONS - {'baseline'} for item in items):
+        raise ValueError('invalid_speed_option')
+    if len(set(items)) != len(items):
+        raise ValueError('duplicate_speed_option')
+    if 'reuse_pass_moves' in items and len(items) > 1:
+        raise ValueError('unsupported_speed_option_combination')
+    resolved = tuple(item for item in _SPEED_CANDIDATE_ORDER if item in items)
+    if legacy and resolved != legacy:
+        raise ValueError('conflicting_speed_option')
+    return resolved
+
+
 def search_iterative(
     rows: ai_engine.BoardRows,
     color: str,
@@ -412,6 +463,8 @@ def search_iterative(
     tt_min_probe_depth: int = 0,
     tt_min_store_depth: int = 0,
     tt_profile: bool = False,
+    speed_option: str = 'baseline',
+    speed_options: tuple[str, ...] | list[str] | None = None,
 ) -> TimedResult:
     """全反復で期限を共有し、完全rootが戻った深度だけを採用する。
 
@@ -506,6 +559,16 @@ def search_iterative(
     else:
         bb_mod = None
         me_mod = None
+    options = _resolve_speed_options(speed_option, speed_options)
+    if options and (backend != 'bitboard' or bitboard_evaluator is not me_mod._mobility_value):
+        raise ValueError('speed_option_requires_manual_mobility_bitboard')
+    share_leaf_mask = 'share_leaf_mask' in options
+    skip_leaf_coordinates = 'skip_leaf_coordinates' in options
+    reuse_pass_moves = 'reuse_pass_moves' in options
+    known_coordinate = 'known_coordinate' in options
+    unroll_w0_sum = 'unroll_w0_sum' in options
+    if unroll_w0_sum:
+        bitboard_evaluator = me_mod._mobility_value_unrolled
     root_snapshot: _Snapshot = (
         bb_mod.BitPosition.from_rows(rows) if backend == 'bitboard' and root_moves else rows
     )
@@ -550,6 +613,8 @@ def search_iterative(
             child = apply_move(snapshot, turn, move)
             ai_engine.validate_position(child, turn)
             return child
+        if known_coordinate:
+            return snapshot._play_known_coordinate(turn, move)
         return snapshot.play(turn, move)
 
     def _tt_key(snapshot: _Snapshot, turn: str) -> ai_engine._TTKey:
@@ -639,6 +704,8 @@ def search_iterative(
         ply: int = 0,
         hint: _PrincipalLine = (),
         precomputed_moves: ai_engine.LegalMoves | None = None,
+        precomputed_mask: int | None = None,
+        reused_pass: bool = False,
     ) -> tuple[float, ai_engine.Move | None]:
         """root順と厳密改善を保つAlpha-Beta。実呼出しを中断前に計数する。"""
         nonlocal nodes, leaves, passes, cutoffs, used_heuristic, profile_key_ns
@@ -688,13 +755,40 @@ def search_iterative(
                                 hash_move_stats.same_iteration_hits += 1
                         if profile and move_started:
                             hash_move_stats.lookup_ns += time.perf_counter_ns() - move_started
-        moves = (
-            known
-            if known is not None
-            else precomputed_moves
-            if precomputed_moves is not None
-            else _legal(snapshot, turn)
-        )
+        leaf_mask: int | None = None
+        if (
+            remaining == 0
+            and (share_leaf_mask or skip_leaf_coordinates)
+            and not isinstance(snapshot, tuple)
+            and known is None
+            and tt_move is None
+        ):
+            leaf_mask = precomputed_mask
+            if leaf_mask is None:
+                _check()
+                leaf_mask = snapshot.legal_mask(turn)
+                moves = (
+                    bb_mod.legal_moves_from_mask(leaf_mask)
+                    if share_leaf_mask and not skip_leaf_coordinates
+                    else ()
+                )
+                _check()
+            else:
+                moves = precomputed_moves if precomputed_moves is not None else ()
+            has_moves = bool(leaf_mask)
+        else:
+            if reused_pass:
+                # 再列挙を省いた場合も、もとの探索中断確認の位置を保つ。
+                _check()
+                _check()
+            moves = (
+                known
+                if known is not None
+                else precomputed_moves
+                if precomputed_moves is not None
+                else _legal(snapshot, turn)
+            )
+            has_moves = bool(moves)
         if hash_move_stats is not None and tt_move is not None:
             if tt_move in moves:
                 hash_move_stats.legal += 1
@@ -702,15 +796,36 @@ def search_iterative(
                 hash_move_stats.illegal += 1
                 tt_move = None
         other = 'W' if turn == 'B' else 'B'
-        if remaining == 0 or (not moves and not _legal(snapshot, other)):
+        pass_moves: ai_engine.LegalMoves | None = None
+        if reuse_pass_moves and remaining > 0 and not has_moves:
+            pass_moves = _legal(snapshot, other)
+        if remaining == 0 or (
+            not has_moves
+            and not (pass_moves if pass_moves is not None else _legal(snapshot, other))
+        ):
             _check()
             if bitboard_evaluator is not None and not isinstance(snapshot, tuple):
-                if not moves and not _legal(snapshot, other):
+                other_has_moves = True
+                if not has_moves:
+                    if pass_moves is None:
+                        other_has_moves = bool(_legal(snapshot, other))
+                    else:
+                        _check()
+                        other_has_moves = bool(pass_moves)
+                        _check()
+                if not other_has_moves:
                     value = ai_engine._terminal_score(snapshot.disc_difference(color))
                 else:
                     if time_priority:
                         used_heuristic = True
-                    black_value = bitboard_evaluator(snapshot, turn)
+                    if share_leaf_mask and leaf_mask is not None:
+                        black_value = (
+                            me_mod._mobility_value_from_mask_unrolled(snapshot, turn, leaf_mask)
+                            if unroll_w0_sum
+                            else me_mod._mobility_value_from_mask(snapshot, turn, leaf_mask)
+                        )
+                    else:
+                        black_value = bitboard_evaluator(snapshot, turn)
                     if not -1.0 <= black_value <= 1.0:
                         raise ValueError('invalid_leaf_value')
                     value = black_value if color == 'B' else -black_value
@@ -746,7 +861,17 @@ def search_iterative(
             _check()
             passes += 1
             pass_hint = hint[1:] if hint and hint[0] is None else ()
-            value, _ = _visit(snapshot, other, remaining, alpha, beta, ply=ply + 1, hint=pass_hint)
+            value, _ = _visit(
+                snapshot,
+                other,
+                remaining,
+                alpha,
+                beta,
+                ply=ply + 1,
+                hint=pass_hint,
+                precomputed_moves=pass_moves,
+                reused_pass=pass_moves is not None,
+            )
             if lines is not None:
                 lines[ply] = (None,) + lines[ply + 1]
             _check()
@@ -830,7 +955,12 @@ def search_iterative(
             _check()
             pre_moves: ai_engine.LegalMoves | None = None
             if pre_mask is not None and reuse_ordering_children:
-                pre_moves = bb_mod.legal_moves_from_mask(pre_mask)
+                if not (
+                    skip_leaf_coordinates
+                    and remaining == 1
+                    and (min_probe_depth > 0 or (share_leaf_mask and table is None))
+                ):
+                    pre_moves = bb_mod.legal_moves_from_mask(pre_mask)
                 if ordering_stats is not None:
                     ordering_stats.legal_masks_reused += 1
             child_hint = hint[1:] if move == preferred and mode != 'root-pv' else ()
@@ -844,6 +974,7 @@ def search_iterative(
                     ply=ply + 1,
                     hint=child_hint,
                     precomputed_moves=pre_moves,
+                    precomputed_mask=pre_mask if reuse_ordering_children else None,
                 )
                 _check()
                 # 根で行・列順が先の候補はfail-low同値を全窓で確定する。
@@ -864,6 +995,7 @@ def search_iterative(
                         ply=ply + 1,
                         hint=child_hint,
                         precomputed_moves=pre_moves,
+                        precomputed_mask=pre_mask if reuse_ordering_children else None,
                     )
                     _check()
             except _SearchInterrupted:

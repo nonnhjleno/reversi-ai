@@ -70,7 +70,9 @@ def _mobility(position: BitPosition) -> int:
     return _count(position.legal_mask('B')) - _count(position.legal_mask('W'))
 
 
-def _features(position: BitPosition) -> tuple[int, int, int, int, int, int, int]:
+def _features(
+    position: BitPosition, mobility: int | None = None
+) -> tuple[int, int, int, int, int, int, int]:
     """固定順で黒−白の非終局特徴を返す。"""
     black, white = position.black, position.white
     empty = _FULL ^ (black | white)
@@ -82,7 +84,7 @@ def _features(position: BitPosition) -> tuple[int, int, int, int, int, int, int]
             c_mask |= c_squares
     return (
         _count(black & _CORNERS) - _count(white & _CORNERS),
-        _mobility(position),
+        _mobility(position) if mobility is None else mobility,
         _count(_neighbors(white) & empty) - _count(_neighbors(black) & empty),
         _count(black & neighbor_empty) - _count(white & neighbor_empty),
         _stable_edges(black) - _stable_edges(white),
@@ -114,6 +116,35 @@ def _weighted(position: BitPosition, weights: tuple[int, ...], divisor: int = 50
 def _mobility_value(position: BitPosition, _turn: str) -> float:
     """中盤の係数を全ての非終局に用いる。"""
     return _weighted(position, _MIDDLE)
+
+
+def _mobility_value_from_mask(position: BitPosition, turn: str, current: int) -> float:
+    """探索で計算済みの手番側マスクを使って、同じW0値を返す。"""
+    if turn == 'B':
+        mobility = _count(current) - _count(position.legal_mask('W'))
+    else:
+        mobility = _count(position.legal_mask('B')) - _count(current)
+    return (
+        sum(value * weight for value, weight in zip(_features(position, mobility), _MIDDLE)) / 5000
+    )
+
+
+def _mobility_value_unrolled(position: BitPosition, _turn: str) -> float:
+    """W0の整数加重和を直接計算し、従来と同じ除算で値を返す。"""
+    a, b, c, d, e, f, g = _features(position)
+    wa, wb, wc, wd, we, wf, wg, _ = _MIDDLE
+    return (a * wa + b * wb + c * wc + d * wd + e * we + f * wf + g * wg) / 5000
+
+
+def _mobility_value_from_mask_unrolled(position: BitPosition, turn: str, current: int) -> float:
+    """共有マスクで求めたW0の特徴量から、zipを使わず同じ加重和を返す。"""
+    if turn == 'B':
+        mobility = _count(current) - _count(position.legal_mask('W'))
+    else:
+        mobility = _count(position.legal_mask('B')) - _count(current)
+    a, b, c, d, e, f, g = _features(position, mobility)
+    wa, wb, wc, wd, we, wf, wg, _ = _MIDDLE
+    return (a * wa + b * wb + c * wc + d * wd + e * we + f * wf + g * wg) / 5000
 
 
 def _staged(position: BitPosition, _turn: str) -> float:

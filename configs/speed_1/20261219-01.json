@@ -1,0 +1,64 @@
+{
+  "experiment": "speed-1-20261219-01",
+  "registration_observed_utc": "2026-12-18T19:27:14.814134+00:00",
+  "base_commit": "6f5b76055cd6b8a482c2bc073f02b526c5eafec1",
+  "agents_sha256": "1414cd0aca7f796d424dfba64329fb1486de761cb91f372591054ab90ea82fc3",
+  "population": "benchmark_sets/search_quality/20261215-01/development.json",
+  "population_sha256": "7d0028b37144827fbf406fe6aaf163fac633c2fe08ac7ed3a264f11763bbda09",
+  "positions": {
+    "SQ-001": "development early bucket, seven moves, low branching relative to SQ-026",
+    "SQ-026": "early/middle transition, seventeen moves, TT-3 high-branch edge",
+    "SQ-035": "middle bucket, fifteen moves, stresses ordering",
+    "SQ-049": "late middle bucket, eleven moves, many heuristic leaves at D6",
+    "SQ-065": "six empties and two moves, exact-search boundary",
+    "SQ-081": "two empties and two moves, terminal-score path",
+    "SQ-075": "six empties, no root move but opponent can play; pass is excluded from timed genmove"
+  },
+  "conditions": {
+    "A": {
+      "tt_capacity": 0,
+      "tt_value_reuse": false,
+      "tt_move_ordering": false,
+      "tt_iteration_reuse": false
+    },
+    "B": {
+      "tt_capacity": 262144,
+      "tt_value_reuse": true,
+      "tt_move_ordering": true,
+      "tt_iteration_reuse": true
+    }
+  },
+  "tt_common": {
+    "tt_key_mode": "packed",
+    "tt_replacement": "always",
+    "tt_ways": 1,
+    "tt_min_probe_depth": 2,
+    "tt_min_store_depth": 2
+  },
+  "fixed": {
+    "plain": 3,
+    "profile": 2,
+    "memory": 1,
+    "gc_off": 3,
+    "tt_profile": 1
+  },
+  "timed": {
+    "time6.5": 2,
+    "time9.0": 2
+  },
+  "micro": {
+    "repeats": 5,
+    "calls": 4096,
+    "position": "SQ-035",
+    "numpy_batch_sizes": [
+      1,
+      8,
+      64,
+      1024
+    ]
+  },
+  "execution": "serial; per-stage rotate positions by repeat, parity swap A/B; fresh child per trial; named time budgets are TT-3 policies; no genmove on pass",
+  "stop": "retain first error and raw artifacts; stop on protocol violation, missing or changed AC, concurrent Python, or changed source; fixed trials may finish early only for exact search or root pass",
+  "bench_scope": "cProfile and tracemalloc only D6; GC off comparison D6; timed protocol before/after AC, no cProfile or tracemalloc; immutable output directory",
+  "analysis": "sum per-position median of plain (paired); aggregate exclusive per-function time for profile; report pass and exact-search samples separately in interpretation; report maximum and targets of protocol, not TT-3 process wall"
+}

@@ -180,6 +180,18 @@ class BitPosition:
         opponent ^= flipped
         return BitPosition(own, opponent) if color == 'B' else BitPosition(opponent, own)
 
+    def _play_known_coordinate(self, color: str, move: ai_engine.Move) -> BitPosition:
+        """探索で検査済みの手番・盤内座標から不変の子盤面を作る。"""
+        own, opponent = self._sides(color)
+        x, y = move
+        start = 1 << (8 * y + x)
+        flipped = self._flips(own, opponent, start)
+        if not flipped:
+            raise ValueError('illegal_move')
+        own |= start | flipped
+        opponent ^= flipped
+        return BitPosition(own, opponent) if color == 'B' else BitPosition(opponent, own)
+
     def disc_difference(self, color: str) -> int:
         """指定色の石数から相手色の石数を引く。CPython 3.7でも利用できる。"""
         own, opponent = self._sides(color)
