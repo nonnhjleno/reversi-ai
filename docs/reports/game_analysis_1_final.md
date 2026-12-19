@@ -24,7 +24,7 @@
 | 最終報告書 | 完了 | 本書 |
 | Quality Full | 完了（PASS） | `quality-be1bf89bf3594d8da17a5fc7658c3b85/quality.json`（再実行なし） |
 | 原証拠・品質証拠保全 | 完了 | `20261219-01/` 無変更保全、新規結合検証は `20261219-02/` に分離保存 |
-| Git コミット | 完了予定 | 本書作成後に `research/game-analysis-1` へ日本語コミット（`main` 統合・push なし） |
+| Git コミット | 完了 | 日本語コミット `149e56d` を `research/game-analysis-1` に記録済み（`main` 統合・push なし）。本行はコミット後に更新した |
 
 ## 2. 中断復旧と Quality Full 状態復元
 
