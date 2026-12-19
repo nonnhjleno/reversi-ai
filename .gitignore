@@ -11,3 +11,6 @@ venv/
 
 # ハーネスの詳細な対局ログ（必要な評価結果は個別に保管する）
 evaluation_results/
+
+# 非公開研究資産（実戦棋譜・分析データ）
+/research_data/
