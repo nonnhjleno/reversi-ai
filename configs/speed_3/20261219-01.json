@@ -1,0 +1,245 @@
+{
+  "experiment": "speed-3-20261219-01",
+  "observed_utc": "2026-12-19T07:57:17.513205+00:00",
+  "base_commit": "0db5498d26d251257b534f3bc6d97fcb018727a0",
+  "agents_sha256": "1414cd0aca7f796d424dfba64329fb1486de761cb91f372591054ab90ea82fc3",
+  "population": "benchmark_sets/search_quality/20261215-01/development.json",
+  "population_sha256": "7d0028b37144827fbf406fe6aaf163fac633c2fe08ac7ed3a264f11763bbda09",
+  "conditions": {
+    "A": {
+      "tt_capacity": 0,
+      "tt_value_reuse": false,
+      "tt_move_ordering": false,
+      "tt_iteration_reuse": false
+    },
+    "B": {
+      "tt_capacity": 262144,
+      "tt_value_reuse": true,
+      "tt_move_ordering": true,
+      "tt_iteration_reuse": true
+    }
+  },
+  "tt_common": {
+    "tt_key_mode": "packed",
+    "tt_replacement": "always",
+    "tt_ways": 1,
+    "tt_min_probe_depth": 2,
+    "tt_min_store_depth": 2
+  },
+  "stage_a_candidates": {
+    "1a": [
+      "share_leaf_mask"
+    ],
+    "1b": [
+      "skip_leaf_coordinates"
+    ],
+    "2a": [
+      "known_coordinate"
+    ],
+    "3a": [
+      "unroll_w0_sum"
+    ]
+  },
+  "stage_a_confirm_ids": [
+    "SQ-009",
+    "SQ-010",
+    "SQ-011",
+    "SQ-012",
+    "SQ-025",
+    "SQ-027",
+    "SQ-028",
+    "SQ-041",
+    "SQ-042",
+    "SQ-043",
+    "SQ-044",
+    "SQ-057",
+    "SQ-058",
+    "SQ-059",
+    "SQ-060",
+    "SQ-073",
+    "SQ-090",
+    "SQ-091"
+  ],
+  "stage_a_repeats": 2,
+  "stage_a_protocol_ids": [
+    "SQ-001",
+    "SQ-026",
+    "SQ-065",
+    "SQ-075"
+  ],
+  "stage_a_protocol_repeats": 1,
+  "stage_b_candidates": {
+    "s1": [
+      "share_leaf_mask"
+    ],
+    "s2": [
+      "share_leaf_mask",
+      "unroll_w0_sum"
+    ],
+    "s3": [
+      "share_leaf_mask",
+      "skip_leaf_coordinates"
+    ],
+    "s4": [
+      "share_leaf_mask",
+      "unroll_w0_sum",
+      "skip_leaf_coordinates"
+    ]
+  },
+  "stage_b_ids": [
+    "SQ-009",
+    "SQ-010",
+    "SQ-011",
+    "SQ-012",
+    "SQ-025",
+    "SQ-027",
+    "SQ-028",
+    "SQ-041",
+    "SQ-042",
+    "SQ-043",
+    "SQ-044",
+    "SQ-057",
+    "SQ-058",
+    "SQ-059",
+    "SQ-060",
+    "SQ-073",
+    "SQ-090",
+    "SQ-091"
+  ],
+  "stage_b_repeats": 2,
+  "stage_c_main_ids": [
+    "SQ-081",
+    "SQ-082",
+    "SQ-083",
+    "SQ-084",
+    "SQ-065",
+    "SQ-066",
+    "SQ-067",
+    "SQ-068",
+    "SQ-049",
+    "SQ-050",
+    "SQ-051",
+    "SQ-052",
+    "SQ-033",
+    "SQ-034",
+    "SQ-035",
+    "SQ-036",
+    "SQ-017",
+    "SQ-018",
+    "SQ-019",
+    "SQ-020",
+    "SQ-001",
+    "SQ-002",
+    "SQ-003",
+    "SQ-004"
+  ],
+  "stage_c_validation_ids": [
+    "SQ-085",
+    "SQ-086",
+    "SQ-087",
+    "SQ-088",
+    "SQ-069",
+    "SQ-070",
+    "SQ-071",
+    "SQ-072",
+    "SQ-053",
+    "SQ-054",
+    "SQ-055",
+    "SQ-056",
+    "SQ-037",
+    "SQ-038",
+    "SQ-039",
+    "SQ-040",
+    "SQ-021",
+    "SQ-022",
+    "SQ-023",
+    "SQ-024",
+    "SQ-005",
+    "SQ-006",
+    "SQ-007",
+    "SQ-008"
+  ],
+  "stage_c_repeats": 2,
+  "timed_ids": [
+    "SQ-001",
+    "SQ-026",
+    "SQ-035",
+    "SQ-049",
+    "SQ-065",
+    "SQ-081",
+    "SQ-075"
+  ],
+  "stage_d_repeats": 2,
+  "critical_ids": [
+    "SQ-072",
+    "SQ-074",
+    "SQ-076",
+    "SQ-087",
+    "SQ-089",
+    "SQ-092"
+  ],
+  "reference_sha256": {
+    "SQ-001": "6a80679cc78e764d129d7f788a010b7ead410f22b6035090b5b05cf5c1c06df9",
+    "SQ-026": "2a58541c1486048fa9f2e5fc2c78793fbe3a287ffffb7447a75fcd32929637a1",
+    "SQ-035": "17799703aa50eca306e429718edf368bbfaf1624fc94b1b4139bde084ccf2a2b",
+    "SQ-049": "9da9c227cc9e9493d416222291e7de748ff16e73a929b9bc4347721dee78dd18",
+    "SQ-065": "063f27a7e8a4aab49159c0c64837dac14ed4d37407f54d8b85b16974ccd65e72",
+    "SQ-081": "9a2059e7129ae99e5483fb5c86062f68ce2e2b12ec57919cfdf5f19ca6e84275",
+    "SQ-075": "6fc14e22f64b8f74db897b7523902e5d22702521f098cbfb2f7e0f9d3fcadc0d",
+    "SQ-072": "ef0e24570781ef9e0eebed7fc6d50dc123907cf5e5b050169231479bf8413056",
+    "SQ-074": "19da312891c2f36569607594c97ab37ab376a7ae08b840ae99fdbf9281c44056",
+    "SQ-076": "01402ceea8e858cb537c227575d90631a8aeb3155eb01925b1b19653889a3c94",
+    "SQ-087": "cc4018d965069322343ce75449136c3679ea414e49aa43fac2a4390df0e0176b",
+    "SQ-089": "e2106cfe91a38b1f92452d0ba515358a637e0db6f182537c690310238559c1eb",
+    "SQ-092": "db26f1a12328780f8362a5a62faa672c4dfbf3e3d6155d498709b734f4555964"
+  },
+  "bootstrap": {
+    "repeats": 10000,
+    "seed": 2026121903,
+    "interval": 0.95
+  },
+  "python_hash_seed": "0",
+  "speed2_evidence": "docs/reports/speed_2/evidence.tar.gz",
+  "speed2_evidence_sha256": "6f2cc820d912ea43357095a19fa4ce32e816e974050b99469c56d4791ad6de4e",
+  "speed2_reuse": "read-only reuse of Speed-2 evidence summaries for screen/confirm/oracle/protocol context; new Speed-3 code reruns confirm18, oracle, protocol subset, combos, Stage C and Stage D",
+  "positions_rule": "all confirm/Stage C/Stage D IDs are split development; unused confirm IDs were registered before viewing any Speed-3 timing; speed selection counts all positions and reports endgame/pass rows separately",
+  "order": "paired neighboring trials in AB/BA order; repeats alternate parity by position index; single Stage A protocol repeat uses alternating order",
+  "bootstrap_rule": "paired position median of new/ref elapsed ratio; 10,000 bootstrap resamples of positions; 95% interval uses draws[repeats//40] and draws[repeats-repeats//40-1]",
+  "stage_a_rule": "confirm 18 unused positions x 2 repeats on A/B for 1a/1b/2a/3a; exact D1-D6 tree match; oracle; real protocol on 4 IDs x 2 budgets x 1 repeat",
+  "stage_b_rule": "compare s1 (reused from stage A) and s2/s3/s4 on confirm18 x 2 repeats on A/B; select s5 = best of s1-s4 plus known_coordinate by lowest mean A/B median ratio, tie break fewer options then s1,s2,s3,s4; measure multiplicative interaction and per-position overlap",
+  "stage_c_rule": "baseline-vs-baseline, 1a, best multi-option Stage B candidate, and each best-candidate removal on main24 and validation24 x 2 repeats on A/B; save per-position direction, slower positions, endgame and pass data",
+  "stage_d_rule": "baseline, 1a, best candidate at time6.5/time9.0 (internal 6.5s/9.0s, external targets 7.0s/9.5s, hard 10s) on 7 timed IDs x 2 repeats on A/B; save depth, exact, nodes, NPS, D8 agreement/regret, overshoot, delay, unwind, startup, routine, memory",
+  "adoption_policy": {
+    "measure": "improvement_pct = (1 - paired_median_ratio) * 100; positive is faster",
+    "reproducible": "95% bootstrap CI upper bound of ratio < 1 in every required condition/set",
+    "priority": {
+      "min_improvement_pct": 5.0,
+      "require": "reproducible in all A/B required sets"
+    },
+    "integrated_candidate": {
+      "min_improvement_pct": 2.0,
+      "max_exclusive": 5.0,
+      "require": "reproducible in all A/B required sets"
+    },
+    "small_candidate": {
+      "min_improvement_pct": 0.0,
+      "max_exclusive": 2.0,
+      "require": "reproducible in all A/B required sets and simple implementation"
+    },
+    "hold_pending": "improvement positive but not reproducible, or mixed direction, or insufficient evidence",
+    "reject_worse": "median ratio > 1 with CI lower bound > 1 in a condition/set",
+    "required_sets_single": "Stage A confirm18 A and B; Stage C main/validation A/B when available",
+    "required_sets_combination": "Stage C main/validation A/B",
+    "implementation_simple": {
+      "share_leaf_mask": true,
+      "skip_leaf_coordinates": true,
+      "known_coordinate": true,
+      "unroll_w0_sum": true,
+      "combination_rule": "all component options simple"
+    },
+    "no_after_the_fact_exceptions": true
+  },
+  "selection_rule": "speed3_best is selected from Stage C configurations (1a, best multi-option candidate, removals) whose Stage D safety is valid when tested, ranked by worst-case Stage C improvement across A-main/A-validation/B-main/B-validation, requiring worst-case point estimate > 0; tie break fewer options then fixed order 1a,best,removals. Record best separately for A and B if different.",
+  "isolation": "single worker, fixed source and registration, per-output OS lease, AC and other Python checked before/after, retain all attempts, reuse hash-verified completed pairs",
+  "predecessor": "speed-2-20261219-02"
+}

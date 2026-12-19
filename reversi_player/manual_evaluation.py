@@ -136,6 +136,17 @@ def _mobility_value_unrolled(position: BitPosition, _turn: str) -> float:
     return (a * wa + b * wb + c * wc + d * wd + e * we + f * wf + g * wg) / 5000
 
 
+def _mobility_value_from_mask_unrolled(position: BitPosition, turn: str, current: int) -> float:
+    """共有マスクで求めたW0の特徴量から、zipを使わず同じ加重和を返す。"""
+    if turn == 'B':
+        mobility = _count(current) - _count(position.legal_mask('W'))
+    else:
+        mobility = _count(position.legal_mask('B')) - _count(current)
+    a, b, c, d, e, f, g = _features(position, mobility)
+    wa, wb, wc, wd, we, wf, wg, _ = _MIDDLE
+    return (a * wa + b * wb + c * wc + d * wd + e * we + f * wf + g * wg) / 5000
+
+
 def _staged(position: BitPosition, _turn: str) -> float:
     """空き数で序盤・中盤・終盤の係数を選ぶ。"""
     occupied = _count(position.black | position.white)
