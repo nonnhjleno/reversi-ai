@@ -1,0 +1,247 @@
+{
+  "experiment": "tt-4-20261220-01",
+  "base_commit": "fc3cafe8fe63bca3b54c7c939154614e004cd5b1",
+  "python": "CPython 3.13.5 direct Windows",
+  "purpose": "Factorial comparison of speed3_best and tt3_best, with B versus D primary.",
+  "conditions": {
+    "A": {
+      "tt": {
+        "tt_capacity": 0,
+        "tt_value_reuse": false,
+        "tt_move_ordering": false,
+        "tt_iteration_reuse": false
+      },
+      "speed_options": []
+    },
+    "B": {
+      "tt": {
+        "tt_capacity": 0,
+        "tt_value_reuse": false,
+        "tt_move_ordering": false,
+        "tt_iteration_reuse": false
+      },
+      "speed_options": [
+        "share_leaf_mask",
+        "skip_leaf_coordinates",
+        "known_coordinate",
+        "unroll_w0_sum"
+      ]
+    },
+    "C": {
+      "tt": {
+        "tt_capacity": 262144,
+        "tt_value_reuse": true,
+        "tt_move_ordering": true,
+        "tt_iteration_reuse": true
+      },
+      "speed_options": []
+    },
+    "D": {
+      "tt": {
+        "tt_capacity": 262144,
+        "tt_value_reuse": true,
+        "tt_move_ordering": true,
+        "tt_iteration_reuse": true
+      },
+      "speed_options": [
+        "share_leaf_mask",
+        "skip_leaf_coordinates",
+        "known_coordinate",
+        "unroll_w0_sum"
+      ]
+    }
+  },
+  "tt_common": {
+    "tt_key_mode": "packed",
+    "tt_replacement": "always",
+    "tt_ways": 1,
+    "tt_min_probe_depth": 2,
+    "tt_min_store_depth": 2
+  },
+  "ordering": "adap-d3-ekh-m1",
+  "evaluation": "manual-mobility",
+  "backend": "bitboard",
+  "python_hash_seed": "0",
+  "single_worker": true,
+  "population": "benchmark_sets/search_quality/20261215-01/development.json",
+  "main_ids": [
+    "SQ-081",
+    "SQ-082",
+    "SQ-083",
+    "SQ-084",
+    "SQ-065",
+    "SQ-066",
+    "SQ-067",
+    "SQ-068",
+    "SQ-049",
+    "SQ-050",
+    "SQ-051",
+    "SQ-052",
+    "SQ-033",
+    "SQ-034",
+    "SQ-035",
+    "SQ-036",
+    "SQ-017",
+    "SQ-018",
+    "SQ-019",
+    "SQ-020",
+    "SQ-001",
+    "SQ-002",
+    "SQ-003",
+    "SQ-004"
+  ],
+  "validation_ids": [
+    "SQ-085",
+    "SQ-086",
+    "SQ-087",
+    "SQ-088",
+    "SQ-069",
+    "SQ-070",
+    "SQ-071",
+    "SQ-072",
+    "SQ-053",
+    "SQ-054",
+    "SQ-055",
+    "SQ-056",
+    "SQ-037",
+    "SQ-038",
+    "SQ-039",
+    "SQ-040",
+    "SQ-021",
+    "SQ-022",
+    "SQ-023",
+    "SQ-024",
+    "SQ-005",
+    "SQ-006",
+    "SQ-007",
+    "SQ-008"
+  ],
+  "timed_ids": [
+    "SQ-001",
+    "SQ-026",
+    "SQ-035",
+    "SQ-049",
+    "SQ-065",
+    "SQ-081",
+    "SQ-075"
+  ],
+  "critical_ids": [
+    "SQ-072",
+    "SQ-074",
+    "SQ-076",
+    "SQ-087",
+    "SQ-089",
+    "SQ-092"
+  ],
+  "fixed_repeats": 2,
+  "timed_repeats": 2,
+  "reference_sha256": {
+    "SQ-001": "6a80679cc78e764d129d7f788a010b7ead410f22b6035090b5b05cf5c1c06df9",
+    "SQ-026": "2a58541c1486048fa9f2e5fc2c78793fbe3a287ffffb7447a75fcd32929637a1",
+    "SQ-035": "17799703aa50eca306e429718edf368bbfaf1624fc94b1b4139bde084ccf2a2b",
+    "SQ-049": "9da9c227cc9e9493d416222291e7de748ff16e73a929b9bc4347721dee78dd18",
+    "SQ-065": "063f27a7e8a4aab49159c0c64837dac14ed4d37407f54d8b85b16974ccd65e72",
+    "SQ-081": "9a2059e7129ae99e5483fb5c86062f68ce2e2b12ec57919cfdf5f19ca6e84275",
+    "SQ-075": "6fc14e22f64b8f74db897b7523902e5d22702521f098cbfb2f7e0f9d3fcadc0d",
+    "SQ-072": "ef0e24570781ef9e0eebed7fc6d50dc123907cf5e5b050169231479bf8413056",
+    "SQ-074": "19da312891c2f36569607594c97ab37ab376a7ae08b840ae99fdbf9281c44056",
+    "SQ-076": "01402ceea8e858cb537c227575d90631a8aeb3155eb01925b1b19653889a3c94",
+    "SQ-087": "cc4018d965069322343ce75449136c3679ea414e49aa43fac2a4390df0e0176b",
+    "SQ-089": "e2106cfe91a38b1f92452d0ba515358a637e0db6f182537c690310238559c1eb",
+    "SQ-092": "db26f1a12328780f8362a5a62faa672c4dfbf3e3d6155d498709b734f4555964"
+  },
+  "bootstrap": {
+    "seed": 2026122004,
+    "repeats": 10000,
+    "interval": 0.95,
+    "unit": "position; keep paired repeats together"
+  },
+  "schedule": "For each position and repeat rotate A,B,C,D by position index plus repeat; reverse order on alternate repeats. Runs are serial.",
+  "stage_a": "Independent endgame and critical oracle for A-D; D1-D6 value and legal move equality across conditions; exact complete search-tree equality A/B and C/D; TT collision, bounds, pass and reuse regression tests.",
+  "stage_b": "D1-D6 on main24 and validation24, 2 repeats per condition. Compare A:B,A:C,A:D,B:D,C:D. Report per-position paired median time ratios, bootstrap interval, nodes, NPS, TT diagnostics, peak working set, additive and multiplicative interactions.",
+  "stage_c": "time6.5 and time9.0 on main24 and validation24, 2 repeats per condition; collect search elapsed, depth, exact, nodes, NPS, D8 agreement and regret where reference exists, TT diagnostics and peak working set.",
+  "stage_d": "real persistent protocol on timed7, two repeats per condition and both budgets; record process startup, first name, genmove external response and internal search separately, ordinary commands, shutdown, peak memory and deadline failures.",
+  "stage_e": {
+    "dataset_role": "development_regression",
+    "benchmark_path": "../game-analysis-1/evaluation_results/game-analysis-1/20261219-01/regression_benchmark.json",
+    "benchmark_sha256": "4a48a874c0a15c495492d5573129f60d9ba4fd1cb138b289a2f69f1e939446c1",
+    "positions": 56,
+    "conditions": [
+      "B",
+      "D",
+      "candidate_c_frozen"
+    ],
+    "budget": "6.5 seconds for new measurements; retain 1 second historical results separately",
+    "candidate_c_path": "submissions/candidate-c/ranger-candidate-c-adap-d3-ekh-m1-20261218-2a891a8.zip",
+    "candidate_c_sha256": "0e0ac3ce5604684b50ca7b0dbfc5b82575e36c1a80a72c844f95593349c48d91"
+  },
+  "response_targets_ns": {
+    "time6.5": 7000000000,
+    "time9.0": 9500000000,
+    "hard": 10000000000
+  },
+  "selection": {
+    "primary": "B versus D fixed-depth per-position median D/B time ratio in both main and validation sets.",
+    "priority": "5% or greater shorter in both sets with bootstrap upper interval below 1",
+    "integrated": "2% to less than 5% shorter in the worse set with both intervals below 1",
+    "small": "positive to less than 2% shorter in the worse set with both intervals below 1 and implementation simple",
+    "hold": "any worse-set point estimate nonpositive, interval crossing 1, safety or quality evidence incomplete, or material search-quality regression",
+    "correctness": "no illegal moves, crashes, external hard deadline breaches, or oracle disagreements; target response exceedances must be zero",
+    "quality": "D8 regret mean must not increase and agreement rate must not decline in either budget and set where both are observed; report all position-wise differences",
+    "resources": "peak working set below 2,000,000,000 bytes; ordinary commands within 1s; first name within 10s",
+    "fallback": "if D is not qualified, select B for Candidate-D preparation and record reasons; no formal adoption in this experiment"
+  },
+  "environment": {
+    "power": "AC required before and after every trial",
+    "isolation": "single runner, no other Python process; OS lease and pair-level resume",
+    "canary": "registered fixed position SQ-001 baseline A fixed6.5 before each stage and after each stage; pause if either elapsed exceeds twice first baseline canary elapsed",
+    "cpu": "record wall and process CPU elapsed, system CPU ticks and process inventory before and after every trial",
+    "source_unchanged": "record and compare all source hashes and preregistration at start, resume and completion"
+  },
+  "source_sha256": {
+    "AGENTS.md": "1414cd0aca7f796d424dfba64329fb1486de761cb91f372591054ab90ea82fc3",
+    "benchmark_sets/search_quality/20261215-01/development.json": "7d0028b37144827fbf406fe6aaf163fac633c2fe08ac7ed3a264f11763bbda09",
+    "configs/speed_3/20261219-01.json": "33f7beeb16851970a126d372f65cf7cd9f4a831aec25f8fbacf68b0a54b981cb",
+    "configs/tt_3/20261219-01.json": "4c8e7e349f6a142e63e27c0cb3448ad2a3ac429d42c4abb088f8bfd24f1e637d",
+    "docs/reports/tt_3/evidence.tar.gz": "319028a02010ec2cb4fd633f2dea96faab53972fc686a3d7932c596e42f5ed20",
+    "docs/reports/speed_2/evidence.tar.gz": "6f2cc820d912ea43357095a19fa4ce32e816e974050b99469c56d4791ad6de4e",
+    "submissions/candidate-c/ranger-candidate-c-adap-d3-ekh-m1-20261218-2a891a8.zip": "0e0ac3ce5604684b50ca7b0dbfc5b82575e36c1a80a72c844f95593349c48d91",
+    "../game-analysis-1/evaluation_results/game-analysis-1/20261219-01/regression_benchmark.json": "4a48a874c0a15c495492d5573129f60d9ba4fd1cb138b289a2f69f1e939446c1",
+    "reversi_player/ai_engine.py": "3d6d5f4f1fd1c5a5d872e6b360f7213e5f45fdfcedee690062ed9140c1034b82",
+    "reversi_player/bitboard.py": "825398d6c195e12a250893e6048d69fb431d75614261ab1dd29fdd8a774035c9",
+    "reversi_player/manual_evaluation.py": "f9a291d70019249623889fe13e9341f73c4d843a90fbb4534b7ba99fcd881c1a",
+    "reversi_player/nn_evaluation.py": "a6c1b97262ff31291a4a02aaf964cb7dfd1d7ff4b2b5941081f98c89b4c93caa",
+    "reversi_player/ntuple.py": "3c7b3b65389fe4ec39c2eb559c0747d04b877a5f446b21e31947dfb8ebcf9ab6",
+    "reversi_player/ntuple_bitboard.py": "a3958572d3fd14a75a492e9f5b76e2678181f8811e5891656ae1d73307176c54",
+    "reversi_player/ntuple_io.py": "04fa92abf71959441336026859d7a285889926404c1aa2c46c915127cf66b3d6",
+    "reversi_player/phase6_player.py": "6e707c6bf1c95ee93f157f0835d4a3c7f8578e7c2157325a9e51b7d77a0c1e46",
+    "reversi_player/reversi.py": "e075bf4aa8fa412219282e577e79035c9f03a69b54a994614fbc814b543a17b6",
+    "reversi_player/search_trace.py": "4ca99029ef8f62a6b787d68d681a61a330c7e02fa1640d70731d6df9556551f9",
+    "reversi_player/timed_search.py": "bb2635ab552ab3709dffe5406d9b5ea3e8158ae3d51a4fb195d80f70a62a597b",
+    "reversi_player/web.py": "166987cc31f011152b7df36403e5e74943f3438bc081cdef38dec9ac4e4a6b05",
+    "reversi_player/response_config.json": "092b2c88fdc3c341c3bbb72e88eb8df853135c882a0f8e0f7bd4535ee28526ef",
+    "harness/protocol.py": "1e9f06174789df450ccc8ad6928b49bdc5646b0e93bc56a66d91ec69c8b4303e",
+    "harness/referee.py": "e691c07dcf0a0d081a07fea8afbe405728fb35dcdcc7f7e0ac939be6393928cf",
+    "tools/speed_1.py": "54625b2951087089aaf909363d0ced687676b8876b13e5fdbf92480dab6b37c4",
+    "tools/speed_1_worker.py": "435f4e4f354589df371674cdd3c0c5acdd4ad9eddd79f393c18905fa458fd4eb",
+    "tools/speed_3.py": "82572d86cf011f776411cd1fe8ca758a76d6b1b205958c83b79d0e64892c120c",
+    "tools/speed_3_worker.py": "f329bc33e8f9c733dacd29fe0d6c1bbeb3ede9a84b9083c9873bc2b9dd725de2",
+    "tools/tt_3.py": "a331a19d9c42d71f0fe05d90e8cccd9a7129512f72eebdeeea0e894918d9be56",
+    "tools/game_analysis_compare.py": "4d2bed7e2b40de2781500981a8e92cb8fcfbfeb4e9b54497b8101fb50d0f3e9b",
+    "tools/game_analysis_analysis.py": "e52700e48943596313e55bf7f69d51f5d67e6b4e2120e974304ea445d40bc739",
+    "tools/development_pairs.py": "e8c4edbf838cd8d073c3957c2b17c4020410cdaae5310e9a4c55039575af333e",
+    "tools/experiment_environment.py": "fdbff1ec74821594204b395b57b18c56075728806129df9e19ede0ef0c22286b"
+  },
+  "prior_evidence": {
+    "speed_3_registration_sha256": "dc175244173b0697249afa7bd10a0199786b3a32fc61efec626e9d12cf3d6aaa",
+    "speed_3_stage_c_sha256": "50db278053ecef97259e863b691bda7a78c816032df7b759a6ce3e96f8ea05ba",
+    "speed_3_stage_d_sha256": "06f88d8c7cb16a13dfd26cb5d3190a02945d503aedc598f732aeb4f28e039832"
+  },
+  "constraints": [
+    "no held-out formal data or seeds",
+    "no Candidate-C modification",
+    "no Candidate-D independent 100-game matches",
+    "no upload of private game records",
+    "no main integration or push"
+  ]
+}

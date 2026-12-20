@@ -1430,3 +1430,7 @@ Windows直接CPython 3.13.5で関連256件を確認した。正式Fullは初回�
 `tools/environment_calibration_measure.py`を`pyproject.toml`のstrict mypy対象へ追加した。初回Fullでtyping scope未登録が検出されたため、scopeへ登録し、module内のJSON/object境界、Windows API引数型、既存環境関数の明示importをstrict条件のまま整理した。関連6件とCandidate-A runner16件、scope/quality runner回帰8件が成功し、strict mypyは56 sourceで0診断。
 
 Full品質ゲートの初回はscope漏れが原因でpytest 2,241件中16失敗・16errorとなった。設定修正後の2回目Fullは11工程すべてPASS、pytest 2,241成功・0失敗・0error、独立smoke成功。証拠は`evaluation_results/quality-096115cd8dbe42aaab716559f7637e10/quality.json`と同runのJUnit/evidence。校正実験の実行結果・CPU測定・登録の意味は[Environment Calibration報告](reports/environment_calibration/20261214_environment_calibration.md)を参照。評価契約、schema、Candidate-A/A2の判定は変更していない。
+
+## TT-4の品質scope追加（2026-12-20）
+
+`tools/tt_4.py`、`tools/tt_4_followup.py`、`tools/tt_4_game.py`、`tools/tt_4_frozen_worker.py`、`tools/candidate_d.py` をstrict mypy対象に登録した。TT-4の再開時hash検証とCandidate-D準備入口を関連テストで確認し、既存の評価契約やstrict条件は変更していない。最初のFullではテストの整形と、プロセスに継承されたGit設定の空値欠落によるpytest失敗を記録した。最終Fullと原証拠の結果は[TT-4最終報告](reports/tt_4_final.md)に記録する。
