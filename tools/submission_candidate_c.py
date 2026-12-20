@@ -231,8 +231,10 @@ def verify_git(root: Path, target: object) -> str:
     return head
 
 
-def _quality_evidence(config: Raw, root: Path) -> Raw:
-    """Candidate-C用Research Fullのscope・資産・source・publicationを共通検証で照合する。"""
+def _quality_evidence(
+    config: Raw, root: Path, research_group: str = RESEARCH_GROUP
+) -> Raw:
+    """正式評価用Research Fullのscope・資産・source・publicationを共通検証で照合する。"""
     spec = _require_dict(config['quality'], 'quality', {'report'})
     report_dir = (root / _safe_relative(spec['report'], 'quality.report')).resolve()
     return cast(
@@ -241,7 +243,7 @@ def _quality_evidence(config: Raw, root: Path) -> Raw:
             report_dir,
             root,
             required_scope='research-full',
-            research_group=RESEARCH_GROUP,
+            research_group=research_group,
         ),
     )
 
@@ -919,9 +921,9 @@ def _canary_faults(sample: Raw, reference: Raw | None, canary: Raw) -> list[str]
     return faults
 
 
-def _pair_key(index: int, case_id: str) -> str:
+def _pair_key(index: int, case_id: str, group: str = 'c') -> str:
     """run_pairsのpair key規約に合う、決定的で安全なpair名を返す。"""
-    return f'{index + 1:02}-c-{case_id[:8]}'
+    return f'{index + 1:02}-{group}-{case_id[:8]}'
 
 
 def _append_jsonl(path: Path, record: Raw) -> None:
@@ -992,7 +994,17 @@ def _retry_cause(environment_record: Raw, report: Raw) -> str | None:
 
 
 class Campaign:
-    """1実験の事前登録・起動ゲート・pair取得・再検証・統計を管理する。"""
+    """1実験の事前登録・起動ゲート・pair取得・再検証・統計を管理する。
+
+    候補系統ごとに異なる設定は属性で上書きし、共通の契約検証は維持する。
+    """
+
+    module = 'tools.submission_candidate_c'
+    research_group = RESEARCH_GROUP
+    pair_group = 'c'
+    stage = 'candidate-c'
+    draft_output_root = 'evaluation_results/submission-c/_draft'
+    markdown_label = 'Candidate-C'
 
     def __init__(
         self,
@@ -1015,11 +1027,15 @@ class Campaign:
         self.output = (
             self.root / str(output_root) / str(experiment)
             if isinstance(experiment, str) and experiment
-            else self.root / 'evaluation_results/submission-c/_draft'
+            else self.root / self.draft_output_root
         )
         self.probe = probe or _protocol_probe
         self.identity_func = identity_func
         self.sleep_func = sleep_func
+
+    def _pair_key(self, index: int, case_id: str) -> str:
+        """この実験系統のpair名を返す。"""
+        return _pair_key(index, case_id, self.pair_group)
 
     def _a(self) -> Raw:
         """候補Aの設定を返す。"""
@@ -1086,7 +1102,7 @@ class Campaign:
         for index, entry in enumerate(self._selected_entries()):
             jobs.append(
                 {
-                    'key': _pair_key(index, str(entry['case_id'])),
+                    'key': self._pair_key(index, str(entry['case_id'])),
                     'index': index,
                     'case_id': entry['case_id'],
                     'orbit_id': entry['orbit_id'],
@@ -1178,7 +1194,7 @@ else:
                 '-X',
                 'utf8',
                 '-m',
-                'tools.submission_candidate_c',
+                self.module,
                 '--config',
                 str(self.config_path),
                 'resume' if resume else 'run',
@@ -1217,7 +1233,7 @@ else:
         _validate_shape(self.config, self.root)
         _verify_source(self._a(), self.root, label='candidates.A')
         frozen, _ = _frozen_info(self.config, self.root, self.output, extract=False)
-        quality = _quality_evidence(self.config, self.root)
+        quality = _quality_evidence(self.config, self.root, self.research_group)
         _verify_seeds(self.config, self.root, self.config_path)
         self._selected_entries()
         config_a, config_b = _budget_configs(self.config, self._baseline_sha(frozen))
@@ -1275,7 +1291,7 @@ else:
         """全起動条件を検証し、後から再照合できる登録を排他保存する。"""
         _validate_shape(self.config, self.root)
         head = verify_git(self.root, self.config['target_commit'])
-        quality = _quality_evidence(self.config, self.root)
+        quality = _quality_evidence(self.config, self.root, self.research_group)
         frozen, _ = _frozen_info(self.config, self.root, self.output, extract=False)
         _verify_seeds(self.config, self.root, self.config_path)
         entries = self._selected_entries()
@@ -1324,7 +1340,7 @@ else:
         """登録内容が現在の設定・source・品質・凍結対象と一致するか返す。"""
         try:
             _validate_shape(self.config, self.root)
-            quality = _quality_evidence(self.config, self.root)
+            quality = _quality_evidence(self.config, self.root, self.research_group)
             frozen, _ = _frozen_info(self.config, self.root, self.output, extract=False)
             _verify_seeds(self.config, self.root, self.config_path)
             entries = self._selected_entries()
@@ -1755,7 +1771,7 @@ else:
         jobs = self._jobs()
         frozen, _ = _frozen_info(self.config, self.root, self.output, extract=True)
         self._check_live_launch()
-        guard = environment.Environment(self.output, POWER, stage='candidate-c')
+        guard = environment.Environment(self.output, POWER, stage=self.stage)
         launch_identity: Identity | None = None
         try:
             with development_pairs._lease(self.output / 'run.lock'), guard.hold():
@@ -1888,7 +1904,7 @@ else:
         decided = 0
         next_pair: str | None = None
         for index, case_id in enumerate(selected):
-            key = _pair_key(index, case_id)
+            key = self._pair_key(index, case_id)
             path = self.output / 'pairs' / key / 'pair_resolution.json'
             if path.is_file():
                 value = _read(path)
@@ -1949,7 +1965,7 @@ else:
         rows: list[Raw] = []
         missing: list[Raw] = []
         for index, case_id in enumerate(selected):
-            key = _pair_key(index, case_id)
+            key = self._pair_key(index, case_id)
             job = {'key': key, 'index': index, 'case_id': case_id}
             resolution = self._pair_resolution(job)
             if resolution.get('status') != 'eligible_final':
@@ -1979,7 +1995,7 @@ else:
         fault_labels: Counter[str] = Counter()
         real_errors = 0
         for index, case_id in enumerate(selected):
-            key = _pair_key(index, case_id)
+            key = self._pair_key(index, case_id)
             resolution = self._pair_resolution({'key': key})
             status = str(resolution.get('status', 'missing'))
             statuses[status] += 1
@@ -2022,7 +2038,7 @@ else:
     def _markdown(self, result: Raw) -> str:
         """analysis.jsonから再利用できる決定的な日本語Markdownを組み立てる。"""
         lines = [
-            f'# Candidate-C 独立評価集計: {result.get("experiment")}',
+            f'# {self.markdown_label} 独立評価集計: {result.get("experiment")}',
             '',
             f'- status: `{result.get("status")}`',
             f'- qualified: `{result.get("qualified")}`',
@@ -2443,10 +2459,15 @@ else:
         }
 
 
-def main() -> int:
-    """PowerShell用Candidate-C plan/register/run/resume/status/pause/analyze/archive CLI。"""
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--config', type=Path, default=DEFAULT_CONFIG)
+def main(
+    *,
+    campaign_type: type[Campaign] = Campaign,
+    default_config: Path = DEFAULT_CONFIG,
+    description: str | None = None,
+) -> int:
+    """PowerShell用 plan/register/run/resume/status/pause/analyze/archive CLI。"""
+    parser = argparse.ArgumentParser(description=description or __doc__)
+    parser.add_argument('--config', type=Path, default=default_config)
     parser.add_argument(
         '--resume', action='store_true', help='launchコマンドで既存登録から再開する'
     )
@@ -2470,7 +2491,7 @@ def main() -> int:
     )
     args = parser.parse_args()
     try:
-        campaign = Campaign(args.config)
+        campaign = campaign_type(args.config)
         if args.command == 'plan':
             result = campaign.plan()
         elif args.command == 'register':

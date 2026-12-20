@@ -24,6 +24,12 @@
       "sha256": "89292c86b1bc90d71468c9361b1e851c98129c324f10f0f0b9830a6dcae736b1",
       "purpose": "Registered development smoke population used to reproduce the Candidate-B smoke selection",
       "provenance": "benchmark_sets/submission_candidate_b/20261214-01.preregistration-draft.json smoke population_path and population_sha256; local research asset, not supplied by CI"
+    },
+    "candidate-c-frozen-submission": {
+      "path": "sb/submissions/candidate-c/ranger-candidate-c-adap-d3-ekh-m1-20261218-2a891a8.zip",
+      "sha256": "0e0ac3ce5604684b50ca7b0dbfc5b82575e36c1a80a72c844f95593349c48d91",
+      "purpose": "Frozen Candidate-C submission used as the comparison baseline for Candidate-D formal evaluation",
+      "provenance": "submissions/candidate-c/ranger-candidate-c-adap-d3-ekh-m1-20261218-2a891a8.zip at main commit 6bda859 (source branch submission/candidate-c-freeze, submission_source_commit 2a891a8a3fd01d83fedf57ef875ff5fe01446152); local research asset mirror, not supplied by CI"
     }
   },
   "groups": {
@@ -38,6 +44,9 @@
     ],
     "research-candidate-c": [
       "phase10b-frozen-candidate"
+    ],
+    "research-candidate-d": [
+      "candidate-c-frozen-submission"
     ]
   },
   "test_requirements": {
@@ -64,6 +73,12 @@
     ],
     "research_tests/test_candidate_c_preparation.py::test_frozen_submission_target_matches_registered_public_asset": [
       "phase10b-frozen-candidate"
+    ],
+    "research_tests/test_candidate_d_preparation.py::test_candidate_d_research_suite_assets_resolve_independently": [
+      "candidate-c-frozen-submission"
+    ],
+    "research_tests/test_candidate_d_preparation.py::test_frozen_candidate_c_target_matches_registered_public_asset": [
+      "candidate-c-frozen-submission"
     ]
   },
   "research_suites": {
@@ -74,6 +89,10 @@
     "research-candidate-c": [
       "research_tests/test_candidate_c_preparation.py::test_candidate_c_research_suite_assets_resolve_independently",
       "research_tests/test_candidate_c_preparation.py::test_frozen_submission_target_matches_registered_public_asset"
+    ],
+    "research-candidate-d": [
+      "research_tests/test_candidate_d_preparation.py::test_candidate_d_research_suite_assets_resolve_independently",
+      "research_tests/test_candidate_d_preparation.py::test_frozen_candidate_c_target_matches_registered_public_asset"
     ]
   }
 }
