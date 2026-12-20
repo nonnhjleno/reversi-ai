@@ -231,9 +231,7 @@ def verify_git(root: Path, target: object) -> str:
     return head
 
 
-def _quality_evidence(
-    config: Raw, root: Path, research_group: str = RESEARCH_GROUP
-) -> Raw:
+def _quality_evidence(config: Raw, root: Path, research_group: str = RESEARCH_GROUP) -> Raw:
     """正式評価用Research Fullのscope・資産・source・publicationを共通検証で照合する。"""
     spec = _require_dict(config['quality'], 'quality', {'report'})
     report_dir = (root / _safe_relative(spec['report'], 'quality.report')).resolve()
