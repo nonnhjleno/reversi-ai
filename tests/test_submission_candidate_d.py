@@ -69,6 +69,14 @@ def test_candidate_d_seeds_are_distinct_and_unused() -> None:
     assert seeds & used == set()
 
 
+def test_candidate_d_setup_rejects_invalid_experiment_and_seed_reuse() -> None:
+    """Candidate-Dの準備入口がexperiment IDとseedの重複を対局前に拒否する。"""
+    with pytest.raises(ValueError, match='experiment_id_invalid'):
+        setup_d.prepare(experiment='invalid')
+    with pytest.raises(ValueError, match='setup_seeds_must_be_distinct'):
+        setup_d.prepare(selection_seed=setup_d.GENERATION_SEED)
+
+
 def test_candidate_d_baseline_launcher_uses_registered_adapter() -> None:
     """B起動wrapperがCandidate-C用アダプターと登録hashを使用する。"""
     adapter = ROOT / 'tools/submission_candidate_d_baseline.py'
