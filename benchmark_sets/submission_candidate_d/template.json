@@ -66,7 +66,8 @@
   "instrumentation": {
     "mode": "native",
     "adapter": null,
-    "adapter_sha256": null
+    "adapter_sha256": null,
+    "baseline_adapter_sha256": "6e62a5c1936817744271b0efd5917698d486452f7dab5e9f0ea8bc924808d694"
   },
   "openings": {
     "population": "submission-d/REPLACE_EXPERIMENT/eligible-held-out-population.json",

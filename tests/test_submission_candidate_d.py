@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from functools import partial
+from hashlib import sha256
+import json
 from pathlib import Path
 
 import pytest
@@ -65,3 +67,38 @@ def test_candidate_d_seeds_are_distinct_and_unused() -> None:
     assert len(seeds) == 4
     used = candidate_c._used_seeds(ROOT, setup_d.CONFIG)
     assert seeds & used == set()
+
+
+def test_candidate_d_baseline_launcher_uses_registered_adapter() -> None:
+    """B起動wrapperがCandidate-C用アダプターと登録hashを使用する。"""
+    adapter = ROOT / 'tools/submission_candidate_d_baseline.py'
+    digest = sha256(adapter.read_bytes()).hexdigest()
+    template = json.loads(setup_d.TEMPLATE.read_text(encoding='utf-8'))
+    config = json.loads(setup_d.CONFIG.read_text(encoding='utf-8'))
+    for value in (template, config):
+        assert value['instrumentation']['mode'] == 'native'
+        assert value['instrumentation']['baseline_adapter_sha256'] == digest
+    campaign = candidate_d.Campaign(setup_d.CONFIG, root=ROOT)
+    launcher = campaign._baseline_launcher()
+    assert launcher is not None
+    path, code, resolved_adapter = launcher
+    assert path == campaign.output / 'launchers' / 'B.py'
+    assert resolved_adapter == adapter
+    assert repr(str(adapter)) in code
+    assert "context.get('purpose') == 'canary'" in code
+    assert 'submission_candidate_b_preflight.py' not in code
+
+
+def test_candidate_d_adapter_keeps_frozen_default_profile() -> None:
+    """D用アダプターが凍結Candidate-Cの通常起動設定を維持する。"""
+    source = (ROOT / 'tools/submission_candidate_d_baseline.py').read_text(encoding='utf-8')
+    for required in (
+        "timed.load_policy(research_depth='time')",
+        'limit_ns=timed.MAX_TIME_BUDGET_NS',
+        'tt_capacity=0',
+        "move_ordering='adap-d3-ekh-m1'",
+        "board_backend='bitboard'",
+        "manual='manual-mobility'",
+        "if key.startswith('REVERSI_'):",
+    ):
+        assert required in source
