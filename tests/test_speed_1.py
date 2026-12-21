@@ -26,6 +26,19 @@ def test_registration_uses_development_and_balanced_pairs() -> None:
             assert candidate[key] == value
 
 
+def test_registration_agents_snapshot_guards_live_file(tmp_path: Path) -> None:
+    """登録時のAGENTS.mdはスナップショットで照合し、live変更は実行入口で拒否する。"""
+    plan, _ = speed_1._load()
+    snapshot = speed_1._REGISTRATION_AGENTS.read_bytes()
+    assert plan['agents_sha256'] == speed_1._hash(speed_1._REGISTRATION_AGENTS)
+    live = tmp_path / 'AGENTS.md'
+    live.write_bytes(snapshot)
+    speed_1._assert_registered_agents(plan, live)
+    live.write_bytes(snapshot + b'\n')
+    with pytest.raises(ValueError, match='agents_mismatch'):
+        speed_1._assert_registered_agents(plan, live)
+
+
 @pytest.mark.parametrize('budget', ['fixed6.5', 'time6.5', 'time9.0'])
 def test_policy_matches_tt3(budget: str) -> None:
     """6.5秒と9秒の停止・新規反復余裕をTT-3から変えない。"""

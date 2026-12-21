@@ -422,6 +422,7 @@ def _run(output: Path) -> None:
 def _execute(output: Path) -> None:
     """A〜Dを実行して既登録の判定に必要な全指標を保存する。"""
     plan = _read(_PLAN)
+    speed_1._assert_registered_agents(plan)
     source = _sources()
     registration = output / 'registration.json'
     if not registration.is_file():

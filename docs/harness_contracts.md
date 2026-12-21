@@ -50,6 +50,8 @@ opening_id、sample_set_id、execution_orderという専用フィールドは実
 
 hashは内容照合であって署名ではない。hashを更新した不正rawも、着手・盤面・応答・時系列の意味検証を通さない。
 
+Speed-1/2/3の登録は `agents_sha256` で登録時のAGENTS.mdを固定する。AGENTS.mdは運用方針の追記で変わるため、登録記録の照合には登録時バイトを保全した `configs/speed_agents/20261219-01.md` を用い、live bytesの一致は実験を実行する入口でだけ要求する。登録設定、取得済み証拠、結果は変更しない。
+
 ### Phase 0で追加する開発資産の識別規則（評価schema変更なし）
 
 | 資産 | 固定条件・生成元 | 保証と限界 |

@@ -51,3 +51,6 @@
 /tools/submission_candidate_c_setup.py text eol=lf
 /research_tests/test_candidate_c_preparation.py text eol=lf
 /tests/test_submission_candidate_c.py text eol=lf
+
+# Keep the Speed registration-time AGENTS.md snapshot byte-exact for hash verification.
+/configs/speed_agents/*.md -text

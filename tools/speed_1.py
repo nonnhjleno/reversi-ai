@@ -20,6 +20,7 @@ from tools import experiment_environment as environment
 _POPULATION = Path('benchmark_sets/search_quality/20261215-01/development.json')
 _WORKER = Path('tools/speed_1_worker.py')
 _REGISTRATION = Path('configs/speed_1/20261219-01.json')
+_REGISTRATION_AGENTS = Path('configs/speed_agents/20261219-01.md')
 
 
 class _Position(TypedDict):
@@ -44,20 +45,35 @@ def _write(path: Path, data: object) -> None:
 
 
 def _load() -> tuple[dict[str, object], dict[str, _Position]]:
-    """母集団の来歴・split・登録IDを検証する。"""
+    """母集団の来歴・split・登録IDを検証する。
+
+    登録時のAGENTS.mdは保全したスナップショットと照合する。AGENTS.mdは運用方針の
+    追記で変わり得るため、live bytesの一致は実験を実行する入口でだけ要求する。
+    """
     plan = json.loads(_REGISTRATION.read_text(encoding='utf-8'))
     if plan['population'] != _POPULATION.as_posix() or plan['population_sha256'] != _hash(
         _POPULATION
     ):
         raise ValueError('development_population_mismatch')
-    if plan['agents_sha256'] != _hash(Path('AGENTS.md')):
-        raise ValueError('agents_mismatch')
+    if plan['agents_sha256'] != _hash(_REGISTRATION_AGENTS):
+        raise ValueError('registration_agents_mismatch')
     data = json.loads(_POPULATION.read_text(encoding='utf-8'))
     positions = {row['id']: row for row in data['positions']}
     selected = {key: positions[key] for key in plan['positions']}
     if any(row['split'] != 'development' for row in selected.values()):
         raise ValueError('development_positions_required')
     return plan, selected
+
+
+def _assert_registered_agents(plan: dict[str, object], path: Path = Path('AGENTS.md')) -> None:
+    """登録時と同じAGENTS.mdで実験を実行していることを確認する。
+
+    スナップショット照合は登録記録の来歴を確かめるものであり、実行中の運用方針が
+    登録時から変わっていないことまでは保証しない。そのため実行の入口ではlive
+    bytesを登録hashと照合し、変更があれば再登録なしに結果を取得しない。
+    """
+    if plan['agents_sha256'] != _hash(path):
+        raise ValueError('agents_mismatch')
 
 
 def _schedule(ids: list[str], repeats: int) -> Iterator[tuple[int, str, str]]:
@@ -226,6 +242,7 @@ def _run(output: Path) -> None:
     from tools import speed_1_micro
 
     plan, positions = _load()
+    _assert_registered_agents(plan)
     sources = _sources()
     output.mkdir(parents=True, exist_ok=False)
     _write(
