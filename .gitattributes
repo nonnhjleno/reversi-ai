@@ -52,5 +52,13 @@
 /research_tests/test_candidate_c_preparation.py text eol=lf
 /tests/test_submission_candidate_c.py text eol=lf
 
+# Keep Candidate-D configuration, runtime, runner, tests, and research suite bytes portable.
+/benchmark_sets/submission_candidate_d/*.json text eol=lf
+/tools/submission_candidate_d.py text eol=lf
+/tools/submission_candidate_d_setup.py text eol=lf
+/reversi_player/candidate_d.py text eol=lf
+/research_tests/test_candidate_d_preparation.py text eol=lf
+/tests/test_submission_candidate_d.py text eol=lf
+
 # Keep the Speed registration-time AGENTS.md snapshot byte-exact for hash verification.
 /configs/speed_agents/*.md -text
