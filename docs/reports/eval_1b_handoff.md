@@ -28,6 +28,12 @@ Egaroucidの512局面で候補手の値・順位を比較し、空き6以下の5
 
 Edax対応比較の待機PIDは `research_data/eval-1b/edax-queue-launch.json`、稼働状態は `edax-queue-state.json` を照合する。既存の主ランナーが `review` へ到達して終了するまでEdaxの計測を開始しない。次回は主ランナーとEdaxの両方の生存を確認し、同時に別ベンチマークを開始しない。学習曲線とEdax値が保存されたら、未使用の開発標本での再検証と能動学習、評価器高速化、探索・対局の登録を進める。
 
+## 教師生成の失敗と再開（2026-12-22 19:51 JST）
+
+2026-12-22 18:33:05 JST、PID 39412がtrain level 5の`train-l5-cufal435`バッチを処理中に、Egaroucidのexit code 3221225786（0xC000013A）で失敗した。当時の台帳は完了46,922件、失敗128件だった。失敗バッチのstdin・stdout・stderr・終了コードは元のディレクトリに保存し、台帳への部分コミットはなかった。Edaxキューは`review_required`を記録して終了した。
+
+同一source・config・dataを確認したうえで、19:50 JSTに`tools.eval_1b resume`で手動再開し、PIDは**37784**（生成時刻134424102504014725）になった。失敗バッチの128局面は再生成して台帳へコミットされ、19:51 JSTのtrain level 5進捗は47,050/50,000となった。旧Edaxキューは終了済みなので、新主ランナーが`review`に到達して終了した後、`tools.eval_1b_teachers ... --queue-edax`でEdax比較を登録し直す。
+
 ## 中断セッションからの追記（2026-12-22 18:06 JST）
 
 主ランナーPID 39412とEdax待機PID 39600の生存、CID生成時刻、登録ソースmanifest、Edax監査ハッシュを照合した。主ランナーはtrain level 5の50,000件段階で進行中（台帳26,698件、失敗0、ETA約1,900秒）、Edaxは`waiting`のまま。二重起動や計測の追加はしていない。
