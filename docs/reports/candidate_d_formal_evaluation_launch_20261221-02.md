@@ -1,6 +1,6 @@
 # Candidate-D 正式評価 起動記録（20261221-02）
 
-更新日: 2026-12-21。対象実験: `20261221-02`。正式候補: `adap-d3-ekh-m1`（Speed-3 s5・TT無効）。状態: 本番実行中（旧experiment `20261221-01` のAC電源切断による安全停止を経て、独立50ペア・100局を新規再事前登録・起動。100局は未完了）。
+更新日: 2026-12-22。対象実験: `20261221-02`。正式候補: `adap-d3-ekh-m1`（Speed-3 s5・TT無効）。状態: 正式評価完了（50/50ペア・100局、全ペア`eligible_final`）。事前登録した採否基準は未達（`not_qualified`）で、正式採用・凍結・提出は未実施。
 
 ## 1. 固定した条件
 
@@ -45,7 +45,7 @@ launcher BのSHA-256は、設定Bの予算免除対象`target_sha256`と一致�
 
 ## 4. 本番起動
 
-`launch` は登録を再照合し、`run` を独立Windowsプロセス（detached）として起動した。起動記録は `evaluation_results/submission-d/20261221-02/launch.json`（SHA-256 `6b0e2b936b4d5364da7d29952b1474bce9e53d01b1e923c3e56b168243b3fae4`）に保存した。
+`launch` は登録を再照合し、`run` を独立Windowsプロセス（detached）として起動した。起動記録は `evaluation_results/submission-d/20261221-02/launch.json`（SHA-256 `6b0e2b936b4d5364da7d29952b1474bce9e53d01b1e923c3e56b168243b3fae4`）に保存した。終了後の現在は同じ内容のまま `evaluation_results/submission-d/20261221-02/launch-history/launch-763b63b607.json` に移動している。
 
 | 項目 | 値 |
 |---|---|
@@ -58,13 +58,40 @@ launcher BのSHA-256は、設定Bの予算免除対象`target_sha256`と一致�
 
 起動直前にclean worktreeと`target_commit`の祖先関係を確認し、`launch.json`と`registration.json`のhashを照合した。電源状態はAC接続・バッテリー77%・省電力なしだった。起動後の`run-state.json`は`status=running`、`current_pair=01-d-c9494489`を示し、二重起動はなかった。本番実行中は登録対象のsource・設定・凍結資産を変更しない。
 
-## 5. 進捗と終了見込み
+## 5. 進捗と完了
 
-起動直後は完了0/50ペアで、最初のペア `01-d-c9494489` が実行中である。進捗は `status` で確認する。
+起動直後は完了0/50ペアで、最初のペア `01-d-c9494489` から直列実行した。最後のペア `50-d-7ca9e05b` まで含め、2026-12-22 06:38:49 JST（`2026-12-21T21:38:49.111391+00:00`）に全50ペア・100局を完了した。`run-state.json` は `status=completed`、`completed_pairs=50`、`current_pair=null` を記録し、`launch-end.json` は `status=completed`、`completed_pairs=50` を記録した。全50ペアの `pair_resolution.json` は `status=eligible_final` で、停止記録 `stop-*.json` はない。実行時間はlaunch記録の `started_at` から終了まで6時間50分43秒だった。進捗は `status` で確認できる。
 
-Candidate-C本番の実績は50ペアの中央値276.6秒、合計13,870秒（約3.9時間）だった。旧experimentの初回ペアはcanary検査を含む実時間476.5秒だった。新experimentの残り50ペアをこの実績で単純換算すると約3.8〜6.6時間となり、2026-12-22 03:30〜06:20 JST頃が目安になる。canary検査、環境停止、再試行、CPU性能の変動で変わるため、完了時刻は保証しない。
+## 6. 正式集計結果
 
-## 6. 旧experiment `20261221-01` の安全停止と原証拠保全
+2026-12-22に `analyze`、`verify-analysis`、`inventory`、`verify-inventory`、`archive`、`verify-archive` を順に実行し、すべて終了コード0で成功した。`verify-analysis` は `verified=true`、`verify-inventory` は `verified=true`（1,080ファイル）、`verify-archive` は `verified=true`（1,081メンバー）を返した。
+
+事前登録した採否基準に対する結果は次のとおりで、`status=not_qualified`、`qualified=false` だった。
+
+| 基準 | 実測 | 判定 |
+|---|---|---|
+| 勝点率55%以上 | 0.535（53.5%、100局で52勝45敗3分） | 未達 |
+| 勝点率の95%区間下限が0.5超 | 0.470（95%区間[0.47, 0.605]） | 未達 |
+| 平均石差が正 | 2.98 | 達成 |
+| 平均石差の95%区間下限が0超 | -0.03（95%区間[-0.03, 6.02]） | 未達 |
+| 全8軸verified | 50ペア・100局すべてで8軸verified | 達成 |
+| 安全性違反0 | `environment_faults=[]`、実エラー0件 | 達成 |
+
+- 統計はbootstrap 20,000回、信頼水準0.95、単位は開局ペアで、seedは事前登録した `202612210732` を使った。`pair_count=50`、`invalid_pairs={}` である。`statistics` 内の `result_scope=arithmetic_only` と `formal_eligibility=not_assessed` は統計計算部分の範囲を示す注記であり、採否の判定は全原証拠の検証後の `criterion` と `qualified` で行った。
+- ペア別スコアの内訳は1.00が7ペア、0.75が2ペア、0.50が36ペア、0.25が1ペア、0.00が4ペアだった。
+- 診断は `pair_status_counts={"eligible_final": 50}`、`retry_causes={}`、`fault_labels` が `environment:cpu_unstable` 15件、`real_error_count=0` だった。`cpu_unstable` は既存の判定コードで安全性違反から除かれるCPU変動ラベルであり、ほかの環境ブロッカーと実エラーは記録されていない。
+- 4つの棋力基準のうち平均石差の正だけを満たし、残り3基準が未達だった。Candidate-Dは事前登録した採否基準を満たさず、正式採用・凍結・提出は行っていない。凍結Candidate-Cと条件・閾値は変更していない。
+- AI子プロセスのピークRSSは `memory.json` で未取得（`ai_process_peak_rss_bytes=null`）であり、メモリ制限への適合はこの評価では確認していない。
+
+保存した証拠は次のとおりである。
+
+- `evaluation_results/submission-d/20261221-02/analysis.json`: 63,647 bytes、SHA-256 `9555f67b9bec303ab79c2e8f10172cfaa46904a462ccdd6ab21c9ad74dd45b10`
+- `evaluation_results/submission-d/20261221-02/analysis.md`: 1,265 bytes、SHA-256 `f6ab63d35fe8e7a33198ecf949eeded964c3a4d1b06d811f59379d2a3a08ad90`
+- `evaluation_results/submission-d/20261221-02/evidence-inventory.json`: 219,944 bytes、SHA-256 `7a6d5fc49c0f95697a1e18ffd4c8613b3c9bc0f53dbae32ba60e0eeb68bea006`（1,080ファイル、合計168,966,138 bytes）
+- `evaluation_results/submission-d/20261221-02-evidence.tar.gz`: 9,131,887 bytes、SHA-256 `55765b6e61a5f81773eb6d25bfb484b5cb94cdeadef6e2b80af7f32291bb38ca`（1,081メンバー）
+- `evaluation_results/submission-d/20261221-02-evidence-archive.json`: 397 bytes、SHA-256 `b62b45a54f0359a6aa7560ac6548a4de63951e7a2a250208ddd1dd550d28e678`
+
+## 7. 旧experiment `20261221-01` の安全停止と原証拠保全
 
 旧experiment `20261221-01` は2026-12-21 15:17:09 JSTに事前登録し、15:17:32 JSTにPID 40676・creation time `134423074520797905`で本番起動した。元の起動記録は [`candidate_d_formal_evaluation_launch.md`](candidate_d_formal_evaluation_launch.md) に保全している。
 
@@ -77,13 +104,14 @@ Candidate-C本番の実績は50ペアの中央値276.6秒、合計13,870秒（�
 - 旧experimentは`--resume launch`で再開しようとしても、このAC違反の未完了attemptが自動再試行不可のため失敗する。旧完了40ペアと未完了attemptは新experimentの集計に混ぜず、旧experimentの原証拠・ログ・登録・設定・停止記録をすべて変更せず保全する。
 - 旧experimentは50ペア未満で正式評価として未完了であり、その部分結果を採否の根拠にしない。
 
-## 7. 操作と証拠保全
+## 8. 操作と証拠保全
 
-状態確認、pair境界でのpause、計画的pause後の再開、集計のコマンドは [`Candidate-D 正式評価 運用・集計手順書`](candidate_d_formal_evaluation_procedure.md) に記載した。対象設定は `benchmark_sets/submission_candidate_d/20261221-02.json` である。全50ペアの完了後は、`analyze`、`verify-analysis`、`inventory`、`verify-inventory`、`archive`、`verify-archive` を順に実行し、原証拠を保全する。旧experimentのAC違反停止は`--resume launch`の対象外である。
+状態確認、pair境界でのpause、計画的pause後の再開、集計のコマンドは [`Candidate-D 正式評価 運用・集計手順書`](candidate_d_formal_evaluation_procedure.md) に記載した。対象設定は `benchmark_sets/submission_candidate_d/20261221-02.json` である。全50ペアの完了後に `analyze`、`verify-analysis`、`inventory`、`verify-inventory`、`archive`、`verify-archive` を順に実行し、原証拠とアーカイブを保全した。旧experimentのAC違反停止は `--resume launch` の対象外である。
 
-## 8. 未確認・未実施
+## 9. 未確認・未実施
 
-- `20261221-02`の100局の完了、正式な統計判定、採用審査、提出候補の凍結、提出は未実施である。起動直後の完了0/50や部分的な対局結果を採否の根拠にしない。
+- `20261221-02` の100局の完了と正式な統計判定は完了し、結果は `not_qualified` だった。採用審査、正式採用、提出候補の凍結、提出は未実施である。
+- AI子プロセスのピークRSSは取得していない（`ai_process_peak_rss_bytes=null`）。実機制約へのメモリ適合は未確認である。
 - 大学提出サーバー（Python 3.14、1コア、2GB、ネットワーク不可、ZIP 100MB）での実機互換性・時間・メモリは未確認である。
 - 実バッテリー・AC切替・スタンバイを伴う長時間環境検証は未実施である。本番はAC接続とcanary・環境検査で安全を確認するが、長時間の停電・休止を防ぐものではない。
 - 9秒版は別研究条件として維持し、今回の6.5秒正式比較へ混在させていない。
