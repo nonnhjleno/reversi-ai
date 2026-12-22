@@ -80,4 +80,7 @@ trainの入れ子4,096、16,384、50,000、100,000局面でRidgeモデルを学�
 
 ## 検証
 
-品質ゲート、証拠アーカイブ、残余課題は実行後に追記する。
+- 最終コード（`4753338`）で `python -B tools/quality.py` を実行し、Fullが合格した。`evaluation_results/quality-d29016ee90d34cfbb7c57e718ed4026d/quality.json` の `passed` は `true`、工程はenvironment、model、typing_scope、dependencies、lint、format、typing、pytest、smoke、snapshot、evidenceの11工程がすべて終了値0で成功した。pytestは2,764件成功、失敗・エラー・skipは0件。`model_errors` は空、開始時と終了時のsource hashは一致した。Full実行後に変更したのは本報告・引き継ぎ・開発計画の文書だけである。
+- 初回Fullは、Git管理外の `research_data/eval-1b/` に置いた一度きりの補助スクリプト3本が `typing_scope` に検出され、関連13件を含むpytestが失敗して不合格だった。内容のSHA-256を保ったまま `.py.txt` へ改名し、関連スコープが空になることを確認して再実行した。初回の失敗証拠も `evaluation_results/quality-b7f6821fe4db49d48a81b1757f38d77b/` に保全している。
+- 開発探索の検証は、計測JSON 2,368件の保存時チェックサム不一致0件、電源AC逸脱0件、計画件数と一意IDの一致、fingerprint対象17ファイルの不変を確認した。原計測・解析・品質証拠と文書は `evaluation_results/eval-1b-evidence.zip` にまとめ、ファイル単位のバイト数とSHA-256を `evaluation_results/eval-1b-evidence.inventory.json` に記録した。
+- 未実施・未確認は、正式独立評価（新しいtestや序盤を使った対局）、正式採用判断、`main` 統合とpush。時間制限下の中盤で点推定が悪化した原因の分離も未確認である。

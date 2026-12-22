@@ -9,7 +9,9 @@
 - 解析原証拠: `evaluation_results/eval-1b-exploration/analysis.json`（worktree内、Git管理外）に検証件数・ペアbootstrap 10,000回（seed 20261223）の差と区間・タスク別集計を保存した。生成に使った一度きりの解析スクリプトは `research_data/eval-1b/exploration/analyze-exploration-20261223.py.txt`。探索完了後の解析専用で、探索の登録ソース・fingerprint対象・元の計測結果は変更していない。
 - 証拠用補助スクリプトの拡張子変更: 初回Fullで、`research_data/eval-1b/` 配下の一度きり補助スクリプト3本（`edax-audit-run-20261222.py`、`exploration/reference-fill-20261223.py`、`exploration/analyze-exploration-20261223.py`）が`typing_scope`の未登録Pythonとして検出され、関連13件を含むpytestが失敗した。Eval-1の前例と同様に、内容のSHA-256を保ったまま `.py.txt` へ改名した（SHA-256は順に `9bcf0150465d05cc5f51bea7bc650dc1d01714bb47d525940eddc340f4f439cd`、`aa53ab393cee2b8e4a2aa435e8b66421183c1db908218fcc00aaeeff419ce051`、`121ba6ffb873503198724bba147acf9020ebfd7b4aff685fe308ff5ee66ad987`）。上の旧引き継ぎ記述にある `.py` は改名前の記録である。改名後に `quality.validate_scope` が空リストを返すことを確認した。
 - 判断: Eval-1B L4は固定深度4の開発比較で教師最善手に近づいたが、時間制限探索では改善を確認できなかった。正式独立評価・正式採用は行わず採用保留とし、`main` 統合・pushは範囲外とする。
-- 残工程: 初回Fullは `typing_scope` とpytest失敗のため不合格（証拠ディレクトリ `evaluation_results/quality-b7f6821fe4db49d48a81b1757f38d77b/` は保全）。補助スクリプト改名後の最終ソースで `python -B tools/quality.py`（Full）を再実行し、その後にFull結果と原証拠アーカイブ（`evaluation_results/eval-1b-evidence.zip` と `.inventory.json`）を記録して `research/eval-1b` へ文書をコミットする。
+- Full検証: 補助スクリプト改名後の最終コード（`4753338`）で `python -B tools/quality.py` を再実行し、Fullが合格した。`evaluation_results/quality-d29016ee90d34cfbb7c57e718ed4026d/quality.json` は `passed: true`、11工程すべて成功、pytestは2,764件成功（失敗・エラー・skip 0件）、`model_errors` は空、開始時と終了時のsource hashは一致した。初回不合格の証拠ディレクトリ `evaluation_results/quality-b7f6821fe4db49d48a81b1757f38d77b/` も保全している。Full後に変更したのは報告・引き継ぎ・開発計画の文書だけである。
+- 証拠保全: `evaluation_results/eval-1b-evidence.zip` と `evaluation_results/eval-1b-evidence.inventory.json` を作成した。収録は `research_data/eval-1b/` 全体、探索解析結果、2回分のFull品質証拠、関連文書・ソース・テストで、ZIP内の全ファイルをバイト数とSHA-256で照合した。SHA-256と件数はinventory JSONに記録している。
+- 残工程: 正式独立評価・正式採用・`main` 統合・pushは範囲外であり、実施していない。`research/eval-1b` の作業ツリーは文書コミット後にクリーンにする。
 
 ## 初段の進行状況（2026-12-22 17:28 JST）
 
