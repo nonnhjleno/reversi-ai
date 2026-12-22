@@ -27,3 +27,9 @@
 Egaroucidの512局面で候補手の値・順位を比較し、空き6以下の59局面で独立完全読みと照合した。level 5と9の最善手集合は59局面すべてでoracleと一致した。層別結果、生成時間とノード数は[教師品質の中間結果](eval_1b_teacher_quality.md)に保存した。
 
 Edax対応比較の待機PIDは `research_data/eval-1b/edax-queue-launch.json`、稼働状態は `edax-queue-state.json` を照合する。既存の主ランナーが `review` へ到達して終了するまでEdaxの計測を開始しない。次回は主ランナーとEdaxの両方の生存を確認し、同時に別ベンチマークを開始しない。学習曲線とEdax値が保存されたら、未使用の開発標本での再検証と能動学習、評価器高速化、探索・対局の登録を進める。
+
+## 中断セッションからの追記（2026-12-22 18:06 JST）
+
+主ランナーPID 39412とEdax待機PID 39600の生存、CID生成時刻、登録ソースmanifest、Edax監査ハッシュを照合した。主ランナーはtrain level 5の50,000件段階で進行中（台帳26,698件、失敗0、ETA約1,900秒）、Edaxは`waiting`のまま。二重起動や計測の追加はしていない。
+
+中断時に未コミットだった開発探索の追補登録、`tools/eval_1b_explore.py`、`reversi_player/eval_1b_sparse.py`、回帰テスト、mypy対象追加を`research/eval-1b`へコミット`4e47824`として保存した。対象3ファイルのRuff・format・strict mypy、関連pytest 8件（`test_eval_1b.py`、`test_eval_1b_teachers.py`、`test_eval_1b_explore.py`、`test_eval_1.py`）が成功した。Fullは計測終了と最終ソース確定後に実施する。次の担当は同じ手順で状態を確認し、`review`後に`analyze`、Edax完了確認、`tools.eval_1b_explore refit`と探索へ進む。`fit-4096.json`と`fit-16384.json`は保存済みで、いずれもvalidation RMSEの最良はl4。
