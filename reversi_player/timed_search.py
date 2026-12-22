@@ -15,6 +15,7 @@ if TYPE_CHECKING:
     from reversi_player.bitboard import BitPosition
 
     BitboardEvaluator: TypeAlias = Callable[[BitPosition, str], float]
+    MaskedBitboardEvaluator: TypeAlias = Callable[[BitPosition, str, int], float]
     _Snapshot: TypeAlias = ai_engine.BoardRows | BitPosition
     _PrincipalLine: TypeAlias = tuple[ai_engine.Move | None, ...]
     _BoardMetricKey: TypeAlias = float | tuple[int, int]
@@ -465,6 +466,7 @@ def search_iterative(
     tt_profile: bool = False,
     speed_option: str = 'baseline',
     speed_options: tuple[str, ...] | list[str] | None = None,
+    masked_bitboard_evaluator: MaskedBitboardEvaluator | None = None,
 ) -> TimedResult:
     """全反復で期限を共有し、完全rootが戻った深度だけを採用する。
 
@@ -560,7 +562,19 @@ def search_iterative(
         bb_mod = None
         me_mod = None
     options = _resolve_speed_options(speed_option, speed_options)
-    if options and (backend != 'bitboard' or bitboard_evaluator is not me_mod._mobility_value):
+    if masked_bitboard_evaluator is not None and (
+        backend != 'bitboard'
+        or bitboard_evaluator is None
+        or not callable(masked_bitboard_evaluator)
+        or 'share_leaf_mask' not in options
+        or 'unroll_w0_sum' in options
+    ):
+        raise ValueError('invalid_masked_bitboard_evaluator')
+    if (
+        options
+        and masked_bitboard_evaluator is None
+        and (backend != 'bitboard' or bitboard_evaluator is not me_mod._mobility_value)
+    ):
         raise ValueError('speed_option_requires_manual_mobility_bitboard')
     share_leaf_mask = 'share_leaf_mask' in options
     skip_leaf_coordinates = 'skip_leaf_coordinates' in options
@@ -818,7 +832,9 @@ def search_iterative(
                 else:
                     if time_priority:
                         used_heuristic = True
-                    if share_leaf_mask and leaf_mask is not None:
+                    if masked_bitboard_evaluator is not None and leaf_mask is not None:
+                        black_value = masked_bitboard_evaluator(snapshot, turn, leaf_mask)
+                    elif share_leaf_mask and leaf_mask is not None:
                         black_value = (
                             me_mod._mobility_value_from_mask_unrolled(snapshot, turn, leaf_mask)
                             if unroll_w0_sum
