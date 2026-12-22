@@ -17,3 +17,9 @@ python -B -m tools.eval_1b analyze research_data/eval-1b
 ソース・入力ハッシュが異なる場合は停止する。失敗時は当該バッチと状態の原因を確認する。仕様の変更が必要な場合は旧状態と原証拠を保全し、追補登録と別ランの扱いを決める。外部教師の実行ファイル・係数と旧台帳はEval-1の所定位置から読み取り専用で参照する。
 
 計算終了後は `analyze`、`teacher-comparison.json`、`fit-*.json` を確認し、後続の高精度教師、能動学習、固定・時間探索、Game Analysisと開発用対局の条件を結果観測前に補う。正式独立評価の資産やtestを学習調整に使わない。探索性能計測・対局と教師生成は同時に行わない。
+
+## 独立教師の追補比較
+
+既存の台帳からEgaroucid全候補手と独立完全読みを照合するには `python -B -m tools.eval_1b_teachers research_data/eval-1b` を使う。監査結果が既にある場合は `teacher-audit-ega.json` を読む。
+
+Edaxの初回登録は `python -B -m tools.eval_1b_teachers research_data/eval-1b --edax <Eval-1のEdax 4.6実行ファイル> --queue-edax`。既存のキューが稼働中なら起動し直さない。 `edax-queue-launch.json` にPID・生成時刻・親ランナー・登録ソースのハッシュ、`edax-queue-state.json` に待機・実行・完了の状態を保存する。OSの終了シグナルで主ランナーのreview到達を待つ。ロックと生成時刻を照合し、別の実行に差し替わった場合や主ランナーがpaused・failedに終わった場合は状態を記録して停止する。主ランナーのreviewを確認した後、キューが終了していれば同じコマンドで登録し直せる。Edaxの正常済みバッチは原証拠のハッシュを検証して再利用する。

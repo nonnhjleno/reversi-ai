@@ -21,3 +21,9 @@
 ## 次セッション用プロンプト
 
 > Eval-1Bを `research/eval-1b` の専用worktreeから再開してください。はじめにこの引き継ぎ、操作手順、事前登録を読み、直接CPythonの `-B -m tools.eval_1b status research_data/eval-1b` と `events.jsonl`、`worker-*.log`、SQLiteの件数を照合してください。PIDと生成時刻が一致する実行が稼働中なら二重起動せず、セッションを長時間維持しないでください。停止している場合だけ原因を確認し、同一source・config・dataで `resume` を使ってください。初段の終端 `review` を確認したら `analyze` で結果を読み、未実施のStageを追補登録して進めてください。Eval-1B全体を完了と報告するのは依頼のDefinition of Doneを検証してからです。
+
+## 教師比較の追補引き継ぎ
+
+Egaroucidの512局面で候補手の値・順位を比較し、空き6以下の59局面で独立完全読みと照合した。level 5と9の最善手集合は59局面すべてでoracleと一致した。層別結果、生成時間とノード数は[教師品質の中間結果](eval_1b_teacher_quality.md)に保存した。
+
+Edax対応比較の待機PIDは `research_data/eval-1b/edax-queue-launch.json`、稼働状態は `edax-queue-state.json` を照合する。既存の主ランナーが `review` へ到達して終了するまでEdaxの計測を開始しない。次回は主ランナーとEdaxの両方の生存を確認し、同時に別ベンチマークを開始しない。学習曲線とEdax値が保存されたら、未使用の開発標本での再検証と能動学習、評価器高速化、探索・対局の登録を進める。
