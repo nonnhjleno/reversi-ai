@@ -6,9 +6,10 @@
 
 - 完了後の検証: 計測JSON 2,368件の保存時SHA-256不一致0件、電源AC逸脱0件、計画件数と一意IDの検査は一致。最大計測時間は時間6.5秒が6.5007秒、時間9.0秒が8.9906秒。ピーク作業集合は85,045,248バイト。パス64行・終局128行はすべて着手なし・完了深度0・regret算出0件だった。`exploration/fingerprint.json` の対象17ファイルは開始時と一致した。
 - 集計結果: 開発探索の全構成比較を[最終報告](eval_1b_final.md)に記録した。固定深度4ではEval-1B L4のregretが1.874石（W0 2.970、Eval-1 L3 2.207）で、L4−W0＋s5は-1.096石（95%区間[-1.778, -0.485]）、L4−L3は-0.333石（[-0.727, +0.010]）。固定深度6はL4 1.621、L3 1.611、W0 1.960でL3との差はなかった。時間6.5秒はL4 1.569、L3 1.319、W0 1.056、時間9.0秒はL4 1.597、L3 1.403、W0 1.333で、時間制限下では改善を確認できなかった（各段階24局面で対応差の95%区間は0を含む）。固定深度4のGame Analysis回帰ではL4−L3が-0.648石（[-1.278, -0.148]）だった。
-- 解析原証拠: `evaluation_results/eval-1b-exploration/analysis.json`（worktree内、Git管理外）に検証件数・ペアbootstrap 10,000回（seed 20261223）の差と区間・タスク別集計を保存した。生成に使った一度きりの解析スクリプトは `research_data/eval-1b/exploration/analyze-exploration-20261223.py`。探索完了後の解析専用で、探索の登録ソース・fingerprint対象・元の計測結果は変更していない。
+- 解析原証拠: `evaluation_results/eval-1b-exploration/analysis.json`（worktree内、Git管理外）に検証件数・ペアbootstrap 10,000回（seed 20261223）の差と区間・タスク別集計を保存した。生成に使った一度きりの解析スクリプトは `research_data/eval-1b/exploration/analyze-exploration-20261223.py.txt`。探索完了後の解析専用で、探索の登録ソース・fingerprint対象・元の計測結果は変更していない。
+- 証拠用補助スクリプトの拡張子変更: 初回Fullで、`research_data/eval-1b/` 配下の一度きり補助スクリプト3本（`edax-audit-run-20261222.py`、`exploration/reference-fill-20261223.py`、`exploration/analyze-exploration-20261223.py`）が`typing_scope`の未登録Pythonとして検出され、関連13件を含むpytestが失敗した。Eval-1の前例と同様に、内容のSHA-256を保ったまま `.py.txt` へ改名した（SHA-256は順に `9bcf0150465d05cc5f51bea7bc650dc1d01714bb47d525940eddc340f4f439cd`、`aa53ab393cee2b8e4a2aa435e8b66421183c1db908218fcc00aaeeff419ce051`、`121ba6ffb873503198724bba147acf9020ebfd7b4aff685fe308ff5ee66ad987`）。上の旧引き継ぎ記述にある `.py` は改名前の記録である。改名後に `quality.validate_scope` が空リストを返すことを確認した。
 - 判断: Eval-1B L4は固定深度4の開発比較で教師最善手に近づいたが、時間制限探索では改善を確認できなかった。正式独立評価・正式採用は行わず採用保留とし、`main` 統合・pushは範囲外とする。
-- 残工程: 最終ソースでの `python -B tools/quality.py`（Full）はこれから実行する。その後にFull結果と原証拠アーカイブ（`evaluation_results/eval-1b-evidence.zip` と `.inventory.json`）を記録し、`research/eval-1b` へ文書をコミットする。
+- 残工程: 初回Fullは `typing_scope` とpytest失敗のため不合格（証拠ディレクトリ `evaluation_results/quality-b7f6821fe4db49d48a81b1757f38d77b/` は保全）。補助スクリプト改名後の最終ソースで `python -B tools/quality.py`（Full）を再実行し、その後にFull結果と原証拠アーカイブ（`evaluation_results/eval-1b-evidence.zip` と `.inventory.json`）を記録して `research/eval-1b` へ文書をコミットする。
 
 ## 初段の進行状況（2026-12-22 17:28 JST）
 
