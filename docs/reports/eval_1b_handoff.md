@@ -28,6 +28,13 @@ Egaroucidの512局面で候補手の値・順位を比較し、空き6以下の5
 
 Edax対応比較の待機PIDは `research_data/eval-1b/edax-queue-launch.json`、稼働状態は `edax-queue-state.json` を照合する。既存の主ランナーが `review` へ到達して終了するまでEdaxの計測を開始しない。次回は主ランナーとEdaxの両方の生存を確認し、同時に別ベンチマークを開始しない。学習曲線とEdax値が保存されたら、未使用の開発標本での再検証と能動学習、評価器高速化、探索・対局の登録を進める。
 
+## review到達・Edax照合・開発探索開始（2026-12-22 23:35 JST）
+
+- 主ランナーPID 37784は22:25:14 JSTに`review`へ到達して終了した（target 100,000）。`tools.eval_1b analyze`でfit-4096 RMSE 7.6005、fit-16384 7.5323（最良）、fit-50000 7.5434、fit-100000 7.5454（すべてl4）を確認し、100,000件の改善幅が負で停止条件に該当した。教師比較はlevel 5・9とも512局面・4,460合法手。
+- 主ランナー終了後、PID 37784がWindowsの`IdleScheduleEventAction`に再利用され、`identity(37784)`が`WinError 5`を送出する状態になった。そのため`--queue-edax`、通常CLI、`_run_edax`のいずれも主ランナー生存確認で例外になった。登録監査ハッシュ（`5a094f6278528e766d8389f51ce4a78df5604ff5a95c00185bc302eb81be81ad`）が旧キュー登録時と一致すること、`state.json`が`review`・target 100,000であることを確認したうえで、一度きりの起動スクリプト`research_data/eval-1b/edax-audit-run-20261222.py`から既存の`_edax_batch`・`_write_metrics`・ハッシュ照合・排他ロック・バッチ別原証拠保存をそのまま呼び出した。除外したのは主ランナー生存確認だけである。PID 33248で512局面を32バッチで完了し、ログ`edax-audit-run-20261222-v3.log`は空、`teacher-audit-edax.json`のSHA-256は`B4FF85F784DB7C7BF24F0EE6E6F76F0618299B0A960F242723F53061AAA06731`。独立終盤照合59局面で最善手集合一致1.0・pair_inversions 0。`edax-queue-state.json`は旧キュー終了時の`review_required`のまま更新していない。
+- `tools.eval_1b_explore refit`で`exploration/clean-fit.json`を生成した。勝者l4、validation RMSE 7.5452、train 99,997・validation 2,048、保護対局`4cb3a49c3ef692965ab08e8154d95fee591e22c50ddd74e195f7b064b19f2ceb`（REG-0040）を除外、training_prefix 100,000。
+- `tools.eval_1b_explore start`で開発探索を開始した。ワーカーPID **6040**（2026-12-22 23:31:40 JST）。`exploration/fingerprint.json`を固定し、独立教師level 13参照の取得中（非oracle 173局面）。計測は計画2,368件（時間制限72局面、非時間制限152局面）。計測・探索中は別ベンチマークやFullを実行しない。
+
 ## 教師生成の失敗と再開（2026-12-22 19:51 JST）
 
 2026-12-22 18:33:05 JST、PID 39412がtrain level 5の`train-l5-cufal435`バッチを処理中に、Egaroucidのexit code 3221225786（0xC000013A）で失敗した。当時の台帳は完了46,922件、失敗128件だった。失敗バッチのstdin・stdout・stderr・終了コードは元のディレクトリに保存し、台帳への部分コミットはなかった。Edaxキューは`review_required`を記録して終了した。
