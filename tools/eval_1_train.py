@@ -72,8 +72,10 @@ def _basis(stones: _I64, mode: str, boundaries: tuple[int, ...]) -> _F64:
         return np.ones((len(stones), 1))
     if mode == 'step':
         phase = np.searchsorted(boundaries, stones, side='right')
-        return np.eye(3)[phase]
-    return np.stack([np.interp(stones, boundaries, weight) for weight in np.eye(3)], axis=1)
+        return np.eye(len(boundaries) + 1)[phase]
+    return np.stack(
+        [np.interp(stones, boundaries, weight) for weight in np.eye(len(boundaries))], axis=1
+    )
 
 
 def _solve(x: _F64, target: _F64, alpha: float) -> _F64:

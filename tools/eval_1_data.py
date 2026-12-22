@@ -137,15 +137,24 @@ def _teach(
     limit: int,
     evidence: Path,
     selected: set[str] | None = None,
+    *,
+    block_size: int = _BLOCK,
 ) -> None:
     """固定設定で未計算分だけ検索し、出力と全合法手の対応を照合する。"""
-    pending = db.execute(
+    if block_size < 1:
+        raise ValueError('invalid teacher batch size')
+    if selected is not None and not selected:
+        return
+    query = (
         'SELECT id, a, b FROM position WHERE NOT EXISTS '
-        '(SELECT 1 FROM label WHERE position.id=label.id AND level=?) '
-        'ORDER BY game_no, ply',
-        (level,),
-    ).fetchall()
-    queries = [row for row in pending if selected is None or row[0] in selected][:limit]
+        '(SELECT 1 FROM label WHERE position.id=label.id AND level=?)'
+    )
+    parameters: list[int | str] = [level]
+    if selected is not None:
+        query += ' AND id IN (SELECT value FROM json_each(?))'
+        parameters.append(json.dumps(sorted(selected)))
+    parameters.append(limit)
+    queries = db.execute(query + ' ORDER BY game_no, ply LIMIT ?', parameters).fetchall()
     argv = [
         str(exe),
         '-nobook',
@@ -163,8 +172,8 @@ def _teach(
             json.dumps({'pid': os.getpid(), 'level': level, 'planned': len(queries)}) + '\n'
         )
     began = perf_counter()
-    for start in range(0, len(queries), _BLOCK):
-        batch = queries[start : start + _BLOCK]
+    for start in range(0, len(queries), block_size):
+        batch = queries[start : start + block_size]
         boards = [_board(a, b) for _, a, b in batch]
         commands = ''.join(
             f'clearcache\nsetboard {board} X\nhint {len(moves)}\n' for board, moves in boards
