@@ -28,6 +28,12 @@ Egaroucidの512局面で候補手の値・順位を比較し、空き6以下の5
 
 Edax対応比較の待機PIDは `research_data/eval-1b/edax-queue-launch.json`、稼働状態は `edax-queue-state.json` を照合する。既存の主ランナーが `review` へ到達して終了するまでEdaxの計測を開始しない。次回は主ランナーとEdaxの両方の生存を確認し、同時に別ベンチマークを開始しない。学習曲線とEdax値が保存されたら、未使用の開発標本での再検証と能動学習、評価器高速化、探索・対局の登録を進める。
 
+## 開発探索の参照タイムアウトと再開（2026-12-23 01:45 JST）
+
+- 2026-12-22 23:40:54 JST、探索ワーカーPID 6040が`_references`のlevel 13参照取得で`TimeoutExpired`（1サブプロセス120秒、8局面バッチ）により失敗した。失敗時の原証拠は`exploration/teacher/level13-qx8_gu71`にあり、7局面分（エンジン計算時間合計96.77秒）の出力と8局面目の未完了出力、`exit.txt=timeout`を保存している。完了は88/173局面だった。
+- 登録実装の`_teach`関数を同じエンジン・level 13・ハッシュ25・ハッシュ照合のまま1局面ずつ（`block_size=1`）呼び出す一度きりの補完スクリプト`research_data/eval-1b/exploration/reference-fill-20261223.py`で残り85局面を取得し、`reference.sqlite3`に173局面・1,715候補行を保存した。ログは`exploration/reference-fill-20261223-v2.log`、原証拠は`exploration/teacher/level13-*`にある。
+- 01:41 JSTに`tools.eval_1b_explore resume`で計測を再開し、ワーカーPIDは**19172**（生成時刻134424313344391556）になった。`exploration/fingerprint.json`は開始時と同一のまま。01:42 JST時点で計測10/2,368件、ETA約98分。
+
 ## review到達・Edax照合・開発探索開始（2026-12-22 23:35 JST）
 
 - 主ランナーPID 37784は22:25:14 JSTに`review`へ到達して終了した（target 100,000）。`tools.eval_1b analyze`でfit-4096 RMSE 7.6005、fit-16384 7.5323（最良）、fit-50000 7.5434、fit-100000 7.5454（すべてl4）を確認し、100,000件の改善幅が負で停止条件に該当した。教師比較はlevel 5・9とも512局面・4,460合法手。
