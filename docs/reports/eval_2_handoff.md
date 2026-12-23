@@ -4,7 +4,7 @@
 
 作業先は `evaluation_results/worktrees/eval-2`、ブランチ `research/eval-2`、起点は `8e031a75e994f9f4a08d57a86d3253379521eeae`。main統合・pushはしていない。`docs/reports/eval_2_audit.md` に現時点の固定資産比較・台帳集計・既存実装・調査資料と未確認事項を記録した。
 
-追跡対象559ファイルを元のEval-1B worktreeと実bytes比較し、13件の改行差を専用worktree側だけで元に揃えた。13件はGitの変更表示が残るが、元の実bytesの保護のために意図している。依頼外変更として追加・コミットしない。現在の監査資料は未コミット。コミット前に差分、品質条件、固定資産の実bytesを確認する。
+追跡対象559ファイルを元のEval-1B worktreeと実bytes比較し、13件の改行差を専用worktree側だけで元に揃えた。13件はGitの変更表示が残るが、元の実bytesの保護のために意図している。依頼外変更として追加・コミットしない。初期抽出器・監査資料は `37278e0` としてコミット済み。以後の学習部品・試験・資料は未コミット。次のコミット前に差分、品質条件、固定資産の実bytesを確認する。
 
 初期の関連テスト118件の証拠は `evaluation_results/eval-2-initial/pytest.log` と `pytest-exit.txt`。最終ソースのFull、Research Full、Python 3.14での全体互換、棋力、安全性は未検証。直接Python 3.14.11は `../eval-1/research_data/eval-1/py314/python.exe` にあり、抽出器の基本smokeだけは成功した。新しいパターン抽出器と既存N-tuple関連テスト141件、追加モジュールのRuff・strict mypyは成功した。研究用の未学習index抽出器は `reversi_player/eval_2_patterns.py`、契約は `eval_2_pattern_design.md`。凍結版と探索には組み込んでいない。教師合法手の全件照合は `eval_2_teacher_audit_protocol.md` と `evaluation_results/eval-2-initial/teacher-legal-audit*` に記録した。元の教師台帳と原証拠は変更していない。データ・証拠は元のEval-1B worktreeから読み取り専用で参照する。
 
@@ -33,3 +33,11 @@ runner識別情報は `evaluation_results/eval-2-initial/quality-launch.json`、
 ## 旧証拠アーカイブの再照合準備
 
 Eval-1BのZIPとinventoryの全7,317メンバー照合を `eval_2_inventory_audit_protocol.md` に固定し、証拠用の読み取り専用スクリプトを準備した。品質Full後に既存 `tools.quality.run_step` で一度だけ実行し、7,317件の名前・サイズ・hashが一致、不一致0、実終了値0を確認した。結果JSON・step JSON・原ログは `evaluation_results/eval-2-initial/eval1b-inventory-verify*` に保存した。
+
+## 学習用部品と少数実台帳監査
+
+`reversi_player/eval_2_features.py` は重複を正規化した段階別疎特徴、`tools/eval_2_optimize.py` は疎な全バッチRidge勾配とvalidation早期停止、`tools/eval_2_data.py` は旧testを読まず保護対局・D4キー・教師欠落・DB hashとSQLite sidecarを検査する開発データ読取部品。いずれも研究用であり、実データの学習・探索・正式採用は未実施。追加sourceと関連testは未コミット。直近関連テスト58件、strict mypy、Ruffはすべて終了値0で、証拠は `evaluation_results/eval-2-initial/eval2-related-checks-v2.json` と各log。以前のFullはこの後のsource変更を含まず、最終Fullを再実行する。
+
+`eval_2_reader_audit_protocol.md` の01・02として、旧台帳からtrain 128・validation 32を読み取る監査を実施。WAL検出追加後の02は実終了値0で、01と選択hashが一致。02結果JSONのSHA-256は `92965664921c0ef6eb8edeca69edbc9d962247b621b6122597ac861b04c69d91`。選択範囲で保護対局に該当した行は0件。保護対局を除外する動作は人工SQLiteで検査したが、実データの全保護対象の完全性を証明するものではない。原証拠は `evaluation_results/eval-2-initial/development-reader-audit*`。
+
+次は、全保護対象と新独立testの確保・漏洩監査、順位・混合損失、モデル形式・破損検証、計算予算と比較条件の事前登録、既存部品を使う自律runnerの実装と初回バッチを進める。現在、Eval-2学習runner・PID・チェックポイント・pause/resume/analyzeコマンドは存在しない。大規模な学習・評価を起動したとは扱わない。

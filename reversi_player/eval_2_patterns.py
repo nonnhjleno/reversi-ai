@@ -6,11 +6,17 @@ from collections import Counter
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from reversi_player import ntuple
-from reversi_player.bitboard import BitPosition
-
 if TYPE_CHECKING:
     from collections.abc import Iterable
+
+    from reversi_player import ntuple
+    from reversi_player.bitboard import BitPosition
+elif __package__:
+    from . import ntuple
+    from .bitboard import BitPosition
+else:
+    import ntuple
+    from bitboard import BitPosition
 
 Coordinates = tuple[tuple[int, int], ...]
 
