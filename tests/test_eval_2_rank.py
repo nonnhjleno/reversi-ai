@@ -95,7 +95,16 @@ def test_joint_training_regression_endpoint_matches_existing_optimizer():
     a, b = ((0, 1.0),), ((1, 1.0),)
     data = optimizer.prepare((a, b), (3.0, -2.0), 2)
     pref = ranking.prepare_preferences((((a, b), (3, -2)),), 2, max_pairs=1)
-    expected = optimizer.fit(data, data, alpha=0.1, rate=0.1, epochs=20, patience=20, min_delta=0)
+    expected = optimizer.fit(
+        data,
+        data,
+        alpha=0.1,
+        rate=0.1,
+        epochs=20,
+        patience=20,
+        min_delta=0,
+        momentum=0.2,
+    )
     actual = ranking.fit_joint(
         data,
         pref,
@@ -109,6 +118,7 @@ def test_joint_training_regression_endpoint_matches_existing_optimizer():
         patience=20,
         min_delta=0,
         selection_metric='rmse',
+        momentum=0.2,
     )
     np.testing.assert_allclose(actual.weights, expected.weights)
     assert actual.best_epoch == expected.best_epoch
@@ -157,6 +167,22 @@ def test_invalid_joint_training_selection_is_rejected():
             patience=1,
             min_delta=0,
             selection_metric='test',
+        )
+    with pytest.raises(ValueError, match='invalid_training_config'):
+        ranking.fit_joint(
+            data,
+            pref,
+            data,
+            pref,
+            alpha=0,
+            mix=0.5,
+            temperature=1,
+            rate=0.1,
+            epochs=2,
+            patience=1,
+            min_delta=0,
+            selection_metric='rmse',
+            momentum=-0.1,
         )
 
 

@@ -165,6 +165,7 @@ def fit_joint(
     patience: int,
     min_delta: float,
     selection_metric: str,
+    momentum: float = 0.0,
 ) -> JointFit:
     """回帰・順位混合を学習し、指定したvalidation指標で早期停止する。"""
     if (
@@ -191,9 +192,13 @@ def fit_joint(
         or not isfinite(min_delta)
         or min_delta < 0
         or selection_metric not in ('rmse', 'rank_loss')
+        or type(momentum) not in (int, float)
+        or not isfinite(momentum)
+        or not 0 <= momentum < 1
     ):
         raise ValueError('invalid_training_config')
     weights = np.zeros(train.width, dtype=np.float64)
+    velocity = np.zeros(train.width, dtype=np.float64)
 
     def metrics(current: _F64) -> tuple[float, float, float]:
         """train RMSE、validation RMSE、validation順位損失を返す。"""
@@ -218,7 +223,8 @@ def fit_joint(
         _, gradient = joint_gradient(
             train, train_preferences, weights, alpha=alpha, mix=mix, temperature=temperature
         )
-        weights = weights - rate * gradient
+        velocity = momentum * velocity + gradient
+        weights = weights - rate * velocity
         current = metrics(weights)
         history.append((epoch, *current))
         value = current[1] if selection_metric == 'rmse' else current[2]

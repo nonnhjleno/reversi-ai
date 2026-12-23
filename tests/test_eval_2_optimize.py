@@ -43,6 +43,42 @@ def test_fit_converges_to_independent_ridge_solution():
     assert result.stop_reason == 'epochs'
 
 
+def test_momentum_training_matches_heavy_ball_recurrence():
+    data = _data()
+    alpha = 0.3
+    rate = 0.05
+    momentum = 0.2
+    result = optimizer.fit(
+        data,
+        data,
+        alpha=alpha,
+        rate=rate,
+        epochs=2,
+        patience=2,
+        min_delta=0,
+        momentum=momentum,
+    )
+    weights = np.zeros(2)
+    velocity = np.zeros(2)
+    for _ in range(2):
+        _, gradient = optimizer.objective_gradient(data, weights, alpha)
+        velocity = momentum * velocity + gradient
+        weights = weights - rate * velocity
+    np.testing.assert_allclose(result.weights, weights)
+    assert result.best_epoch > 0
+    with pytest.raises(ValueError, match='invalid_training_config'):
+        optimizer.fit(
+            data,
+            data,
+            alpha=alpha,
+            rate=rate,
+            epochs=2,
+            patience=2,
+            min_delta=0,
+            momentum=1.0,
+        )
+
+
 def test_early_stop_keeps_validation_best_not_latest():
     train = optimizer.prepare((((0, 1.0),),), (1.0,), 1)
     validation = optimizer.prepare((((0, 1.0),),), (-1.0,), 1)

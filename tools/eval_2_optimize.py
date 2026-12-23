@@ -130,8 +130,12 @@ def fit(
     epochs: int,
     patience: int,
     min_delta: float,
+    momentum: float = 0.0,
 ) -> Fit:
-    """ゼロ初期化のRidge勾配法をvalidationのRMSEで早期停止する。"""
+    """ゼロ初期化のRidge勾配法をvalidationのRMSEで早期停止する。
+
+    momentumは重み付き速度へ前回速度を残す係数で、0のときは通常の全バッチ勾配法。
+    """
     if train.width != validation.width:
         raise ValueError('feature_width_mismatch')
     if (
@@ -145,9 +149,13 @@ def fit(
         or type(min_delta) not in (int, float)
         or not isfinite(min_delta)
         or min_delta < 0
+        or type(momentum) not in (int, float)
+        or not isfinite(momentum)
+        or not 0 <= momentum < 1
     ):
         raise ValueError('invalid_training_config')
     weights = np.zeros(train.width, dtype=np.float64)
+    velocity = np.zeros(train.width, dtype=np.float64)
     best_weights = weights.copy()
     best_rmse = float(np.sqrt(np.mean((predict(validation, weights) - validation.target) ** 2)))
     best_epoch = 0
@@ -159,7 +167,8 @@ def fit(
     stop_reason = 'epochs'
     for epoch in range(1, epochs + 1):
         _, gradient = objective_gradient(train, weights, alpha)
-        weights = weights - rate * gradient
+        velocity = momentum * velocity + gradient
+        weights = weights - rate * velocity
         train_error = predict(train, weights) - train.target
         validation_error = predict(validation, weights) - validation.target
         train_rmse = float(np.sqrt(np.mean(train_error**2)))
