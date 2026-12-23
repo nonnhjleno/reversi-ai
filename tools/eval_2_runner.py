@@ -682,7 +682,7 @@ def main(argv: Sequence[str] | None = None) -> None:
                 [sys.executable, '-B', '-m', 'tools.eval_2_runner', 'worker', str(root)],
                 Path.cwd(),
                 log_path,
-                detached=False,
+                detached=True,
             )
             replace_json(
                 pending_path,

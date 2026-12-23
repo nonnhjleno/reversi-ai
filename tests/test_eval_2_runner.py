@@ -236,5 +236,5 @@ def test_pid_reuse_and_permission_error_safety(
     monkeypatch.setattr(eval_2_runner, 'child', fake_child)
     eval_2_runner.main(['launch', str(run_dir), '--config', str(config_file)])
     assert len(launched) == 1
-    assert launched[0]['detached'] is False  # CREATE_NO_WINDOW
+    assert launched[0]['detached'] is True
     assert json.loads((run_dir / 'pending.json').read_bytes())['pid'] == 54321
