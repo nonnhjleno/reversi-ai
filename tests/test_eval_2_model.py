@@ -40,9 +40,7 @@ def _game_boards():
 )
 def test_model_matches_sparse_feature_inner_product(anchors, mode):
     spec = FeatureSpec(INITIAL_PATTERNS, anchors, mode)
-    weights = [
-        ((column * 37) % 401) - 200 for column in range(spec.width)
-    ]
+    weights = [((column * 37) % 401) - 200 for column in range(spec.width)]
     model = Eval2Model(spec, weights, 512)
     assert model.weights == tuple(weights)
     assert model.scale == 512
@@ -83,12 +81,11 @@ def test_own_view_is_invariant_under_d4_and_color_exchange():
     own = model.own_value(board, 'B')
     swapped = BitPosition(board.white, board.black)
     assert model.own_value(swapped, 'W') == pytest.approx(own, abs=1e-12)
+
     # 盤面を左右反転・転置しても、D4像の和は変わらない。
     def flip_columns(mask):
         return sum(
-            ((mask >> (8 * y + x)) & 1) << (8 * y + 7 - x)
-            for y in range(8)
-            for x in range(8)
+            ((mask >> (8 * y + x)) & 1) << (8 * y + 7 - x) for y in range(8) for x in range(8)
         )
 
     reflected = BitPosition(flip_columns(board.black), flip_columns(board.white))

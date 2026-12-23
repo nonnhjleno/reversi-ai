@@ -88,3 +88,57 @@ def test_action_input_boundaries():
         encode_actions(None, 'B', spec)
     with pytest.raises(ValueError, match='invalid_feature_spec'):
         encode_actions(board, 'B', None)
+
+
+def test_predict_row_with_offset_matches_training_predict_and_own_value():
+    """学習時predict(offset込み)と推論時predict_row+offsetが全着手種別で一致することを検証する。"""
+    import numpy as np
+
+    from reversi_player.eval_2_model import Eval2Model
+    from tools.eval_2_optimize import predict, prepare
+
+    spec = FeatureSpec(INITIAL_PATTERNS, (4, 60), 'linear')
+    scale = 1000
+    weights_q = [((i * 23) % 199) - 99 for i in range(spec.width)]
+    weights_f = np.asarray(weights_q, dtype=np.float64) / scale
+    model = Eval2Model(spec, weights_q, scale)
+
+    # 終局直前・相手パス・通常着手を含む盤面を用意する。
+    randomizer = random.Random(20261118)
+    covered: set[str] = set()
+    for _ in range(12):
+        rows = referee.INITIAL_ROWS
+        turn = 'B'
+        while True:
+            other = 'W' if turn == 'B' else 'B'
+            moves = referee.legal_moves(rows, turn)
+            if not moves:
+                if not referee.legal_moves(rows, other):
+                    break
+                turn = other
+                continue
+            board = BitPosition.from_rows(rows)
+            actions = encode_actions(board, turn, spec)
+            for action in actions:
+                sparse = prepare((action.row,), (0.0,), spec.width, offsets=(action.offset,))
+                train_val = float(predict(sparse, weights_f)[0])
+                infer_val = model.predict_row(action.row) + action.offset
+                child = board.play(turn, action.move)
+                if action.kind == 'normal':
+                    direct_val = -model.own_value(child, other)
+                elif action.kind == 'opponent_pass':
+                    direct_val = model.own_value(child, turn)
+                else:
+                    direct_val = float(child.disc_difference(turn))
+                    # 終局時はpredict_row単体では0.0になりoffsetが必要。
+                    assert model.predict_row(action.row) == 0.0
+                assert infer_val == pytest.approx(train_val, abs=1e-12)
+                assert direct_val == pytest.approx(train_val, abs=1e-12)
+                covered.add(action.kind)
+            if covered == {'normal', 'opponent_pass', 'terminal'}:
+                break
+            rows = referee.apply_move(rows, turn, randomizer.choice(moves))
+            turn = other
+        if covered == {'normal', 'opponent_pass', 'terminal'}:
+            break
+    assert covered == {'normal', 'opponent_pass', 'terminal'}

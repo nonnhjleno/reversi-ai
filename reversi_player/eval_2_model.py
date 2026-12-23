@@ -40,9 +40,7 @@ class _Group:
     table: tuple[int, ...]
 
 
-def _variant_ops(
-    variant: tuple[int, ...], cell_count: int
-) -> tuple[_Group, ...]:
+def _variant_ops(variant: tuple[int, ...], cell_count: int) -> tuple[_Group, ...]:
     """1つのD4像を、バイト単位の参照表列へ変換する。
 
     バイトをまたぐセルは個別の参照に分ける。同じバイトの昇順・降順に連続する
@@ -119,9 +117,7 @@ class Eval2Model:
     そろえ、石差64を1とする[-1, 1]へ丸める。
     """
 
-    def __init__(
-        self, spec: FeatureSpec, weights: Sequence[int], scale: int
-    ) -> None:
+    def __init__(self, spec: FeatureSpec, weights: Sequence[int], scale: int) -> None:
         """検証済みの特徴仕様・全列係数・固定小数点倍率から参照表を構築する。"""
         if not isinstance(spec, FeatureSpec):
             raise ValueError('invalid_feature_spec')
@@ -172,11 +168,7 @@ class Eval2Model:
             raise ValueError('invalid_bitboard_position')
         if type(turn) is not str or turn not in ('B', 'W'):
             raise ValueError('invalid_turn')
-        own, other = (
-            (board.black, board.white)
-            if turn == 'B'
-            else (board.white, board.black)
-        )
+        own, other = (board.black, board.white) if turn == 'B' else (board.white, board.black)
         stones = (own | other).bit_count()
         total = 0.0
         weights = self._weights
@@ -210,23 +202,17 @@ class Eval2Model:
         value = self.black_value(board, turn) / 64.0
         return -1.0 if value < -1.0 else 1.0 if value > 1.0 else value
 
-    def from_mask(
-        self, board: BitPosition, turn: str, move_mask: int
-    ) -> float:
+    def from_mask(self, board: BitPosition, turn: str, move_mask: int) -> float:
         """共用マスク付きの葉評価口。パターン評価ではマスクを使わない。"""
         if type(move_mask) is not int:
             raise ValueError('invalid_move_mask')
         return self(board, turn)
 
-    def unrolled(
-        self, board: BitPosition, turn: str, move_mask: int
-    ) -> float:
+    def unrolled(self, board: BitPosition, turn: str, move_mask: int) -> float:
         """既存速度オプションの葉評価口として同じ評価を返す。"""
         return self.from_mask(board, turn, move_mask)
 
-    def predict_row(
-        self, row: Sequence[tuple[int, float]]
-    ) -> float:
+    def predict_row(self, row: Sequence[tuple[int, float]]) -> float:
         """疎特徴行と整数係数の内積を石差尺度で返す。"""
         total = 0.0
         for column, coefficient in row:
