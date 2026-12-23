@@ -1,43 +1,65 @@
 # Eval-2 引き継ぎ
 
-状態: 着手時監査と研究用index抽出器の正確性テストを実施。Eval-2全体は未完了。学習・探索・自律ランナーはまだない。教師合法手監査のみ `eval-2-teacher-legal-audit-01` を事前記録し実施した。稼働中のEval-2 PID・進捗・ETA・モデルはない。status/pause/resume/analyzeコマンドは未実装であり、既存Eval-1BのコマンドをEval-2の操作手順として扱わない。
+更新日時: 2026-12-23 15:22 JST（基準コミット `114b598`、ブランチ `research/eval-2`、作業場所 `evaluation_results/worktrees/eval-2`）
 
-作業先は `evaluation_results/worktrees/eval-2`、ブランチ `research/eval-2`、起点は `8e031a75e994f9f4a08d57a86d3253379521eeae`。main統合・pushはしていない。`docs/reports/eval_2_audit.md` に現時点の固定資産比較・台帳集計・既存実装・調査資料と未確認事項を記録した。
+## 1. 遵守状況と固定資産保護
 
-追跡対象559ファイルを元のEval-1B worktreeと実bytes比較し、13件の改行差を専用worktree側だけで元に揃えた。13件はGitの変更表示が残るが、元の実bytesの保護のために意図している。依頼外変更として追加・コミットしない。初期抽出器・監査資料は `37278e0` としてコミット済み。以後の学習部品・試験・資料は未コミット。次のコミット前に差分、品質条件、固定資産の実bytesを確認する。
+- `AGENTS.md` SHA-256: `e8c0e74ef8e51dec9527a47d725057ddbf3820e22f542aeb26fa9f1270263703`（Ponytail lite 方針を維持）。
+- Eval-1B由来のCRLF/LF差13ファイルは変更・コミットせず保全している。
+- 既存教師台帳 `../eval-1b/research_data/eval-1b/dataset.sqlite3`（SHA-256 `1d56ea5a8641318962d91e5a281abc834a55a8ed1fac12926c43fa7b3b57fb6a`）、Eval-1B原証拠、凍結Candidate-C、正式独立評価資産は一切変更していない。
 
-初期の関連テスト118件の証拠は `evaluation_results/eval-2-initial/pytest.log` と `pytest-exit.txt`。最終ソースのFull、Research Full、Python 3.14での全体互換、棋力、安全性は未検証。直接Python 3.14.11は `../eval-1/research_data/eval-1/py314/python.exe` にあり、抽出器の基本smokeだけは成功した。新しいパターン抽出器と既存N-tuple関連テスト141件、追加モジュールのRuff・strict mypyは成功した。研究用の未学習index抽出器は `reversi_player/eval_2_patterns.py`、契約は `eval_2_pattern_design.md`。凍結版と探索には組み込んでいない。教師合法手の全件照合は `eval_2_teacher_audit_protocol.md` と `evaluation_results/eval-2-initial/teacher-legal-audit*` に記録した。元の教師台帳と原証拠は変更していない。データ・証拠は元のEval-1B worktreeから読み取り専用で参照する。
+## 2. 完了済み監査・実装・検証
 
-次の作業: 元のEval-1B資料・契約・独立評価除外集合を照合し、既存test・開発用validation・Game Analysis・正式独立評価を学習と新しい独立testから適切に分離する。教師原出力・候補の符号と尺度、独立oracleによる合法性を検証する。Stage A調査を完了し、座標・D4の重複加算・色交換・パス・石差尺度とモデル容量を設計する。各実験のデータhash、source fingerprint、予算、停止・再試行条件を開始前に登録する。既存N-tuple、学習基盤、Eval-1B独立ランナーを調査・再利用し、必要な比較・実装・テストを進める。
+### 保護対局の除外監査（`evaluation_results/eval-2-initial/protect-audit.json`）
 
-長時間処理の起動条件（実装・登録、初回バッチ、原証拠、再開手順、PID識別と引き継ぎ）は未達。計算が動いているという報告をしない。最終ソースでQuality Fullと必要なResearch Fullを実行し、要求された探索・条件付き対局とアーカイブ照合を終えるまで研究完了としない。
+- `tools.eval_2_protect.collect_protected_games` と `audit_exclusion` を実台帳に適用した。
+- 保護対局は **145対局**。
+  - `train`: 全439,712局面、level 5ラベル付き101,069局面、保護除外18局面、利用可能101,066局面（25,607対局）、漏洩 **0**。
+  - `validation`: 全54,780局面、level 5ラベル付き2,227局面、保護除外2,417局面（総保護2,442局面）、利用可能2,211局面（1,572対局）、漏洩 **0**。
 
-次のセッション用: この引き継ぎと `eval_2_audit.md` を読み、`git status`、`git worktree list`、実行プロセス、元と作業側の固定資産の実bytesを確認する。上記13件と既存原証拠を保護し、Eval-2の目的・禁止事項・事前登録・自律実行要件を維持して続行する。main統合・pushは行わない。
+### 教師値・候補手・offsetの独立監査（`evaluation_results/eval-2-initial/teacher-action-audit.json`）
 
-## 途中段階の品質Full完了
+- validation 512局面（通常着手4,418、相手パス41、終局1）について `encode_actions` と `harness/referee.py`、`Eval2Model.predict_row(row) + offset`、学習用 `tools.eval_2_optimize.predict`、`Eval2Model.own_value` を照合し、最大誤差 `3.55e-15` で一致を確認した。
+- `Eval2Model.predict_row` 単体は終局 `offset` を加算しないため、推論時に `ActionFeatures` を評価する場合は `predict_row(action.row) + action.offset` が必須であることを `tests/test_eval_2_actions.py` の回帰テストで固定した。
+- 空き6以下の59局面を `tools.search_quality.exact_endgame` と照合したところ、5件（5着手）で1石の差を検出した。これは Egaroucid が空きマスを残した終局で勝者に空き石数を加算する公式オセロ規則を採用しているのに対し、`exact_endgame` および `BitPosition.disc_difference` は盤上の石数差（空きマス未加算）を返す仕様差によるものである（勝敗符号は一致）。
 
-2026-12-23 16:22:25 JST、現時点のソースに対するFullを独立起動した。所有runner PID `23976`、作成時刻UTC `2026-12-23T07:22:25.9254873Z`。実終了値0、pytest 2,791件、smokeと11必須工程の成功を確認した。既存verify_quality_reportで原証拠と当時の現行source hashを照合した。品質JSONのSHA-256は `39e22fa4879e7c1d9b6055b784357396ef23b73e0423f230aa804a70861edfa4`。今回のFullは作業途中の品質確認であり、今後ソースが変われば最終ソースのFullを再実行する。
+### 小規模学習調査・評価器速度プロファイル・Python 3.14 互換
 
-runner識別情報は `evaluation_results/eval-2-initial/quality-launch.json`、Fullの出力は `evaluation_results/eval-2-initial/quality-full.log`、実終了値は `evaluation_results/eval-2-initial/quality-full-step.json`、Fullの原証拠は `evaluation_results/quality-1c2ef0678a9a4e88bc9bce2e2f50321b/`。正常判定には実終了値、quality.jsonの全必須工程、証拠検証とsource hashを照合する。プロセス不在やログ末尾だけを成功としない。
+- 既存 Smoke（512局面）でRMSE 16.352石に留まった原因は、(1) 学習データ不足（4,096局面でも3段階 `initial4` の未学習列率 `unseen_rate = 0.8562`）、(2) 学習率・最適化（`rate=0.4` は発散、`rate=0.06, momentum=0.0` は収束途上）、(3) 過大な正則化（`alpha=0.1`）であることを確認した。`train=4096, rate=0.1, momentum=0.85, alpha=0.001` で RMSE `11.45`、regret `4.30`、top1 `0.388` まで改善することを確認した。
+- 評価速度実測（200局面平均）: `W0 unrolled` **10.47 µs/eval**、`Eval2Model step`（4パターン・3段階）**20.84 µs/eval**、`Eval2Model linear` **35.22 µs/eval**、`patterns.indexes` **14.98 µs/eval**。`linear` モードは2段階の補間で同じ盤面の3進index計算を2回繰り返しているため、1回のindex生成で2段階を参照する最適化余地がある。
+- Python 3.14.11（`../eval-1/research_data/eval-1/py314/python.exe`）で `eval_2_patterns`・`eval_2_features`・`eval_2_model` のインポートおよび推論スモークが正常終了した。
 
-この実行は完了済みで再起動しない。後続変更でソースが変われば最終ソースに対するFullを別途実施する。
+### 自律ランナーと品質確認
 
-## ランナー調査
+- 事前登録を `docs/reports/eval_2_preregistration.md`（Stage ID: `eval-2-stage-a-learning-20261223-01`）に固定した。
+- `tools/eval_2_runner.py` と `tests/test_eval_2_runner.py` を追加し、`pyproject.toml` の strict mypy 対象へ登録した。
+- 関連確認: `eval_2` 関連テスト **110 passed**、Ruff check/format 合格、strict mypy（10モジュール）合格。
 
-`docs/reports/eval_2_runner_design.md` に既存のプロセス・ロック・状態保存の再利用候補と、Eval-1B固有の停止条件、既存fitのhash照合、アクセス拒否時の扱いなどの未対応事項を記録した。設計文書であり、Eval-2の自律ランナーや実験の事前登録が完成したものではない。
+## 3. 稼働中の Stage A 大規模学習と操作コマンド
 
-## 学習・蒸留の設計メモ
+- **作業ディレクトリ**: `research_data/eval-2-stage-a/`
+- **稼働プロセス**: PID `17572`（作成時刻 `134425128031829054`、AGYバックグラウンドデーモンとして起動）
+- **確認時点の進捗**: `4 / 24` タスク完了（`4096` の `init4_step_reg`, `init4_lin_reg`, `init4_lin_joint`, `edge_lin_reg` が `checkpoints/` に保存済み）、`edge_lin_joint` 実行中、推定残り約302秒。
+- **保存済み原証拠**: `config-manifest.json`, `source-manifest.json`, `protected-games.json`, `state.json`, `events.jsonl`, `checkpoints/stage-*.json`, `checkpoints/stage-*.model.json`。
 
-`docs/reports/eval_2_learning_design.md` に、疎なパターン特徴、親局面の候補手値、パス・終局、同値手と分割境界の検証事項を記録した。実験条件としての登録・実装・学習・結果ではない。変更後は対象ソースで必要な品質検証を取り直す。
+### 再開・状態確認・解析コマンド
 
-## 旧証拠アーカイブの再照合準備
+直接CPython (`C:\Users\taaai\AppData\Local\Programs\Python\Python313\python.exe`) で以下を実行する。
 
-Eval-1BのZIPとinventoryの全7,317メンバー照合を `eval_2_inventory_audit_protocol.md` に固定し、証拠用の読み取り専用スクリプトを準備した。品質Full後に既存 `tools.quality.run_step` で一度だけ実行し、7,317件の名前・サイズ・hashが一致、不一致0、実終了値0を確認した。結果JSON・step JSON・原ログは `evaluation_results/eval-2-initial/eval1b-inventory-verify*` に保存した。
+- **状態確認**:
+  `python.exe -B -m tools.eval_2_runner status research_data/eval-2-stage-a`
+- **一時停止要求**:
+  `python.exe -B -m tools.eval_2_runner pause research_data/eval-2-stage-a`
+- **再開**（AGYセッション終了等でプロセスが止まった場合、完了済みcheckpointのSHA-256を照合・再利用して未完了分から安全に再開）:
+  `python.exe -B -m tools.eval_2_runner resume research_data/eval-2-stage-a`
+  （※ 親ターミナルのジョブ終了で子プロセスが止められる環境では `worker research_data/eval-2-stage-a` を直接バックグラウンド起動する）
+- **集計・分析**（`stage == 'review'` 到達後）:
+  `python.exe -B -m tools.eval_2_runner analyze research_data/eval-2-stage-a`
 
-## 学習用部品と少数実台帳監査
+## 4. 残工程（次セッション）
 
-`reversi_player/eval_2_features.py` は重複を正規化した段階別疎特徴、`tools/eval_2_optimize.py` は疎な全バッチRidge勾配とvalidation早期停止、`tools/eval_2_data.py` は旧testを読まず保護対局・D4キー・教師欠落・DB hashとSQLite sidecarを検査する開発データ読取部品。いずれも研究用であり、実データの学習・探索・正式採用は未実施。追加sourceと関連testは未コミット。直近関連テスト58件、strict mypy、Ruffはすべて終了値0で、証拠は `evaluation_results/eval-2-initial/eval2-related-checks-v2.json` と各log。以前のFullはこの後のsource変更を含まず、最終Fullを再実行する。
-
-`eval_2_reader_audit_protocol.md` の01・02として、旧台帳からtrain 128・validation 32を読み取る監査を実施。WAL検出追加後の02は実終了値0で、01と選択hashが一致。02結果JSONのSHA-256は `92965664921c0ef6eb8edeca69edbc9d962247b621b6122597ac861b04c69d91`。選択範囲で保護対局に該当した行は0件。保護対局を除外する動作は人工SQLiteで検査したが、実データの全保護対象の完全性を証明するものではない。原証拠は `evaluation_results/eval-2-initial/development-reader-audit*`。
-
-次は、全保護対象と新独立testの確保・漏洩監査、順位・混合損失、モデル形式・破損検証、計算予算と比較条件の事前登録、既存部品を使う自律runnerの実装と初回バッチを進める。現在、Eval-2学習runner・PID・チェックポイント・pause/resume/analyzeコマンドは存在しない。大規模な学習・評価を起動したとは扱わない。
+1. Stage A（24タスク）の完了確認と `analyze` による学習曲線・未学習率・regret/top1 比較。
+2. 評価器高速化（`linear` 補間の1回index化・パターン数削減等）の実装と速度比較。
+3. 探索検証（Stage B: 固定深度200局面以上、6.5秒・9秒各144局面以上、Game Analysis回帰、独立終盤oracle）および開発用対局（Stage C: 6.5秒・9秒各20ペア40局、TT無効、`adap-d3-ekh-m1`、1ワーカー）の事前登録と実行。
+4. 最終ソースでの Quality Full・Research Full・Python 3.14 適合性確認・原証拠アーカイブ照合。
+5. `docs/reports/eval_2_final.md`・`docs/reports/eval_2_guide.md`・`docs/開発計画.md`・`docs/研究ロードマップ.md` の更新とコミット（`main` 統合・push・正式採用・Candidate-E評価は行わない）。
