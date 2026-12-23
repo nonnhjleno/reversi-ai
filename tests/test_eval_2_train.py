@@ -21,7 +21,9 @@ from tools.eval_2_train import (
     fit_rank,
     fit_regression,
     group_slices,
+    parse_anchors,
     quantize_weights,
+    selection_sha256,
 )
 
 
@@ -100,6 +102,8 @@ def test_evaluate_rows_reports_error_correlation_and_regret() -> None:
     metrics = evaluate_rows(data, np.array([1.0, 0.0, 0.0]), ((0, 2), (2, 4)))
     assert metrics['rmse'] == pytest.approx(math.sqrt(4.5))
     assert metrics['mae'] == pytest.approx(2.0)
+    assert metrics['parent_rmse'] == pytest.approx(math.sqrt(6.5))
+    assert metrics['parent_mae'] == pytest.approx(2.5)
     assert metrics['regret'] == pytest.approx(0.0)
     assert metrics['top1_accuracy'] == pytest.approx(1.0)
     assert metrics['spearman'] == pytest.approx(0.8944271909999159)
@@ -111,9 +115,29 @@ def test_evaluate_rows_uses_fixed_offsets_and_handles_constant_truth() -> None:
     data = prepare(rows, (5.0, 5.0), 2, offsets=(5.0, 4.0))
     metrics = evaluate_rows(data, np.zeros(2), ((0, 2),))
     assert metrics['rmse'] == pytest.approx(math.sqrt(0.5))
+    assert metrics['parent_rmse'] == pytest.approx(0.0)
+    assert metrics['parent_mae'] == pytest.approx(0.0)
     assert metrics['regret'] == pytest.approx(0.0)
     assert metrics['spearman'] is None
     assert metrics['position_spearman'] is None
+
+
+def test_selection_digest_is_order_sensitive_and_anchors_are_validated() -> None:
+    positions = _positions()
+    digest = selection_sha256(positions)
+    assert len(digest) == 64
+    assert digest != selection_sha256([])
+    original = positions[0]
+    second = CandidatePosition(
+        Example('position-b', '0' * 64, 2, original.example.board, 0),
+        original.candidates,
+    )
+    assert selection_sha256([original, second]) != selection_sha256([second, original])
+    assert parse_anchors('4,60') == (4, 60)
+    assert parse_anchors('0') == (0,)
+    for invalid in ('', '4,4', '60,4', '-1', '65', 'a,b', '4,', ' 4,60'):
+        with pytest.raises(ValueError, match='invalid_phase_anchors'):
+            parse_anchors(invalid)
 
 
 def _small_spec() -> FeatureSpec:
@@ -141,6 +165,8 @@ def test_fit_regression_and_rank_return_quantized_models() -> None:
     assert set(regression.metrics) >= {
         'rmse',
         'mae',
+        'parent_rmse',
+        'parent_mae',
         'spearman',
         'position_spearman',
         'regret',

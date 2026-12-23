@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from math import isfinite
 from pathlib import Path
 from time import perf_counter
+from typing import Literal, cast
 
 import numpy as np
 from numpy.typing import NDArray
@@ -139,6 +140,7 @@ def evaluate_rows(
     mae = float(np.mean(np.abs(error)))
     position_correlations: list[float] = []
     regrets: list[float] = []
+    parent_errors: list[float] = []
     top1 = 0
     optimal_top1 = 0
     for start, end in positions:
@@ -152,11 +154,14 @@ def evaluate_rows(
         best = float(np.max(scores))
         selected = int(np.argmax(predicted))
         regrets.append(best - float(scores[selected]))
+        parent_errors.append(float(predicted[int(np.argmax(scores))]) - best)
         top1 += 1
         optimal_top1 += int(scores[selected] == best)
     return {
         'rmse': rmse,
         'mae': mae,
+        'parent_rmse': float(np.sqrt(np.mean(np.square(parent_errors)))),
+        'parent_mae': float(np.mean(np.abs(parent_errors))),
         'spearman': _spearman(data.target, prediction),
         'position_spearman': (
             float(np.mean(position_correlations)) if position_correlations else None
@@ -176,6 +181,33 @@ def group_slices(positions: Sequence[CandidatePosition]) -> tuple[tuple[int, int
         result.append((start, end))
         start = end
     return tuple(result)
+
+
+def selection_sha256(positions: Sequence[CandidatePosition]) -> str:
+    """選択した局面ID列の順序付きSHA-256を返す。"""
+    digest = hashlib.sha256()
+    for item in positions:
+        digest.update(item.example.position_id.encode('ascii'))
+        digest.update(b'\n')
+    return digest.hexdigest()
+
+
+def parse_anchors(text: str) -> tuple[int, ...]:
+    """カンマ区切りの段階anchorを検証して整数列へ変換する。"""
+    parts = text.split(',')
+    values: list[int] = []
+    for part in parts:
+        if not part or not part.isascii() or not part.isdigit():
+            raise ValueError('invalid_phase_anchors')
+        values.append(int(part))
+    anchors = tuple(values)
+    if (
+        not anchors
+        or any(not 0 <= anchor <= 64 for anchor in anchors)
+        or any(left >= right for left, right in zip(anchors, anchors[1:]))
+    ):
+        raise ValueError('invalid_phase_anchors')
+    return anchors
 
 
 @dataclass(frozen=True)
@@ -304,13 +336,20 @@ def _write_json(path: Path, payload: dict[str, object]) -> None:
 
 
 def _main() -> None:
-    """開発用CLI: 少数件を読み、Ridge学習とvalidation評価を1回実行する。"""
+    """開発用CLI: 少数件を読み、指定した回帰・順位学習とvalidation評価を実行する。"""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('database', type=Path)
     parser.add_argument('database_sha256')
     parser.add_argument('output', type=Path)
     parser.add_argument('--train-count', type=int, default=64)
     parser.add_argument('--validation-count', type=int, default=16)
+    parser.add_argument('--mode', choices=('linear', 'step'), default='linear')
+    parser.add_argument('--anchors', default='4,60')
+    parser.add_argument('--objective', choices=('regression', 'joint'), default='regression')
+    parser.add_argument('--mix', type=float, default=0.5)
+    parser.add_argument('--temperature', type=float, default=2.0)
+    parser.add_argument('--selection-metric', choices=('rmse', 'rank_loss'), default='rmse')
+    parser.add_argument('--max-pairs', type=int, default=1000000)
     parser.add_argument('--alpha', type=float, default=0.1)
     parser.add_argument('--rate', type=float, default=0.1)
     parser.add_argument('--epochs', type=int, default=20)
@@ -318,44 +357,85 @@ def _main() -> None:
     parser.add_argument('--min-delta', type=float, default=0.0001)
     parser.add_argument('--momentum', type=float, default=0.0)
     parser.add_argument('--scale', type=int, default=100000)
+    parser.add_argument('--protected-game', action='append', default=[])
+    parser.add_argument('--source-fingerprint')
     options = parser.parse_args()
     if options.output.exists():
         raise FileExistsError(options.output)
     started = perf_counter()
+    protected = frozenset(str(game) for game in options.protected_game)
     train, train_excluded = read_candidates(
-        options.database, options.database_sha256, frozenset(), 'train', options.train_count
+        options.database, options.database_sha256, protected, 'train', options.train_count
     )
     validation, validation_excluded = read_candidates(
         options.database,
         options.database_sha256,
-        frozenset(),
+        protected,
         'validation',
         options.validation_count,
     )
-    spec = FeatureSpec(INITIAL_PATTERNS, (4, 60), 'linear')
-    result = fit_regression(
-        train,
-        validation,
-        spec,
-        alpha=options.alpha,
-        rate=options.rate,
-        epochs=options.epochs,
-        patience=options.patience,
-        min_delta=options.min_delta,
-        scale=options.scale,
-        momentum=options.momentum,
-    )
+    anchors = parse_anchors(options.anchors)
+    spec = FeatureSpec(INITIAL_PATTERNS, anchors, cast(Literal['step', 'linear'], options.mode))
+    objective = str(options.objective)
+    if objective == 'regression':
+        regression = fit_regression(
+            train,
+            validation,
+            spec,
+            alpha=options.alpha,
+            rate=options.rate,
+            epochs=options.epochs,
+            patience=options.patience,
+            min_delta=options.min_delta,
+            scale=options.scale,
+            momentum=options.momentum,
+        )
+        result: RegressionResult | RankResult = regression
+    else:
+        result = fit_rank(
+            train,
+            validation,
+            spec,
+            alpha=options.alpha,
+            mix=options.mix,
+            temperature=options.temperature,
+            rate=options.rate,
+            epochs=options.epochs,
+            patience=options.patience,
+            min_delta=options.min_delta,
+            selection_metric=options.selection_metric,
+            max_pairs=options.max_pairs,
+            scale=options.scale,
+            momentum=options.momentum,
+        )
     model_path = options.output.with_suffix('.model.json')
     model_payload = result.model.to_dict()
     _write_json(model_path, model_payload)
     payload: dict[str, object] = {
         'experiment': 'development-cli',
         'database_sha256': options.database_sha256,
+        'source_fingerprint': options.source_fingerprint,
         'train_positions': len(train),
         'validation_positions': len(validation),
+        'train_games': len({item.example.game for item in train}),
+        'validation_games': len({item.example.game for item in validation}),
+        'train_selection_sha256': selection_sha256(train),
+        'validation_selection_sha256': selection_sha256(validation),
         'excluded': {'train': train_excluded, 'validation': validation_excluded},
-        'feature_width': spec.width,
+        'protected_games': sorted(protected),
+        'feature': {
+            'patterns': [pattern.name for pattern in spec.patterns],
+            'anchors': list(spec.anchors),
+            'mode': spec.mode,
+            'phase_width': spec.phase_width,
+            'width': spec.width,
+        },
         'parameters': {
+            'objective': objective,
+            'mix': options.mix if objective == 'joint' else None,
+            'temperature': options.temperature if objective == 'joint' else None,
+            'selection_metric': options.selection_metric if objective == 'joint' else 'rmse',
+            'max_pairs': options.max_pairs if objective == 'joint' else None,
             'alpha': options.alpha,
             'rate': options.rate,
             'epochs': options.epochs,
