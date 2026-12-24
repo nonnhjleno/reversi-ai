@@ -175,3 +175,29 @@ def test_invalid_evaluation_inputs_are_rejected():
         model.predict_row(((spec.width, 1.0),))
     with pytest.raises(ValueError):
         model.predict_row(((0, float('nan')),))
+
+
+def test_fast_line_and_gather_paths_match_sparse_inner_product():
+    from reversi_player.eval_2_patterns import compile_patterns
+
+    rich = compile_patterns(
+        (
+            *((p.name, p.coordinates) for p in INITIAL_PATTERNS),
+            ('line8_row2', tuple((x, 1) for x in range(8))),
+            ('line8_row3', tuple((x, 2) for x in range(8))),
+            ('diag6', tuple((x, x + 2) for x in range(6))),
+            ('diag7', tuple((x, x + 1) for x in range(7))),
+            ('corner2x5', tuple((x, y) for y in range(2) for x in range(5))),
+        )
+    )
+    spec = FeatureSpec(rich, (16, 36, 52), 'linear')
+    weights = [((column * 53) % 409) - 204 for column in range(spec.width)]
+    model = Eval2Model(spec, weights, 1024)
+    for board in _game_boards():
+        for turn in ('B', 'W'):
+            expected = model.predict_row(spec.row(board, turn))
+            assert model.own_value(board, turn) == pytest.approx(expected, abs=1e-12)
+            assert model.unrolled(board, turn, 0) == pytest.approx(
+                max(-1.0, min(1.0, (expected if turn == 'B' else -expected) / 64.0)),
+                abs=1e-12,
+            )

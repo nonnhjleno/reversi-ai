@@ -28,6 +28,31 @@ PhaseMode = Literal['step', 'linear']
 _FORMAT = 'eval-2-pattern-model-v1'
 _MAX_WEIGHT = 2**31 - 1
 _MAX_SCALE = 2**20
+_M_DIAG = 0x0101010101010101
+_M_VCOL = 0x0102040810204080
+_LINE_TABLE_CACHE: dict[tuple[int, tuple[int, ...]], tuple[int, ...]] = {}
+
+
+def _line_table(cell_count: int, offsets: tuple[int, ...]) -> tuple[int, ...]:
+    """8ビット以下の座標列に対する16-bit (own|other<<8) -> 3進index変換表を返す。"""
+    key = (cell_count, offsets)
+    cached = _LINE_TABLE_CACHE.get(key)
+    if cached is not None:
+        return cached
+    powers = tuple(3 ** (cell_count - 1 - pos) for pos in range(cell_count))
+    table = [0] * 65536
+    for own_byte in range(256):
+        for other_byte in range(256):
+            index = 0
+            for pos, bit_offset in enumerate(offsets):
+                if (own_byte >> bit_offset) & 1:
+                    index += powers[pos]
+                elif (other_byte >> bit_offset) & 1:
+                    index += 2 * powers[pos]
+            table[own_byte | (other_byte << 8)] = index
+    result = tuple(table)
+    _LINE_TABLE_CACHE[key] = result
+    return result
 
 
 @dataclass(frozen=True)
@@ -109,6 +134,9 @@ def _validate_int(value: object, message: str) -> int:
     return value
 
 
+_RawGroup = tuple[int, int, int, tuple[int, ...]]
+
+
 class Eval2Model:
     """手番視点の石差推定を返す、pure Pythonのパターン評価器。
 
@@ -134,18 +162,58 @@ class Eval2Model:
         self._weights = tuple(checked)
         self._scale = scale
         self._phase_width = spec.phase_width
-        compiled: list[_CompiledPattern] = []
+
+        # 重複度とscaleを事前除算し、評価時の除算と重複度別集計を省く。
+        scaled = [0.0] * len(checked)
+        for phase in range(len(spec.anchors)):
+            base = phase * spec.phase_width
+            for offset, pattern in zip(spec.offsets, spec.patterns, strict=True):
+                inv = 1.0 / (pattern.multiplicity * scale)
+                start = base + offset
+                end = start + pattern.table_size
+                for index in range(start, end):
+                    scaled[index] = checked[index] * inv
+        self._scaled_weights = tuple(scaled)
+
+        flat_row: list[tuple[int, int, tuple[int, ...]]] = []
+        flat_vcol: list[tuple[int, int, tuple[int, ...]]] = []
+        flat_diag: list[tuple[int, int, tuple[int, ...]]] = []
+        ops_2: list[tuple[int, _RawGroup, _RawGroup]] = []
+        ops_3: list[tuple[int, _RawGroup, _RawGroup, _RawGroup]] = []
+        ops_other: list[tuple[int, tuple[_RawGroup, ...]]] = []
+
         for offset, pattern in zip(spec.offsets, spec.patterns, strict=True):
-            variants = []
+            cell_count = len(pattern.coordinates)
             for masks in pattern.masks:
                 bits = tuple(mask.bit_length() - 1 for mask in masks)
-                variants.append(_variant_ops(bits, len(pattern.coordinates)))
-            compiled.append(_CompiledPattern(offset, pattern.multiplicity, tuple(variants)))
-        self._patterns = tuple(compiled)
-        terms: list[tuple[tuple[int, float], ...]] = []
-        for stones in range(65):
-            terms.append(spec.phase_weights(stones))
-        self._phase_terms = tuple(terms)
+                xs = tuple(bit & 7 for bit in bits)
+                ys = tuple(bit >> 3 for bit in bits)
+                if len(set(ys)) == 1 and cell_count <= 8:
+                    flat_row.append((offset, 8 * ys[0], _line_table(cell_count, xs)))
+                elif len(set(xs)) == 1 and cell_count <= 8:
+                    flat_vcol.append((offset, xs[0], _line_table(cell_count, ys)))
+                elif len(set(xs)) == cell_count and cell_count <= 8:
+                    bit_mask = 0
+                    for mask in masks:
+                        bit_mask |= mask
+                    flat_diag.append((offset, bit_mask, _line_table(cell_count, xs)))
+                else:
+                    groups = _variant_ops(bits, cell_count)
+                    raw_groups = tuple((g.shift, g.mask, g.width, g.table) for g in groups)
+                    if len(raw_groups) == 2:
+                        ops_2.append((offset, raw_groups[0], raw_groups[1]))
+                    elif len(raw_groups) == 3:
+                        ops_3.append((offset, raw_groups[0], raw_groups[1], raw_groups[2]))
+                    else:
+                        ops_other.append((offset, raw_groups))
+
+        self._t_row = tuple(flat_row)
+        self._t_vcol = tuple(flat_vcol)
+        self._t_diag = tuple(flat_diag)
+        self._t_op2 = tuple(ops_2)
+        self._t_op3 = tuple(ops_3)
+        self._t_opn = tuple(ops_other)
+        self._phase_terms = tuple(spec.phase_weights(stones) for stones in range(65))
 
     @property
     def spec(self) -> FeatureSpec:
@@ -162,6 +230,94 @@ class Eval2Model:
         """整数係数の倍率を返す。"""
         return self._scale
 
+    def _evaluate_own(self, own: int, other: int, stones: int) -> float:
+        """1回のindex計算で段階参照・補間をまとめて石差推定を返す。"""
+        terms = self._phase_terms[stones]
+        sw = self._scaled_weights
+        phase_width = self._phase_width
+        m_diag = _M_DIAG
+        m_vcol = _M_VCOL
+        if len(terms) == 1:
+            base = terms[0][0] * phase_width
+            pw = terms[0][1]
+            acc = 0.0
+            for off, sh, tbl in self._t_row:
+                acc += sw[base + off + tbl[((own >> sh) & 0xFF) | (((other >> sh) & 0xFF) << 8)]]
+            for off, cx, tbl in self._t_vcol:
+                ob = ((((own >> cx) & m_diag) * m_vcol) >> 56) & 0xFF
+                tb = ((((other >> cx) & m_diag) * m_vcol) >> 56) & 0xFF
+                acc += sw[base + off + tbl[ob | (tb << 8)]]
+            for off, bm, tbl in self._t_diag:
+                ob = (((own & bm) * m_diag) >> 56) & 0xFF
+                tb = (((other & bm) * m_diag) >> 56) & 0xFF
+                acc += sw[base + off + tbl[ob | (tb << 8)]]
+            for off, (s0, m0, w0, t0), (s1, m1, w1, t1) in self._t_op2:
+                idx = (
+                    t0[((own >> s0) & m0) | (((other >> s0) & m0) << w0)]
+                    + t1[((own >> s1) & m1) | (((other >> s1) & m1) << w1)]
+                )
+                acc += sw[base + off + idx]
+            for off, (s0, m0, w0, t0), (s1, m1, w1, t1), (s2, m2, w2, t2) in self._t_op3:
+                idx = (
+                    t0[((own >> s0) & m0) | (((other >> s0) & m0) << w0)]
+                    + t1[((own >> s1) & m1) | (((other >> s1) & m1) << w1)]
+                    + t2[((own >> s2) & m2) | (((other >> s2) & m2) << w2)]
+                )
+                acc += sw[base + off + idx]
+            for off, gs in self._t_opn:
+                idx = 0
+                for s, m, w, t in gs:
+                    idx += t[((own >> s) & m) | (((other >> s) & m) << w)]
+                acc += sw[base + off + idx]
+            return pw * acc
+
+        (p0, pw0), (p1, pw1) = terms
+        b0 = p0 * phase_width
+        b1 = p1 * phase_width
+        a0 = 0.0
+        a1 = 0.0
+        for off, sh, tbl in self._t_row:
+            col = off + tbl[((own >> sh) & 0xFF) | (((other >> sh) & 0xFF) << 8)]
+            a0 += sw[b0 + col]
+            a1 += sw[b1 + col]
+        for off, cx, tbl in self._t_vcol:
+            ob = ((((own >> cx) & m_diag) * m_vcol) >> 56) & 0xFF
+            tb = ((((other >> cx) & m_diag) * m_vcol) >> 56) & 0xFF
+            col = off + tbl[ob | (tb << 8)]
+            a0 += sw[b0 + col]
+            a1 += sw[b1 + col]
+        for off, bm, tbl in self._t_diag:
+            ob = (((own & bm) * m_diag) >> 56) & 0xFF
+            tb = (((other & bm) * m_diag) >> 56) & 0xFF
+            col = off + tbl[ob | (tb << 8)]
+            a0 += sw[b0 + col]
+            a1 += sw[b1 + col]
+        for off, (s0, m0, w0_, t0), (s1, m1, w1_, t1) in self._t_op2:
+            col = (
+                off
+                + t0[((own >> s0) & m0) | (((other >> s0) & m0) << w0_)]
+                + t1[((own >> s1) & m1) | (((other >> s1) & m1) << w1_)]
+            )
+            a0 += sw[b0 + col]
+            a1 += sw[b1 + col]
+        for off, (s0, m0, w0_, t0), (s1, m1, w1_, t1), (s2, m2, w2_, t2) in self._t_op3:
+            col = (
+                off
+                + t0[((own >> s0) & m0) | (((other >> s0) & m0) << w0_)]
+                + t1[((own >> s1) & m1) | (((other >> s1) & m1) << w1_)]
+                + t2[((own >> s2) & m2) | (((other >> s2) & m2) << w2_)]
+            )
+            a0 += sw[b0 + col]
+            a1 += sw[b1 + col]
+        for off, gs in self._t_opn:
+            idx = 0
+            for s, m, w, t in gs:
+                idx += t[((own >> s) & m) | (((other >> s) & m) << w)]
+            col = off + idx
+            a0 += sw[b0 + col]
+            a1 += sw[b1 + col]
+        return pw0 * a0 + pw1 * a1
+
     def own_value(self, board: BitPosition, turn: str) -> float:
         """手番側の視点で、パターン評価の石差推定を返す。"""
         if not isinstance(board, BitPosition):
@@ -169,28 +325,7 @@ class Eval2Model:
         if type(turn) is not str or turn not in ('B', 'W'):
             raise ValueError('invalid_turn')
         own, other = (board.black, board.white) if turn == 'B' else (board.white, board.black)
-        stones = (own | other).bit_count()
-        total = 0.0
-        weights = self._weights
-        for phase, phase_weight in self._phase_terms[stones]:
-            base = phase * self._phase_width
-            phase_total = 0.0
-            for pattern in self._patterns:
-                column = base + pattern.offset
-                varied = 0
-                for groups in pattern.variants:
-                    index = 0
-                    for group in groups:
-                        shifted = own >> group.shift
-                        shifted_other = other >> group.shift
-                        state = (shifted & group.mask) | (
-                            (shifted_other & group.mask) << group.width
-                        )
-                        index += group.table[state]
-                    varied += weights[column + index]
-                phase_total += varied / pattern.multiplicity
-            total += phase_weight * phase_total
-        return total / self._scale
+        return self._evaluate_own(own, other, (own | other).bit_count())
 
     def black_value(self, board: BitPosition, turn: str) -> float:
         """黒視点の石差推定を返す。"""

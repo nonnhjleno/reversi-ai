@@ -84,10 +84,19 @@ _LINES_DIAGS_PATTERNS = compile_patterns(
         ('diag6', tuple((x, x + 2) for x in range(6))),
     )
 )
+_RICH_PATTERNS = compile_patterns(
+    (
+        *((pattern.name, pattern.coordinates) for pattern in _LINES_DIAGS_PATTERNS),
+        ('line8_row3', tuple((x, 2) for x in range(8))),
+        ('diag7', tuple((x, x + 1) for x in range(7))),
+        ('diag5', tuple((x, x + 3) for x in range(5))),
+    )
+)
 PATTERN_SETS: dict[str, tuple[Pattern, ...]] = {
     'initial4': INITIAL_PATTERNS,
     'edge_corner': _EDGE_CORNER_PATTERNS,
     'lines_diags': _LINES_DIAGS_PATTERNS,
+    'rich': _RICH_PATTERNS,
 }
 
 
