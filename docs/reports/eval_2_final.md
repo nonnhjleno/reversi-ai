@@ -1,14 +1,16 @@
-# Eval-2 報告（Stage A・A2・B 完了結果と Stage C・Eval-3 引き継ぎ）
+# Eval-2 最終報告（Stage A〜C2・Quality修正・Python 3.14検証・Eval-3引き継ぎ）
 
-作成日時: 2026-12-24 JST（ブランチ `research/eval-2`、作業場所 `evaluation_results/worktrees/eval-2`）
+更新日時: 2026-12-25 JST（ブランチ `research/eval-2`、作業場所 `evaluation_results/worktrees/eval-2`）
 
 ## 1. 要約
 
-Eval-2 では、線形パターン評価器の学習（Stage A・A2）、評価器のビットボード高速化（`reversi_player/eval_2_model.py`）、大規模探索検証（Stage B 全 42 タスク）を完了し、開発用対局（Stage C）を起動した。
+Eval-2 では、線形パターン評価器の学習（Stage A・A2）、ビットボード評価高速化（`reversi_player/eval_2_model.py`）、大規模探索検証（Stage B 全42タスク）、開発用対局（Stage C: `eval2_lines` 80局、Stage C2: `eval1b_l4` 80局）、Quality Full の CP932 不具合修正、および Python 3.14.11 互換性確認を完了した。
 
 - **評価器単体の精度**: Stage A2 の `rich_lin_reg_r20@101k`（`rmse=6.959, regret=2.186, top1=0.5540`）および固定深度 D6（`regret=0.875, top1=0.760`）が全比較対象中で最良だった。
-- **時間制限下の着手品質**: 6.5秒・9.0秒探索では評価費用と探索速度のバランスにより、**`Eval-1B L4`（`7.26 µs/eval`, 6.5秒 `regret=0.493`, 完了深度 `8.11`）** が平均 regret と完了深度で最も安定して優秀だった。Eval-2 内では `eval2_lines`（`19.43 µs/eval`, 6.5秒 `regret=0.597`, 中盤 `0.758`）が `eval2_rich`（`27.45 µs/eval`, 6.5秒 `regret=0.646`）を上回った。
-- **結論（現時点）**: 教師 RMSE や固定深度での精度改善が、そのまま時間制限下の棋力・着手品質向上に直結するわけではない。純粋 Python 環境では評価器1回あたりの処理費用（`µs/eval`）が NPS と完了深度を直接制約するため、Eval-3 では差分更新・ビットパッキング・段階別ハイブリッド評価など「高精度かつ高速」を両立する実装構造が不可欠となる。
+- **時間制限下の着手品質と実戦成績**:
+  - 6.5秒・9.0秒の Stage B 探索では **`Eval-1B L4`（`7.26 µs/eval`）** が平均 regret（6.5秒 `0.493`、9.0秒 `0.563`）で最良だった。
+  - Stage C / C2 の開発用対局（各80局、計160局）では、**`eval1b_l4` が 6.5秒で 32勝7敗1分（勝点率 `81.25%`、平均石差 `+16.325`、95% CI 下限 `0.5117 > 0.50`）、9.0秒で 29勝11敗0分（勝点率 `72.50%`、平均石差 `+12.350`）** を記録し、`eval2_lines`（6.5秒 `63.75%`・`+10.075`、9.0秒 `71.25%`・`+8.000`）を上回った。両モデルとも全160局で不正手・時間超過・異常終了は 0 件だった。
+- **結論**: 教師 RMSE や固定深度での精度改善が、そのまま時間制限下の棋力向上に直結するわけではない。純粋 Python 環境では評価器1回あたりの処理費用（`µs/eval`）が探索深度と実戦棋力を強く制約するため、Eval-3 では差分更新・index 生成費用削減・ビットパッキング・段階別ハイブリッド評価・重い評価器と TT の再検証を優先する。
 
 ---
 
@@ -94,30 +96,77 @@ Stage B の 6.5秒単発探索では `eval1b_l4` より平均 regret がやや�
 
 ---
 
-## 5. 最終品質検証・制約適合性
+## 5. Stage C2（`eval1b_l4` 開発用対局）の結果と共通開局比較
 
-- **Quality Full** (`python -B tools/quality.py`, 証拠: `evaluation_results/quality-801862ee530546f6abf29df80c0e87b6/quality.json`):
-  - `environment`, `model`, `typing_scope`, `dependencies`, `lint`, `format`, `typing` (strict mypy), `smoke` はすべて **PASS**。
-  - `pytest` は **2,873 passed, 2 failed**。失敗した 2 件（`tests/test_quality.py::test_timeout_stops_owned_child_process_tree`, `test_taskkill_unavailable_still_collects_direct_child_and_reports_failure`）は、`quality.py` 配下の `PYTHONUTF8=1` 環境で日本語 Windows の `tasklist` 出力（CP932）を UTF-8 デコードできない既存テスト起因の失敗であり、通常環境での単体実行（`pytest tests/test_quality.py tests/test_feedback.py`）では **271 passed** で全件合格を確認済み。
-- **1 コア・2 GB 制約・提出 ZIP 容量**:
-  - `eval2_lines` 読込時のピーク作業集合は **`46.73 MiB`**（2 GB 上限比 約 2.3%）、`reversi_player/` + `eval2_lines` モデルの圧縮 ZIP 容量は **`211,646 bytes`**（約 207 KB）。
-- **Python 3.14 互換性**: 本作業環境には Python 3.13.5 のみが導入されており Python 3.14 未導入のため、実機互換性・実通信検証は未実施。
+- 事前登録書: [eval_2_stage_c2_preregistration.md](eval_2_stage_c2_preregistration.md)（Stage ID: `eval-2-stage-c2-l4-20261224-01`）
+- 実行状態: WMI 独立バックグラウンド（PID `47176`）にて 2026-12-25 07:26:41 JST 開始、2026-12-25 14:27:32 JST 全80局正常完了（`worker-exit.json` 確認、全40ペア `complete.json` 照合・全252ファイル [inventory.json](../../research_data/eval-2-stage-c2/inventory.json) ハッシュ一致）。
+
+### 5.1 6.5秒条件 (`c65_l4`: 20ペア・40局 完了)
+
+`eval1b_l4`（6.5秒） vs 凍結 Candidate-C（6.5秒）:
+
+- **成績**: **32勝 7敗 1分**、**勝点率 `0.8125`（81.25%）**、**平均石差 `+16.325` 石**
+- **開局ペア単位 95% 信頼区間**（`harness.statistics.confidence_interval`, `population_size=1000, n=20`）:
+  - 勝点率 95% CI: **`[0.512, 1.000]`**（下限 `0.50` 超）
+  - 平均石差 95% CI: `[-22.18, +54.83]`
+- **先後別成績**: 黒番 **17勝 2敗 1分**、白番 **15勝 5敗 0分**
+- **安全性**: 不正手 `0`、異常終了 `0`、時間超過（`>7.0s` / `>10.0s`）`0`
+- **探索速度・深度・genmove 分位点**:
+  - `eval1b_l4`: 1,065 手、平均 `genmove` `4.804 s`（最大 `6.462 s`、内部計測 `step_logs_a`: `p50=6.1752s, p90=6.1753s, p95=6.1754s, p99=6.1808s, max=6.4274s`）、平均完了深度 **`7.13`**、NPS **`13,406`**
+  - 凍結 Candidate-C: 1,014 手、平均 `genmove` `4.998 s`（最大 `6.578 s`）
+
+### 5.2 9.0秒条件 (`c90_l4`: 20ペア・40局 完了)
+
+`eval1b_l4`（9.0秒） vs `w0_s5_9s`（9.0秒）:
+
+- **成績**: **29勝 11敗 0分**、**勝点率 `0.7250`（72.50%）**、**平均石差 `+12.350` 石**
+- **開局ペア単位 95% 信頼区間**（`harness.statistics.confidence_interval`, `population_size=1000, n=20`）:
+  - 勝点率 95% CI: `[0.424, 1.000]`
+  - 平均石差 95% CI: `[-26.15, +50.85]`
+- **先後別成績**: 黒番 **15勝 5敗 0分**、白番 **14勝 6敗 0分**
+- **安全性**: 不正手 `0`、異常終了 `0`、時間超過（`>9.5s` / `>10.0s`）`0`
+- **探索速度・深度・genmove 分位点**:
+  - `eval1b_l4`: 1,056 手、平均 `genmove` `7.069 s`（最大 `9.313 s`、内部計測 `step_logs_a`: `p50=8.9997s, p90=9.0000s, p95=9.0001s, p99=9.0007s, max=9.1600s`）、平均完了深度 **`7.50`**、NPS **`14,367`**
+  - `w0_s5_9s`: 1,020 手、平均 `genmove` `7.226 s`（最大 `9.123 s`）
+
+### 5.3 L4 と lines の共通20開局対応分析（参考評価）
+
+Stage C (`eval2_lines`) と Stage C2 (`eval1b_l4`) は同一の開発用 20 序盤・同一対戦相手・同一 seed で実施した（両者の直接対局ではないため、実戦対局上の参考比較として扱う）。
+
+- **6.5秒条件（vs 凍結 Candidate-C）**:
+  - 勝点率: `eval1b_l4` **`81.25%`**（32-7-1, `+16.325`） vs `eval2_lines` `63.75%`（25-14-1, `+10.075`）
+  - 共通20開局の対応比較: `eval1b_l4` 優位 **11開局**、`eval2_lines` 優位 **3開局**、同点 **6開局**（ペア勝ち越し `>=1.5pt`: 両方 4、`eval1b_l4` のみ 9、`eval2_lines` のみ 3、両方 `<=1.0pt` 4）
+  - 注記: Stage C2 での `eval1b_l4` の NPS は `13,406`（Stage B 単発 `41,043` より低下）だったが、実戦勝率では大幅に上回った。
+- **9.0秒条件（vs `w0_s5_9s`）**:
+  - 勝点率: `eval1b_l4` **`72.50%`**（29-11-0, `+12.350`） vs `eval2_lines` `71.25%`（28-11-1, `+8.000`）
+  - 共通20開局の対応比較: `eval1b_l4` 優位 **5開局**、`eval2_lines` 優位 **5開局**、同点 **10開局**（ペア勝ち越し `>=1.5pt`: 両方 4、各単独 5、両方 `<=1.0pt` 6）
+  - 6.5秒・9.0秒条件は対戦相手が異なるため単一指標に混合しない。なお、両条件とも開発用20ペアの参考評価であり、正式採用判断には独立 50 ペア・100 局が必要である。
 
 ---
 
-## 6. Eval-3 への引き継ぎ
+## 6. 最終品質検証・Python 3.14 互換性・制約適合性
 
-1. **最も実戦期待棋力が高い評価器（暫定）**: 現時点の時間制限探索では **`Eval-1B L4`（`7.26 µs/eval`, `41k NPS`）** が平均 regret と完了深度で最も安定して高く、`eval2_lines`（中盤に強い）と `eval2_rich`（D6・終盤に強いが `27.45 µs/eval` と重い）が続く。Stage C / C2 の実戦対局結果で最終確定する。
-2. **評価精度と探索速度のトレードオフ**: `eval2_rich` は固定 D6 で最強だが、`L4` の約 3.8 倍の単体費用がかかり、6.5秒で平均完了深度が 0.36 浅くなる（`7.75 vs 8.11`）。純粋 Python で「1回 10 µs 未満」に抑えることが深度維持の鍵。
-3. **段階別の強み・弱み**:
-   - `eval1b_l4`: 序盤・全体深度・速度で優秀だが、終盤精度は `rich` に劣る。
-   - `eval2_lines`: 6.5秒中盤 regret 最良（`0.758`）だが、序盤 regret（`1.136`）が弱い。
-   - `eval2_rich`: 終盤（`0.036`）と D6 全体で最良だが、速度面の制約で時間制限下の中盤が伸びない。
-4. **Eval-3 での具体的な高速化・構造改善方針**:
-   - **パターン評価の差分更新**: 1手あたりの石反転数（平均数マス）に限定し、影響するパターンのみ 3 進 index を更新することで葉評価費用を大幅削減する。
-   - **パターン index 生成費用の削減**: ビットマスク抽出と PEXT 相当の事前計算テーブル・部分行展開をさらに詰め、Python ループと関数呼び出しを削減する。
-   - **ビットパッキング・固定長配列**: `array('i')` / `bytearray` / 整数ビットパッキングで重み参照のキャッシュ局所性を高める。
-   - **量子化・圧縮**: `int16` 量子化や対称重み共有によるメモリ削減（`1.2 MB -> 数百 KB` 以下）と 2GB 制約・提出 ZIP 容量への適合。
-   - **局面段階別のハイブリッド評価**: 序盤は `eval1b_l4`、中盤は `eval2_lines`（または軽量 `rich`）、終盤は `eval2_rich` + 早期完全読みへ切り替える等、**排他的な 1 モデル選択ではなく相補的な構成**を検証する。
-   - **高価な評価関数と TT の組み合わせの再検証**: 葉評価が `20〜30 µs` へ重くなるほど、TT によるノード削減・ハッシュ手順序付けの損益分岐点が下がり TT が有利になりやすい。TT-3/TT-4 で W0 基準で保留した TT を、重いパターン評価器と組み合わせて再検証する価値がある。
-   - **6.5秒・9.0秒条件での改善方針**: 6.5秒では速度（NPS・深度維持）を最優先し、9.0秒ではより表現力の高い評価器（または段階別ハイブリッド + TT）の恩恵を活かす。
+- **Quality Full 不具合修正と合格**（[test_quality.py](../../tests/test_quality.py)）:
+  - 前回 Quality Full (`quality-801862ee530546f6abf29df80c0e87b6`, `2,873 passed, 2 failed`) の原因は、`PYTHONUTF8=1` 環境下で日本語 Windows の `tasklist`（CP932）出力を `text=True` で UTF-8 復号していたことだった。
+  - `capture_output=True`（バイト列取得）と `_decode_windows_cli_output`（`utf-8` → `cp932` → `mbcs` → `locale.getpreferredencoding(False)`）、共通ヘルパー `_assert_pid_not_in_tasklist`、および回帰テスト `test_decode_windows_cli_output_handles_cp932_and_utf8` を実装した。
+  - 修正後の Quality Full（`PYTHONUTF8=1`, 証拠: [quality.json](../../evaluation_results/quality-12d536df8c994cf1b6f212c7ecdb48bd/quality.json)）は、`environment`, `model`, `typing_scope`, `dependencies`, `lint`, `format`, `typing` (strict mypy), `pytest`（**2,876 passed**）, `smoke` の**全工程 PASS**（13m22s）。
+- **Python 3.14.11 互換性検証**（既存環境 `evaluation_results/worktrees/eval-1/research_data/eval-1/py314/python.exe`、1コア固定 `SetProcessAffinityMask=1`）:
+  - **モデル読込・出力一致**: `eval1b_l4`・`eval2_lines`・`eval2_rich` の読込（0.6423s）と評価値・`unrolled` 出力・合法手数・D2探索結果が Python 3.13.5 と完全一致（`third_party_modules=[]`、標準ライブラリのみ）。
+  - **`reversi.py` 直接プロトコル**: `name` `0.0931s` (`ranger`), `showboard` `0.0002s` (8行), `ask B 2 3` `0.0002s` (`OK`), `play B 2 3` `0.0001s` (`OK`), `genmove W` `6.1754s` (`2 2`), `result` `0.0001s` (`NG`), `quit` `0.0133s` (`exit_code=0`), ピーク **`23.78 MiB`**。
+  - **`eval1b_l4` / `eval2_lines` 実通信**: `6.5s` / `9.0s` とも `name <= 0.5429s`、`genmove <= 9.0003s`、ピーク **`29.91〜53.18 MiB`**（2 GB 上限比 2.6% 未満）。
+  - **注記**: `py314` は `python314._pth` を持つ embeddable Python のため、検証時は `sys.path.insert(0, REPO_ROOT)` で現 worktree を参照した。提出サーバー実機（Linux/Docker）での計測は未実施（未確認事項）。
+- **提出 ZIP 容量**: `reversi_player/` + `eval2_lines` の圧縮 ZIP 容量は **`211,646 bytes`**（100 MB 上限・1,000 ファイル制限に適合）。
+- **未確認事項**: `eval1b_l4` と `eval2_lines` の直接対局、独立 50 ペア・100 局での正式評価、提出サーバー実機上での 6.5秒/9.0秒計時。
+
+---
+
+## 7. Eval-3 への引き継ぎ
+
+1. **最有力基準と到達点**: 現時点で時間制限探索（Stage B）および開発用実戦対局（Stage C/C2）の両方で最も安定して高い成績を示したのは **`Eval-1B L4`（`7.26 µs/eval`）** であり、`eval2_lines`（`19.43 µs/eval`, 中盤 regret 最良）と `eval2_rich`（`27.45 µs/eval`, 固定 D6・終盤最良）が続く。
+2. **優先研究テーマ**（純粋 Python 基本、Numba 不前提、NumPy は効果実測箇所に限定、目標参考値 `< 10 µs/eval`）:
+   1. **パターン index 生成費用の削減**: ビットマスク抽出と部分行展開の最適化により関数呼び出しとループ費用を削減する。
+   2. **パターン評価の差分更新**: 1手あたりの反転数（数マス）に限定し、影響パターンのみ 3 進 index を更新する。
+   3. **L4・lines・rich の段階別ハイブリッド**: 序盤（`L4` 強い）・中盤（`lines` 強い）・終盤（`rich` 圧倒的最良）の相補構成を検証する。
+   4. **高価な評価器と TT の組み合わせの再検証**: 葉評価が `20〜30 µs` へ重くなる条件で TT の損益分岐点を再評価する。
+   5. **パターン削減・軽量化**、**固定長配列・ビットパッキング**（`array`/`bytearray`・キャッシュ局所性向上）、**推論高速化を目的とした量子化・圧縮**（`int16`・対称重み共有）。
+3. **評価基準**: 評価器単体の `µs/eval` だけでなく、探索全体の NPS・完了深度・時間制限下の regret・実戦棋力（6.5秒・9.0秒別）で採用判断する。

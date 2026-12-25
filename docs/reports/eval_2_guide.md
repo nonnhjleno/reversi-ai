@@ -30,8 +30,8 @@ C:\Users\taaai\AppData\Local\Programs\Python\Python313\python.exe -B -m tools.ev
 
 ## 4. Stage C / C2（開発用対局）
 
-- **Stage C 主実験** (`eval-2-stage-c-match-20261224-01`): `eval2_lines` vs 凍結 Candidate-C（6.5秒 20ペア・40局）および `w0_s5_9s`（9.0秒 20ペア・40局）。
-- **Stage C2 追補実験** (`eval-2-stage-c2-l4-20261224-01`): `eval1b_l4` vs 凍結 Candidate-C（6.5秒 20ペア・40局）および `w0_s5_9s`（9.0秒 20ペア・40局）。
+- **Stage C 主実験** (`eval-2-stage-c-match-20261224-01`): 完了済み（80局、`eval2_lines` vs 凍結 Candidate-C / `w0_s5_9s`）。
+- **Stage C2 追補実験** (`eval-2-stage-c2-l4-20261224-01`): 完了済み（80局、`eval1b_l4` vs 凍結 Candidate-C / `w0_s5_9s`）。
 
 ```powershell
 # 独立バックグラウンド起動（二重起動は lock / state PID で防止）

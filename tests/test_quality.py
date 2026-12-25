@@ -4,6 +4,7 @@ import ast
 import csv
 import hashlib
 import json
+import locale
 import os
 import re
 import shutil
@@ -451,6 +452,59 @@ def test_run_step_rejects_real_nonzero_unavailable_and_timeout(tmp_path, kind):
         assert result['error']
 
 
+def _decode_windows_cli_output(raw: bytes) -> str:
+    """Windows外部コマンド出力をUTF-8およびCP932等の環境コードページで復号する。"""
+    candidates = ['utf-8', 'cp932']
+    if os.name == 'nt':
+        candidates.append('mbcs')
+    preferred = locale.getpreferredencoding(False)
+    if preferred not in candidates:
+        candidates.append(preferred)
+    for encoding in candidates:
+        try:
+            return raw.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    raise UnicodeDecodeError(
+        'utf-8', raw, 0, len(raw), 'unable to decode Windows CLI output with known encodings'
+    )
+
+
+def _assert_pid_not_in_tasklist(pid: str, run_fn=subprocess.run) -> None:
+    """tasklistをバイト列で取得して復号し、指定PIDが存在しないことを検証する。"""
+    listing = run_fn(
+        ['tasklist', '/FI', f'PID eq {pid}', '/FO', 'CSV', '/NH'],
+        capture_output=True,
+        timeout=10,
+        check=True,
+    )
+    output = _decode_windows_cli_output(listing.stdout)
+    assert all(len(row) < 2 or row[1] != pid for row in csv.reader(output.splitlines()))
+
+
+def test_decode_windows_cli_output_handles_cp932_and_utf8(monkeypatch):
+    """PYTHONUTF8環境下でも日本語Windowsのtasklist(CP932)出力を誤復号せず検査できる。"""
+    monkeypatch.setenv('PYTHONUTF8', '1')
+    cp932_absent = '情報: 指定された条件に一致するタスクは実行されていません。\r\n'.encode('cp932')
+    assert cp932_absent.startswith(b'\x8f')
+    decoded_absent = _decode_windows_cli_output(cp932_absent)
+    assert '情報:' in decoded_absent
+    assert '情報:' in _decode_windows_cli_output(decoded_absent.encode('utf-8'))
+
+    _assert_pid_not_in_tasklist(
+        '9999',
+        run_fn=lambda *args, **kwargs: subprocess.CompletedProcess(args[0], 0, cp932_absent, b''),
+    )
+    cp932_alive = '"python.exe","4242","Console","1","12,345 K"\r\n'.encode('cp932')
+    with pytest.raises(AssertionError):
+        _assert_pid_not_in_tasklist(
+            '4242',
+            run_fn=lambda *args, **kwargs: subprocess.CompletedProcess(
+                args[0], 0, cp932_alive, b''
+            ),
+        )
+
+
 def test_timeout_stops_owned_child_process_tree(tmp_path):
     """Windowsで孫プロセスを残さず停止する。AIやユーザーの既存processは対象外。"""
     program = (
@@ -464,16 +518,7 @@ def test_timeout_stops_owned_child_process_tree(tmp_path):
     )
     assert not result['passed'] and 'timeout' in result['error']
     child_pid = log.read_text(encoding='utf-8').splitlines()[0]
-    listing = subprocess.run(
-        ['tasklist', '/FI', f'PID eq {child_pid}', '/FO', 'CSV', '/NH'],
-        capture_output=True,
-        text=True,
-        timeout=10,
-        check=True,
-    )
-    assert all(
-        len(row) < 2 or row[1] != child_pid for row in csv.reader(listing.stdout.splitlines())
-    )
+    _assert_pid_not_in_tasklist(child_pid)
 
 
 def test_taskkill_unavailable_still_collects_direct_child_and_reports_failure(
@@ -496,16 +541,7 @@ def test_taskkill_unavailable_still_collects_direct_child_and_reports_failure(
     )
     assert not result['passed'] and 'taskkill unavailable' in result['error']
     child_pid = log.read_text(encoding='utf-8').splitlines()[0]
-    listing = original_run(
-        ['tasklist', '/FI', f'PID eq {child_pid}', '/FO', 'CSV', '/NH'],
-        capture_output=True,
-        text=True,
-        timeout=10,
-        check=True,
-    )
-    assert all(
-        len(row) < 2 or row[1] != child_pid for row in csv.reader(listing.stdout.splitlines())
-    )
+    _assert_pid_not_in_tasklist(child_pid, run_fn=original_run)
 
 
 def test_gate_main_propagates_output_failure(monkeypatch, tmp_path):
