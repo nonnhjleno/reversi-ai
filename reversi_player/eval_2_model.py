@@ -40,17 +40,24 @@ def _line_table(cell_count: int, offsets: tuple[int, ...]) -> tuple[int, ...]:
     if cached is not None:
         return cached
     powers = tuple(3 ** (cell_count - 1 - pos) for pos in range(cell_count))
-    table = [0] * 65536
-    for own_byte in range(256):
-        for other_byte in range(256):
-            index = 0
-            for pos, bit_offset in enumerate(offsets):
-                if (own_byte >> bit_offset) & 1:
-                    index += powers[pos]
-                elif (other_byte >> bit_offset) & 1:
-                    index += 2 * powers[pos]
-            table[own_byte | (other_byte << 8)] = index
-    result = tuple(table)
+    # バイトごとの寄与を先に集計し、65,536通りの組合わせは参照だけで作る。
+    # 味方優先（own が立つマスでは other を数えない）を other_byte & ~own_byte で保つ。
+    own_part = [0] * 256
+    other_part = [0] * 256
+    for byte in range(256):
+        own = 0
+        other = 0
+        for pos, bit_offset in enumerate(offsets):
+            if (byte >> bit_offset) & 1:
+                own += powers[pos]
+                other += 2 * powers[pos]
+        own_part[byte] = own
+        other_part[byte] = other
+    result = tuple(
+        own_part[own_byte] + other_part[other_byte & ~own_byte]
+        for other_byte in range(256)
+        for own_byte in range(256)
+    )
     _LINE_TABLE_CACHE[key] = result
     return result
 

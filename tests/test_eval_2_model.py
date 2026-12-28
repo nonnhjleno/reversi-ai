@@ -66,6 +66,27 @@ def test_black_leaf_value_clamps_to_derived_scale():
     assert small(board, 'W') == 0.0
 
 
+def test_line_table_matches_reference_conversion():
+    """最適化した参照表が全入力で元の3進index変換と一致する。"""
+    from reversi_player import eval_2_model
+
+    cell_count, offsets = 4, (0, 1, 2, 3)
+    key = (cell_count, offsets)
+    eval_2_model._LINE_TABLE_CACHE.pop(key, None)
+    table = eval_2_model._line_table(cell_count, offsets)
+    assert len(table) == 65536
+    powers = tuple(3 ** (cell_count - 1 - pos) for pos in range(cell_count))
+    for own_byte in range(256):
+        for other_byte in range(256):
+            expected = 0
+            for pos, bit_offset in enumerate(offsets):
+                if (own_byte >> bit_offset) & 1:
+                    expected += powers[pos]
+                elif (other_byte >> bit_offset) & 1:
+                    expected += 2 * powers[pos]
+            assert table[own_byte | (other_byte << 8)] == expected
+
+
 def single_weight_spec_model(spec, weight):
     """空盤面で参照される先頭列だけを非零にする。"""
     weights = [0] * spec.width
