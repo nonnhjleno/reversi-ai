@@ -192,7 +192,7 @@
     "target_s": 7.0
   },
   "quality": {
-    "report": "evaluation_results/quality-9b7a09d573304733a13df3d556f3e6c1/quality.json"
+    "report": "evaluation_results/quality-9b7a09d573304733a13df3d556f3e6c1"
   },
   "canary": {
     "startup_cap_s": 3.0,
