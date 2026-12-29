@@ -553,5 +553,25 @@ def main() -> None:
 
 
 if __name__ == '__main__':
-    main()
+    from pathlib import Path
+
+    _here = Path(__file__).resolve()
+    _repo_root = _here.parents[1] if len(_here.parents) > 1 else None
+    _repo_layout = (
+        _repo_root is not None
+        and (_repo_root / 'pyproject.toml').is_file()
+        and (_repo_root / 'reversi_player' / 'candidate_e.py').is_file()
+    )
+    if (
+        not __package__ and not _repo_layout
+        and _here.with_name('candidate_e.py').is_file()
+    ):
+        if TYPE_CHECKING:
+            from reversi_player import candidate_e
+        else:
+            import candidate_e
+
+        candidate_e.main()
+    else:
+        main()
 

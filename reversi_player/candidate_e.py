@@ -12,22 +12,34 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import sys
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 from unittest.mock import patch
 
-_REPO_ROOT = Path(__file__).resolve().parents[1]
-if str(_REPO_ROOT) not in sys.path:
-    sys.path.insert(0, str(_REPO_ROOT))
-
-from reversi_player import (  # noqa: E402 - runpy起動時にリポジトリルートを追加するため
-    ai_engine,
-    eval_1b_sparse,
-    reversi,
-    timed_search,
-)
+_FILE_PATH = Path(__file__).resolve()
+_REPO_ROOT = _FILE_PATH.parents[1] if len(_FILE_PATH.parents) > 1 else _FILE_PATH.parent
+_REPO_LAYOUT = (_REPO_ROOT / 'reversi_player' / 'candidate_e.py').is_file() and (
+    _REPO_ROOT / 'pyproject.toml'
+).is_file()
+if TYPE_CHECKING:
+    from reversi_player import ai_engine, eval_1b_sparse, reversi, timed_search
+elif _REPO_LAYOUT:
+    if str(_REPO_ROOT) not in sys.path:
+        sys.path.insert(0, str(_REPO_ROOT))
+    from reversi_player import (  # noqa: E402 - runpy起動時にリポジトリルートを追加するため
+        ai_engine,
+        eval_1b_sparse,
+        reversi,
+        timed_search,
+    )
+else:
+    # 提出ZIPの平坦展開では同梱moduleを同じディレクトリから読み込む。
+    import ai_engine
+    import eval_1b_sparse
+    import reversi
+    import timed_search
 
 L4_RELATIVE_PATH = 'research_data/eval-1b/fit-100000.json'
-L4_PATH = _REPO_ROOT / L4_RELATIVE_PATH
+L4_PATH = _REPO_ROOT / L4_RELATIVE_PATH if _REPO_LAYOUT else _FILE_PATH.with_name('fit-100000.json')
 L4_SHA256 = '584b82be00d83353ec1bf049f7e68bc79f436dee07ac8d78c32bf7c0b3d78dff'
 SPEED_OPTIONS = ('share_leaf_mask', 'skip_leaf_coordinates', 'known_coordinate')
 INTERNAL_LIMIT_NS = 6_500_000_000

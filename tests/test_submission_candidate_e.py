@@ -4,7 +4,10 @@ from __future__ import annotations
 
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
+import subprocess
+import sys
 
 import pytest
 
@@ -162,3 +165,95 @@ def test_candidate_e_baseline_launcher_reuses_registered_adapter() -> None:
     assert resolved_adapter == adapter
     assert repr(str(adapter)) in code
     assert "context.get('purpose') == 'canary'" in code
+
+
+def _clean_env() -> dict[str, str]:
+    """評価用の環境変数を除いた子プロセス用環境を返す。"""
+    env = {key: value for key, value in os.environ.items() if not key.startswith('REVERSI_')}
+    env.pop('PYTHONPATH', None)
+    return env
+
+
+def test_candidate_e_eval_modules_import_as_flat_siblings(tmp_path: Path) -> None:
+    """平坦展開ではEval-1B評価器が同梱moduleを兄弟importとして解決できる。"""
+    source = ROOT / 'reversi_player'
+    for name in (
+        'ai_engine.py',
+        'bitboard.py',
+        'eval_1_model.py',
+        'eval_1b_sparse.py',
+        'manual_evaluation.py',
+    ):
+        (tmp_path / name).write_bytes((source / name).read_bytes())
+    result = subprocess.run(
+        [
+            sys.executable,
+            '-B',
+            '-c',
+            'import eval_1b_sparse, eval_1_model; print(eval_1b_sparse.SparseModel)',
+        ],
+        cwd=tmp_path,
+        env=_clean_env(),
+        capture_output=True,
+        text=True,
+        encoding='utf-8',
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() != ''
+
+
+def test_flat_reversi_delegates_to_sibling_candidate_e(tmp_path: Path) -> None:
+    """リポジトリ外の平坦展開ではreversi.pyがcandidate_e.mainへ委譲する。"""
+    source = ROOT / 'reversi_player'
+    for name in ('ai_engine.py', 'reversi.py', 'search_trace.py', 'timed_search.py'):
+        (tmp_path / name).write_bytes((source / name).read_bytes())
+    (tmp_path / 'candidate_e.py').write_text(
+        'def main():\n    print("candidate-e-flat")\n',
+        encoding='utf-8',
+    )
+    result = subprocess.run(
+        [sys.executable, '-B', 'reversi.py'],
+        cwd=tmp_path,
+        env=_clean_env(),
+        input='',
+        capture_output=True,
+        text=True,
+        encoding='utf-8',
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == 'candidate-e-flat'
+
+
+def test_repo_layout_reversi_keeps_candidate_c_default(tmp_path: Path) -> None:
+    """リポジトリ配置ではreversi.pyの通常起動既定がCandidate-Cのままである。"""
+    package = tmp_path / 'reversi_player'
+    package.mkdir()
+    (tmp_path / 'pyproject.toml').write_text('[project]\nname = "tmp"\n', encoding='utf-8')
+    source = ROOT / 'reversi_player'
+    for name in (
+        'ai_engine.py',
+        'manual_evaluation.py',
+        'response_config.json',
+        'reversi.py',
+        'search_trace.py',
+        'timed_search.py',
+    ):
+        (package / name).write_bytes((source / name).read_bytes())
+    (package / 'candidate_e.py').write_text(
+        'def main():\n    raise AssertionError("candidate_e must not run")\n',
+        encoding='utf-8',
+    )
+    result = subprocess.run(
+        [sys.executable, '-B', str(package / 'reversi.py')],
+        cwd=tmp_path,
+        env=_clean_env(),
+        input='name\nquit\n',
+        capture_output=True,
+        text=True,
+        encoding='utf-8',
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.splitlines()[0] == 'ranger'

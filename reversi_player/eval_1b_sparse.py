@@ -2,9 +2,20 @@
 
 from __future__ import annotations
 
-from reversi_player import manual_evaluation as manual
-from reversi_player.bitboard import BitPosition
-from reversi_player.eval_1_model import _CENTER, _EDGE, _SCALE, Model
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from reversi_player import manual_evaluation as manual
+    from reversi_player.bitboard import BitPosition
+    from reversi_player.eval_1_model import _CENTER, _EDGE, _SCALE, Model
+elif __package__:
+    from reversi_player import manual_evaluation as manual
+    from reversi_player.bitboard import BitPosition
+    from reversi_player.eval_1_model import _CENTER, _EDGE, _SCALE, Model
+else:
+    import manual_evaluation as manual
+    from bitboard import BitPosition
+    from eval_1_model import _CENTER, _EDGE, _SCALE, Model
 
 
 class SparseModel(Model):

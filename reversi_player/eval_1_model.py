@@ -3,9 +3,17 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
-from reversi_player import manual_evaluation
-from reversi_player.bitboard import BitPosition
+if TYPE_CHECKING:
+    from reversi_player import manual_evaluation
+    from reversi_player.bitboard import BitPosition
+elif __package__:
+    from reversi_player import manual_evaluation
+    from reversi_player.bitboard import BitPosition
+else:
+    import manual_evaluation
+    from bitboard import BitPosition
 
 _SCALE = 1024
 _EDGE = 0xFF818181818181FF
