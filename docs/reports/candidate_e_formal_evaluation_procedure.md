@@ -51,6 +51,11 @@ $config = 'benchmark_sets/submission_candidate_e/20261229-01.json'
 - `register` は同じ検証後に `registration.json` と `launchers/A.py`・`launchers/B.py` を保存し、既存登録と内容が異なる場合は失敗する。B launcherのSHA-256は設定Bの予算免除対象と一致する必要がある。
 - `launch` は登録を再照合し、`run` を独立Windowsプロセス（detached）として起動してPID・creation time・ログpathを `launch.json` へ保存する。詳細ログは `logs/` に保存される。
 - 二重起動は `launch.lock`・`run.lock`・生存PIDのcreation time照合で拒否される。終了済みPIDの記録は `launch-history/` へ移す。
+- このPCのIntel Core Ultra 5 125Hは高性能側と効率側で同一処理の時間が約3倍異なり、全CPUを許可したまま起動すると効率側へ配置されたcanaryがCPU上限を超えて安全停止する。閾値は変更せず、既存の検証で使われた高性能側8論理CPU（affinity mask `0xFC03`、64515）へランナーと子孫を固定する。`evaluation_results/submission-e/validation/resume_pinned.py` は自プロセスへこのmaskを設定してからCLIを起動し、子孫へ継承させる。初回起動も同じmaskで実行する。
+
+```powershell
+& $python -B -X utf8 evaluation_results/submission-e/validation/resume_pinned.py --config $config launch
+```
 
 ## 5. 監視・停止・再開
 
@@ -58,14 +63,14 @@ $config = 'benchmark_sets/submission_candidate_e/20261229-01.json'
 $config = 'benchmark_sets/submission_candidate_e/20261229-01.json'
 & $python -B -X utf8 -m tools.submission_candidate_e --config $config status
 & $python -B -X utf8 -m tools.submission_candidate_e --config $config pause
-& $python -B -X utf8 -m tools.submission_candidate_e --config $config --resume launch
+& $python -B -X utf8 evaluation_results/submission-e/validation/resume_pinned.py --config $config --resume launch
 ```
 
 - `status` は登録内容、完了・判断済みpair数、次pair、pause要求、生存PID、pair別判断を返す。
 - `pause` は現在のpairを分割せず、pair境界で停止する要求を保存する。
-- `--resume launch`（または `resume`）は登録・source・品質・凍結対象・L4資産・序盤選択を再照合し、完了済みpairの原証拠を再検証して再利用する。完了pairは再実行しない。
+- `--resume launch`（または `resume`）は登録・source・品質・凍結対象・L4資産・序盤選択を再照合し、完了済みpairの原証拠を再検証して再利用する。完了pairは再実行しない。再開CLIは必ず上記の固定affinity wrapperから起動し、起動後に `GetProcessAffinityMask` でランナーと子プロセスのmaskが64515であることを確認する。
 - 環境停止（AC未接続、電源不明、低残量、性能劣化など）では安全に停止し、未完了attemptと停止理由を保存する。AC違反の未完了attemptは自動再試行しない。
-- canaryは参照試料を3件集め、pairごとに起動時間・CPU絶対値・基準比を検査する。CPU上限0.05秒、参照試料中央値の2倍、起動上限3秒は変更しない。基準値と結果は `canary-reference.json` と `canary.jsonl` に保存する。
+- canaryは参照試料を3件集め、pairごとに起動時間・CPU絶対値・基準比を検査する。CPU上限0.05秒、参照試料中央値の2倍、起動上限3秒は変更しない。基準値と結果は `canary-reference.json` と `canary.jsonl` に保存する。固定affinityでも一時的な基準比超過が出る場合は、事前登録済みの再試行後に判定される。停止した場合は `stop-*.json`・`canary.jsonl`・`launch-history/` を保全し、同じ設定のままwrapperから再開する。
 
 ## 6. 原証拠の確認
 
