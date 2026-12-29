@@ -47,6 +47,9 @@
     ],
     "research-candidate-d": [
       "candidate-c-frozen-submission"
+    ],
+    "research-candidate-e": [
+      "candidate-c-frozen-submission"
     ]
   },
   "test_requirements": {
@@ -79,6 +82,12 @@
     ],
     "research_tests/test_candidate_d_preparation.py::test_frozen_candidate_c_target_matches_registered_public_asset": [
       "candidate-c-frozen-submission"
+    ],
+    "research_tests/test_candidate_e_preparation.py::test_candidate_e_research_suite_assets_resolve_independently": [
+      "candidate-c-frozen-submission"
+    ],
+    "research_tests/test_candidate_e_preparation.py::test_frozen_candidate_c_target_matches_registered_public_asset": [
+      "candidate-c-frozen-submission"
     ]
   },
   "research_suites": {
@@ -93,6 +102,10 @@
     "research-candidate-d": [
       "research_tests/test_candidate_d_preparation.py::test_candidate_d_research_suite_assets_resolve_independently",
       "research_tests/test_candidate_d_preparation.py::test_frozen_candidate_c_target_matches_registered_public_asset"
+    ],
+    "research-candidate-e": [
+      "research_tests/test_candidate_e_preparation.py::test_candidate_e_research_suite_assets_resolve_independently",
+      "research_tests/test_candidate_e_preparation.py::test_frozen_candidate_c_target_matches_registered_public_asset"
     ]
   }
 }
