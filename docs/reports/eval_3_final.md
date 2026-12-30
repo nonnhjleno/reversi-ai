@@ -26,12 +26,12 @@ Eval-3は、事前登録 `eval-3-20261227-01`（[eval_3_preregistration.md](eval
 
 | Stage | 実験ID | ファイル数 | combined_sha256 | 結果inventory |
 |---|---|---:|---|---|
-| A | `eval-3-stage-a-20261227-01` | 5 | `b43b854038cac87078dbe94aef04a820f6142e91563dea069c1cfe52be64f1c7` | [inventory.json](../../research_data/eval-3-stage-a/inventory.json) |
-| A2 | `eval-3-stage-a2-20261227-02` | 3 | `afa12b41cd3c2b1cadd964f147721eded5c03a568c1ae48f3db11ba7d0f278f6` | [inventory.json](../../research_data/eval-3-stage-a2/inventory.json) |
-| B | `eval-3-stage-b-20261227-01` | 105 | `ae68f235226535d0f31977120d6f3fe9aa466ba6ca5dc662cc7c78b401e482df` | [inventory.json](../../research_data/eval-3-stage-b/inventory.json) |
-| C | `eval-3-stage-c-20261227-01` | 50 | `7721428bc2d20178ccc8bf8483996e3b526d8d171bd485eeb4050db0f99f980d` | [inventory.json](../../research_data/eval-3-stage-c/inventory.json) |
-| D | `eval-3-stage-d-20261227-01` | 200 | `1b5f194b0c276d1f8004952051e45cb22c4b5dcb23c2620c9edca0abacdbab84` | [inventory.json](../../research_data/eval-3-stage-d/inventory.json) |
-| D2 | `eval-3-stage-d2-20261227-02` | 359 | `087a23300154a5ec97a2ab2fc88a617f9019833e2d52ef9789bd35e4e892cfd2` | [inventory.json](../../research_data/eval-3-stage-d2/inventory.json) |
+| A | `eval-3-stage-a-20261227-01` | 5 | `b43b854038cac87078dbe94aef04a820f6142e91563dea069c1cfe52be64f1c7` | `research_data/eval-3-stage-a/inventory.json` |
+| A2 | `eval-3-stage-a2-20261227-02` | 3 | `afa12b41cd3c2b1cadd964f147721eded5c03a568c1ae48f3db11ba7d0f278f6` | `research_data/eval-3-stage-a2/inventory.json` |
+| B | `eval-3-stage-b-20261227-01` | 105 | `ae68f235226535d0f31977120d6f3fe9aa466ba6ca5dc662cc7c78b401e482df` | `research_data/eval-3-stage-b/inventory.json` |
+| C | `eval-3-stage-c-20261227-01` | 50 | `7721428bc2d20178ccc8bf8483996e3b526d8d171bd485eeb4050db0f99f980d` | `research_data/eval-3-stage-c/inventory.json` |
+| D | `eval-3-stage-d-20261227-01` | 200 | `1b5f194b0c276d1f8004952051e45cb22c4b5dcb23c2620c9edca0abacdbab84` | `research_data/eval-3-stage-d/inventory.json` |
+| D2 | `eval-3-stage-d2-20261227-02` | 359 | `087a23300154a5ec97a2ab2fc88a617f9019833e2d52ef9789bd35e4e892cfd2` | `research_data/eval-3-stage-d2/inventory.json` |
 
 ---
 
@@ -115,7 +115,7 @@ Stage Bは105ファイル、失敗0で完了・照合した。validation 2211局
 
 ## 5. Stage C（TT統合：6候補×4スイート×2 TT）
 
-Stage Cは48/48タスク完了、失敗0、timeout 0。候補設定は固定の [candidates.json](../../research_data/eval-3-stage-c/candidates.json)（SHA-256 `019d2660c3df42ca0621c720ed9583cbabe638d28421d1583f5b5fefd9a09bdb`）に保存した。
+Stage Cは48/48タスク完了、失敗0、timeout 0。候補設定は固定の `research_data/eval-3-stage-c/candidates.json`（SHA-256 `019d2660c3df42ca0621c720ed9583cbabe638d28421d1583f5b5fefd9a09bdb`）に保存した。
 
 ### 5.1 時間探索（val_24）の結果
 
@@ -138,7 +138,7 @@ Stage Cは48/48タスク完了、失敗0、timeout 0。候補設定は固定の 
 
 ### 6.1 Stage Dの実行状態
 
-Stage Dは [eval_3_stage_d.py](../../tools/eval_3_stage_d.py) で実行し、最終候補 [finalists.json](../../research_data/eval-3-stage-d/finalists.json) のSHA-256は `6a5ae497f43b6323b2ea400f2ca21265402c9011629ab7722448f4a1e9645bbe`。クリーン実行はPID 17304、検索18タスク、対局4条件、16ペア・32局、失敗0で完了した。全16ペアに `complete.json` があり、`error.json` はない。
+Stage Dは [eval_3_stage_d.py](../../tools/eval_3_stage_d.py) で実行し、最終候補 `research_data/eval-3-stage-d/finalists.json` のSHA-256は `6a5ae497f43b6323b2ea400f2ca21265402c9011629ab7722448f4a1e9645bbe`。クリーン実行はPID 17304、検索18タスク、対局4条件、16ペア・32局、失敗0で完了した。全16ペアに `complete.json` があり、`error.json` はない。
 
 - `quant8_rich`（`tt_s4`）: 6.5秒の直接対局は6勝2敗0分、ペア勝点率0.7500、平均石差+3.75、95% CI [0.072, 1.000]。9.0秒は3勝5敗0分、0.3750、−6.25、CI [0.000, 1.000]。時間探索regretは6.5秒0.1875（L4 0.4792）で良いが、9.0秒0.3125（L4 0.2500）で悪化した。主判定は9.0秒の直接対局と時間探索regretの2点で不合格。
 - `hybrid_blend`（TT無効）: 6.5秒は4勝3敗1分、0.5625、+4.75、CI [0.000, 1.000]。9.0秒は4勝4敗0分、0.5000、−0.50、CI [0.000, 1.000]。時間探索regretは6.5秒0.1875（L4 0.4792）、9.0秒0.1667（L4 0.2500）。安全性違反0で主判定を通過した。
@@ -185,12 +185,12 @@ Stage D2は [eval_3_stage_d2.py](../../tools/eval_3_stage_d2.py) で実行し、
 
 ## 8. Python 3.14互換性・実通信・CP932検証
 
-検証原証拠は [eval-3-validation/inventory.json](../../research_data/eval-3-validation/inventory.json)（16ファイル、combined_sha256 `b3b9fff987247f6b124eeed05a4925fa030a691c162720742be53f0d06e84e18`）に保存した。一時検証スクリプト3件のSHA-256もinventoryへ記録している。
+検証原証拠は `research_data/eval-3-validation/inventory.json`（16ファイル、combined_sha256 `b3b9fff987247f6b124eeed05a4925fa030a691c162720742be53f0d06e84e18`）に保存した。一時検証スクリプト3件のSHA-256もinventoryへ記録している。
 
 - **バージョン**: Python 3.13.5（メイン）と Python 3.14.11（既存embeddable環境 `../eval-1/research_data/eval-1/py314/python.exe`）。検証プロセスは1論理コア固定し、第3者モジュールは使用しなかった。
-- **モデル出力・固定探索一致**（[py314_parity_compare.json](../../research_data/eval-3-validation/py314_parity_compare.json)）: 20候補（L4、Eval-2 lines/rich、高速完全一致候補、array、量子化、ハイブリッド）について、48合成盤面×両手番の `leaf`・`masked` 評価値（各候補96ケース×2種、合計3,840値）が完全一致した（不一致0、value_hashes_equal=true）。固定深度探索12ケース（`eval1b_l4`、`hybrid_blend`、`quant8_rich`、`fast_lines` の3局面）も手・評価値・完了深度・ノード数・葉数・cutoffなど全項目一致した。
-- **実stdin/stdoutプロトコル**（[py314_protocol.json](../../research_data/eval-3-validation/py314_protocol.json)）: Python 3.14.11で `reversi.py` 直接起動と、Stage Dラッパー5件（L4 6.5秒/9.0秒、`hybrid_blend` 6.5秒/9.0秒、`quant8_rich` 6.5秒）を実通信で確認した。全6ケースで `name`（`ranger`）、`showboard`（8行）、`ask`/`play`（`OK`）、`genmove`（合法手1行）、`result`（`NG`）、`quit`（終了コード0）が正しく応答した。起動0.87〜2.54秒、genmoveは6.176〜6.179秒（6.5秒条件）および9.002〜9.003秒（9.0秒条件）、ピークworking setは28.82〜80.64MiBだった。
-- **CP932回帰**（[cp932_regression.json](../../research_data/eval-3-validation/cp932_regression.json)）: `tests/test_quality.py::test_decode_windows_cli_output_handles_cp932_and_utf8` が1 passed（終了コード0）。
+- **モデル出力・固定探索一致**（`research_data/eval-3-validation/py314_parity_compare.json`）: 20候補（L4、Eval-2 lines/rich、高速完全一致候補、array、量子化、ハイブリッド）について、48合成盤面×両手番の `leaf`・`masked` 評価値（各候補96ケース×2種、合計3,840値）が完全一致した（不一致0、value_hashes_equal=true）。固定深度探索12ケース（`eval1b_l4`、`hybrid_blend`、`quant8_rich`、`fast_lines` の3局面）も手・評価値・完了深度・ノード数・葉数・cutoffなど全項目一致した。
+- **実stdin/stdoutプロトコル**（`research_data/eval-3-validation/py314_protocol.json`）: Python 3.14.11で `reversi.py` 直接起動と、Stage Dラッパー5件（L4 6.5秒/9.0秒、`hybrid_blend` 6.5秒/9.0秒、`quant8_rich` 6.5秒）を実通信で確認した。全6ケースで `name`（`ranger`）、`showboard`（8行）、`ask`/`play`（`OK`）、`genmove`（合法手1行）、`result`（`NG`）、`quit`（終了コード0）が正しく応答した。起動0.87〜2.54秒、genmoveは6.176〜6.179秒（6.5秒条件）および9.002〜9.003秒（9.0秒条件）、ピークworking setは28.82〜80.64MiBだった。
+- **CP932回帰**（`research_data/eval-3-validation/cp932_regression.json`）: `tests/test_quality.py::test_decode_windows_cli_output_handles_cp932_and_utf8` が1 passed（終了コード0）。
 - **注意**: 検証はWindows上の既存Python 3.14環境であり、提出サーバー実機（Linux/Docker）での計測ではない。また、Stage D/D2の原証拠取得後にEval-3の12ファイルへRuff整形を適用した。整形は意味的変更を含まないが、Stage D/D2の `sources` に記録したSHA-256は現在の整形後ソースと異なる場合がある。検証inventoryのハッシュは整形後のソースで取得した。
 
 ---
@@ -199,7 +199,7 @@ Stage D2は [eval_3_stage_d2.py](../../tools/eval_3_stage_d2.py) で実行し、
 
 - 初回のQuality Fullは、Ruff format対象12ファイルの未整形と、worktree内に残っていた作業用スクラッチ・Eval-2報告リンク先証拠の欠落により不合格となった。この失敗証拠は `evaluation_results/quality-f47579b0482c47f7b9f38f06a5133d89/` に保全し、合格として扱わない。
 - その後、Eval-3の12ファイルをRuffで整形し、スクラッチをリポジトリ外へ退避し、Eval-2報告が参照する原証拠2件をEval-2 worktreeからバイト一致でコピーし、Eval-3モジュールを `pyproject.toml` のstrict mypy対象へ追加した。
-- 最終変更後のQuality Full（[quality.json](../../evaluation_results/quality-93b8814c4358447ba41f8a7bf825279b/quality.json)）は全工程PASSした（`pytest` 2,922 passed、3,204.46秒、environment・model・typing_scope・dependencies・lint・format・typing（strict mypy）・pytest・smoke・snapshot・evidence）。その後、本報告と引き継ぎ書へ証拠パスを追記しただけの差分に対して `test_documentation_file_links_resolve` を再実行し、1 passedを確認した。
+- 最終変更後のQuality Full（`evaluation_results/quality-93b8814c4358447ba41f8a7bf825279b/quality.json`）は全工程PASSした（`pytest` 2,922 passed、3,204.46秒、environment・model・typing_scope・dependencies・lint・format・typing（strict mypy）・pytest・smoke・snapshot・evidence）。その後、本報告と引き継ぎ書へ証拠パスを追記しただけの差分に対して `test_documentation_file_links_resolve` を再実行し、1 passedを確認した。
 
 ---
 

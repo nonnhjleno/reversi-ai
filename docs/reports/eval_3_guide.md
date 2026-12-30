@@ -55,7 +55,7 @@ $py = 'C:\Users\taaai\AppData\Local\Programs\Python\Python313\python.exe'
 
 ## 4. Python 3.14・プロトコル・CP932検証
 
-検証結果は `research_data/eval-3-validation/`（[inventory.json](../../research_data/eval-3-validation/inventory.json)、16ファイル）に保存済み。主な証拠は [py314_parity_compare.json](../../research_data/eval-3-validation/py314_parity_compare.json)、[py314_protocol.json](../../research_data/eval-3-validation/py314_protocol.json)、[cp932_regression.json](../../research_data/eval-3-validation/cp932_regression.json)。
+検証結果は `research_data/eval-3-validation/`（`research_data/eval-3-validation/inventory.json`、16ファイル）に保存済み。主な証拠は `research_data/eval-3-validation/py314_parity_compare.json`、`research_data/eval-3-validation/py314_protocol.json`、`research_data/eval-3-validation/cp932_regression.json`。
 
 - Python 3.14実行ファイル: `../eval-1/research_data/eval-1/py314/python.exe`（embeddable環境のため、検証スクリプトではworktreeルートを `sys.path` へ追加する）
 - 検証の再現に使った一時スクリプトのSHA-256は `inventory.json` の `temporary_scripts` に記録した。検証を再実行する場合は新しい保存先を使い、既存の証拠を上書きしない。

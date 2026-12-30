@@ -39,7 +39,7 @@
 
 - Python 3.14.11で20候補の評価値3,840値と固定深度探索12ケースがPython 3.13.5と完全一致した。実通信6ケース（`reversi.py` 直接、L4 6.5秒/9.0秒、`hybrid_blend` 6.5秒/9.0秒、`quant8_rich` 6.5秒）は全応答・合法性・終了コード0を確認し、起動0.87〜2.54秒、genmove 6.176〜9.003秒、ピーク28.82〜80.64MiBだった。検証inventory combined_sha256は `b3b9fff987247f6b124eeed05a4925fa030a691c162720742be53f0d06e84e18`。
 - CP932回帰テスト `test_decode_windows_cli_output_handles_cp932_and_utf8` は1 passed。
-- 初回Quality Full失敗証拠は `evaluation_results/quality-f47579b0482c47f7b9f38f06a5133d89/` に保全し、合格扱いしていない。最終変更後のQuality Full（[quality.json](../../evaluation_results/quality-93b8814c4358447ba41f8a7bf825279b/quality.json)）は全工程PASSした（`pytest` 2,922 passed、3,204.46秒）。証拠パス追記後の差分に対して `test_documentation_file_links_resolve` が1 passedであることを確認した。
+- 初回Quality Full失敗証拠は `evaluation_results/quality-f47579b0482c47f7b9f38f06a5133d89/` に保全し、合格扱いしていない。最終変更後のQuality Full（`evaluation_results/quality-93b8814c4358447ba41f8a7bf825279b/quality.json`）は全工程PASSした（`pytest` 2,922 passed、3,204.46秒）。証拠パス追記後の差分に対して `test_documentation_file_links_resolve` が1 passedであることを確認した。
 
 ## 5. 残る作業・引き継ぎ事項
 

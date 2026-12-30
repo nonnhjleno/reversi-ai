@@ -18,13 +18,13 @@
 - **Stage C** (`eval-2-stage-c-match-20261224-01`, `eval2_lines`): **80局完了**。
   - `c65`（6.5秒・20ペア40局）: vs 凍結 Candidate-C **25勝 14敗 1分（勝点率 `0.6375`、平均石差 `+10.075` 石、安全性違反 `0`、平均深度 `7.63`、NPS `30,188`）**。
   - `c90`（9.0秒・20ペア40局）: vs `w0_s5_9s` **28勝 11敗 1分（勝点率 `0.7125`、平均石差 `+8.000` 石、安全性違反 `0`、平均深度 `7.83`、NPS `30,210`）**。
-- **Stage C2** (`eval-2-stage-c2-l4-20261224-01`, `eval1b_l4`): **80局完了**（PID `47176`, 2026-12-25 14:27:32 JST `worker-exit.json`, 全252ファイル [inventory.json](../../research_data/eval-2-stage-c2/inventory.json) ハッシュ一致）。
+- **Stage C2** (`eval-2-stage-c2-l4-20261224-01`, `eval1b_l4`): **80局完了**（PID `47176`, 2026-12-25 14:27:32 JST `worker-exit.json`, 全252ファイル `research_data/eval-2-stage-c2/inventory.json` ハッシュ一致）。
   - `c65_l4`（6.5秒・20ペア40局）: vs 凍結 Candidate-C **32勝 7敗 1分（勝点率 `0.8125`、95% CI `[0.512, 1.000]`、平均石差 `+16.325` 石、黒 17-2-1 / 白 15-5-0、安全性違反 `0`、平均深度 `7.13`、NPS `13,406`）**。
   - `c90_l4`（9.0秒・20ペア40局）: vs `w0_s5_9s` **29勝 11敗 0分（勝点率 `0.7250`、95% CI `[0.424, 1.000]`、平均石差 `+12.350` 石、黒 15-5-0 / 白 14-6-0、安全性違反 `0`、平均深度 `7.50`、NPS `14,367`）**。
 
 ## 3. Quality Full 修正・Python 3.14 互換性検証
 
-- **Quality Full 修正**（[test_quality.py](../../tests/test_quality.py)）: `tasklist` バイト列取得＋CP932/UTF-8 復号および回帰テストを追加し、`PYTHONUTF8=1` 環境での Quality Full（[quality.json](../../evaluation_results/quality-12d536df8c994cf1b6f212c7ecdb48bd/quality.json)）全工程 PASS（`2,876 passed`）を確認。
+- **Quality Full 修正**（[test_quality.py](../../tests/test_quality.py)）: `tasklist` バイト列取得＋CP932/UTF-8 復号および回帰テストを追加し、`PYTHONUTF8=1` 環境での Quality Full（`evaluation_results/quality-12d536df8c994cf1b6f212c7ecdb48bd/quality.json`）全工程 PASS（`2,876 passed`）を確認。
 - **Python 3.14.11 確認**（`evaluation_results/worktrees/eval-1/research_data/eval-1/py314/python.exe`、1コア固定）: モデル読込・出力が Python 3.13.5 と完全一致（標準ライブラリのみ）、`reversi.py` 直接プロトコル・`eval1b_l4`・`eval2_lines` 6.5s/9.0s 実通信が全制約に適合（ピーク `23.78〜53.18 MiB`）。
 
 ## 4. Eval-3 への引き継ぎ事項

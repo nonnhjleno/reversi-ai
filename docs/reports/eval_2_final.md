@@ -99,7 +99,7 @@ Stage B の 6.5秒単発探索では `eval1b_l4` より平均 regret がやや�
 ## 5. Stage C2（`eval1b_l4` 開発用対局）の結果と共通開局比較
 
 - 事前登録書: [eval_2_stage_c2_preregistration.md](eval_2_stage_c2_preregistration.md)（Stage ID: `eval-2-stage-c2-l4-20261224-01`）
-- 実行状態: WMI 独立バックグラウンド（PID `47176`）にて 2026-12-25 07:26:41 JST 開始、2026-12-25 14:27:32 JST 全80局正常完了（`worker-exit.json` 確認、全40ペア `complete.json` 照合・全252ファイル [inventory.json](../../research_data/eval-2-stage-c2/inventory.json) ハッシュ一致）。
+- 実行状態: WMI 独立バックグラウンド（PID `47176`）にて 2026-12-25 07:26:41 JST 開始、2026-12-25 14:27:32 JST 全80局正常完了（`worker-exit.json` 確認、全40ペア `complete.json` 照合・全252ファイル `research_data/eval-2-stage-c2/inventory.json` ハッシュ一致）。
 
 ### 5.1 6.5秒条件 (`c65_l4`: 20ペア・40局 完了)
 
@@ -149,7 +149,7 @@ Stage C (`eval2_lines`) と Stage C2 (`eval1b_l4`) は同一の開発用 20 序�
 - **Quality Full 不具合修正と合格**（[test_quality.py](../../tests/test_quality.py)）:
   - 前回 Quality Full (`quality-801862ee530546f6abf29df80c0e87b6`, `2,873 passed, 2 failed`) の原因は、`PYTHONUTF8=1` 環境下で日本語 Windows の `tasklist`（CP932）出力を `text=True` で UTF-8 復号していたことだった。
   - `capture_output=True`（バイト列取得）と `_decode_windows_cli_output`（`utf-8` → `cp932` → `mbcs` → `locale.getpreferredencoding(False)`）、共通ヘルパー `_assert_pid_not_in_tasklist`、および回帰テスト `test_decode_windows_cli_output_handles_cp932_and_utf8` を実装した。
-  - 修正後の Quality Full（`PYTHONUTF8=1`, 証拠: [quality.json](../../evaluation_results/quality-12d536df8c994cf1b6f212c7ecdb48bd/quality.json)）は、`environment`, `model`, `typing_scope`, `dependencies`, `lint`, `format`, `typing` (strict mypy), `pytest`（**2,876 passed**）, `smoke` の**全工程 PASS**（13m22s）。
+  - 修正後の Quality Full（`PYTHONUTF8=1`, 証拠: `evaluation_results/quality-12d536df8c994cf1b6f212c7ecdb48bd/quality.json`）は、`environment`, `model`, `typing_scope`, `dependencies`, `lint`, `format`, `typing` (strict mypy), `pytest`（**2,876 passed**）, `smoke` の**全工程 PASS**（13m22s）。
 - **Python 3.14.11 互換性検証**（既存環境 `evaluation_results/worktrees/eval-1/research_data/eval-1/py314/python.exe`、1コア固定 `SetProcessAffinityMask=1`）:
   - **モデル読込・出力一致**: `eval1b_l4`・`eval2_lines`・`eval2_rich` の読込（0.6423s）と評価値・`unrolled` 出力・合法手数・D2探索結果が Python 3.13.5 と完全一致（`third_party_modules=[]`、標準ライブラリのみ）。
   - **`reversi.py` 直接プロトコル**: `name` `0.0931s` (`ranger`), `showboard` `0.0002s` (8行), `ask B 2 3` `0.0002s` (`OK`), `play B 2 3` `0.0001s` (`OK`), `genmove W` `6.1754s` (`2 2`), `result` `0.0001s` (`NG`), `quit` `0.0133s` (`exit_code=0`), ピーク **`23.78 MiB`**。
