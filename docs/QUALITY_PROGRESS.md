@@ -1,5 +1,9 @@
 # 品質基盤導入の進捗と検証証拠
 
+## Integration-1 統合再検証の品質検証（2026-12-31）
+
+Windowsの直接CPython 3.13.5で正式Full（`quality-512360a239104555bfc0e4a2ccce947f`）を実行し、終了コード0で全11工程が成功した。pytest 2,940件が成功し、失敗・エラー・スキップは各0件だった。独立smoke 1件、strict mypy 135ファイル、dependencies・lint・format・snapshot・evidenceも成功し、開始・終了の対象source 241件のハッシュが一致した。原証拠は `evaluation_results/quality-512360a239104555bfc0e4a2ccce947f/` に保存した。[統合再検証の最終報告](reports/integration_1_final.md)
+
 ## Ranger Manual-Bの品質検証（2026-12-06）
 
 最新版の関連テスト26件、D3とD5各2局の実対局スモーク、CPython 3.7.9のD3とD5起動確認が通過した。保護資産103件のハッシュを照合した。本番対局は開始していない。証拠は共通作業フォルダの `evaluation_results/manual-b/20261206-01/` に保管した。

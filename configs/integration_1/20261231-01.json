@@ -1,0 +1,203 @@
+{
+  "experiment_id": "integration-1-20261231-01",
+  "title": "Candidate-E以降の探索・高速化統合再検証",
+  "status": "preregistered",
+  "preregistered_utc": "2026-12-31T00:00:00Z",
+  "baseline": {
+    "candidate_id": "eval1b_l4",
+    "name": "Candidate-E",
+    "description": "凍結Candidate-E相当。Eval-1B L4 fit-100000、SparseModel、adap-d3-ekh-m1、Speed-3 3オプション、TT無効",
+    "l4_sha256": "584b82be00d83353ec1bf049f7e68bc79f436dee07ac8d78c32bf7c0b3d78dff",
+    "candidate_e_65s_zip_sha256": "34dc718efdff590022c0ee23aef3e6120fde28ae5fc9253189c8aea472b0bac7",
+    "candidate_e_90s_zip_sha256": "ab6e4d53fab468b2db896d01446b0907a03d1026ef9a66fa568c4823a4825424",
+    "not_modified": true
+  },
+  "fixed_assets": {
+    "database": {
+      "path": "evaluation_results/worktrees/eval-1b/research_data/eval-1b/dataset.sqlite3",
+      "sha256": "1d56ea5a8641318962d91e5a281abc834a55a8ed1fac12926c43fa7b3b57fb6a"
+    },
+    "l4_weights": {
+      "path": "evaluation_results/worktrees/eval-1b/research_data/eval-1b/fit-100000.json",
+      "sha256": "584b82be00d83353ec1bf049f7e68bc79f436dee07ac8d78c32bf7c0b3d78dff"
+    },
+    "eval2_lines": {
+      "path": "evaluation_results/worktrees/eval-2/research_data/eval-2-stage-a2/checkpoints/stage-101066-lines_lin_reg_r20.model.json",
+      "sha256": "351a18c2c523e80cad3820a3dfe36481685991fcc8b9b65cb0fc90e2e0f06109"
+    },
+    "eval2_rich": {
+      "path": "evaluation_results/worktrees/eval-2/research_data/eval-2-stage-a2/checkpoints/stage-101066-rich_lin_reg_r20.model.json",
+      "sha256": "e0fa0e77cb4d77e62918c8dc3323d0293351c53413f555e4507a140e2975bc3b"
+    },
+    "protected_games": {
+      "path": "evaluation_results/worktrees/eval-2/research_data/eval-2-stage-a2/protected-games.json",
+      "sha256": "2d3a9e59838afd40750b1526075d781316d1088b532f2aa3d340a52cbf793fb8"
+    },
+    "game_analysis_benchmark": {
+      "path": "evaluation_results/worktrees/game-analysis-1/evaluation_results/game-analysis-1/20261219-01/regression_benchmark.json",
+      "sha256": "4a48a874c0a15c495492d5573129f60d9ba4fd1cb138b289a2f69f1e939446c1"
+    },
+    "development_openings": {
+      "path": "benchmark_sets/phase0/development.json",
+      "sha256": "59dcc82a4365dfbad5403a834558fe66d8522c3e9d8d3a4cfaee7f388db34c13"
+    },
+    "candidate_c_zip": {
+      "path": "submissions/candidate-c/ranger-candidate-c-adap-d3-ekh-m1-20261218-2a891a8.zip",
+      "sha256": "0e0ac3ce5604684b50ca7b0dbfc5b82575e36c1a80a72c844f95593349c48d91"
+    }
+  },
+  "excluded_scope": [
+    "凍結Candidate-Eの挙動変更",
+    "新規学習・教師データ変更",
+    "終盤評価器の切替・終盤専用探索",
+    "定石Book",
+    "Candidate-Fの正式評価",
+    "正式独立評価用データ・対局の使用",
+    "過去の原証拠・固定資産の書換え"
+  ],
+  "evaluation_sets": {
+    "val_200": "保護対局除外済みvalidation候補の固定順先頭200局面",
+    "val_144": "同じ固定順先頭144局面（val_24を包含。独立集合ではない）",
+    "val_24": "同じ固定順先頭24局面（既存Eval-3再現・スクリーニング用。val_144を包含）",
+    "endgame_oracle_357": "validation全2211局面のうち空きマス8以下（既存Stage Dと同一357局面）",
+    "game_analysis_56": "既存Game Analysis回帰56局面（開発回帰専用。独立棋力証明には使用しない）",
+    "exactness_boards": "synthetic_boards(2048, seed=20261227)、trajectory_steps(seed=20261227, games=4)、およびval_200の全局面（先後双方）"
+  },
+  "seeds": {
+    "synthetic_boards": 20261227,
+    "trajectory": 20261227,
+    "development_openings": 20261224,
+    "bootstrap_ci": 20261231,
+    "bootstrap_resamples": 2000
+  },
+  "time_contracts": {
+    "fixed_d4": {"max_depth": 4, "target_ns": 9500000000, "new_depth_margin_ns": 200000000, "stop_margin_ns": 100000000},
+    "fixed_d6": {"max_depth": 6, "target_ns": 9500000000, "new_depth_margin_ns": 200000000, "stop_margin_ns": 100000000},
+    "timed_6_5s": {"limit_ns": 6500000000, "target_ns": 7000000000, "new_depth_margin_ns": 1000000000, "stop_margin_ns": 500000000, "max_depth": 6, "research_depth": "time"},
+    "timed_9_0s": {"limit_ns": null, "target_ns": 9500000000, "new_depth_margin_ns": 1000000000, "stop_margin_ns": 500000000, "max_depth": 6, "research_depth": "time"}
+  },
+  "stages": {
+    "A": {
+      "purpose": "事前登録、固定資産・凍結Candidate-E照合、基準確認",
+      "conditions": ["eval1b_l4"]
+    },
+    "B": {
+      "purpose": "Candidate-E相当L4でTT s4を再検証し、9秒regret悪化局面を診断",
+      "conditions": [
+        {"candidate": "eval1b_l4", "tt": "off", "ordering": "adap-d3-ekh-m1"},
+        {"candidate": "eval1b_l4", "tt": "tt_s4", "ordering": "adap-d3-ekh-m1"}
+      ],
+      "initial_tt_s4": {
+        "capacity": 262144,
+        "key_mode": "packed",
+        "replacement": "always",
+        "ways": 1,
+        "min_probe_depth": 2,
+        "min_store_depth": 2,
+        "move_ordering": true,
+        "value_reuse": true,
+        "iteration_reuse": true
+      },
+      "suites": ["fixed_d4(val_200)", "fixed_d6(val_200)", "timed_6_5s(val_24)", "timed_9_0s(val_24)"]
+    },
+    "C": {
+      "purpose": "L4専用完全同値高速化の検証",
+      "candidates": ["eval1b_l4_fast"],
+      "checks": ["eval_cost", "exactness", "fixed_d4(val_200)", "fixed_d6(val_200)"],
+      "generic_sparse_zero_coefficient_behavior_preserved": true
+    },
+    "D": {
+      "purpose": "L4高速化×TT s4の2×2交互作用",
+      "cells": {
+        "A": {"candidate": "eval1b_l4", "tt": "off"},
+        "B": {"candidate": "eval1b_l4_fast", "tt": "off"},
+        "C": {"candidate": "eval1b_l4", "tt": "tt_s4"},
+        "D": {"candidate": "eval1b_l4_fast", "tt": "tt_s4"}
+      },
+      "ordering": "adap-d3-ekh-m1",
+      "suites": ["fixed_d6(val_200)", "fixed_d4(val_200)"],
+      "interaction_ratio": "(T_D/T_B)/(T_C/T_A), per-position paired times; lower than 1 means TT relative benefit larger after L4 speedup",
+      "confidence_interval": "paired bootstrap 2000 resamples, seed 20261231"
+    },
+    "E1": {
+      "purpose": "TT併用時のAdaptive Ordering再最適化",
+      "base": {"candidate": "eval1b_l4", "tt": "tt_s4"},
+      "orderings": [
+        "adap-tt-d2-ekh-m1",
+        "adap-d3-ekh-m1",
+        "adap-tt-d4-ekh-m1",
+        "adap-tt-int-ekh-m1"
+      ],
+      "optional_orderings": ["adap-tt-d5-ekh-m1"],
+      "suites": ["fixed_d6(val_200)", "timed_6_5s(val_24)", "timed_9_0s(val_24)"]
+    },
+    "E2": {
+      "purpose": "TT管理費用削減候補のスクリーニング",
+      "base": {"candidate": "eval1b_l4", "ordering": "adap-d3-ekh-m1"},
+      "candidates": [
+        {"id": "tt_s4", "capacity": 262144, "key_mode": "packed", "min_probe_depth": 2, "min_store_depth": 2},
+        {"id": "tt_s4_p1s1", "capacity": 262144, "key_mode": "packed", "min_probe_depth": 1, "min_store_depth": 1},
+        {"id": "tt_s4_p3s3", "capacity": 262144, "key_mode": "packed", "min_probe_depth": 3, "min_store_depth": 3},
+        {"id": "tt_s4_cap65536", "capacity": 65536, "key_mode": "packed", "min_probe_depth": 2, "min_store_depth": 2},
+        {"id": "tt_s4_cap131072", "capacity": 131072, "key_mode": "packed", "min_probe_depth": 2, "min_store_depth": 2},
+        {"id": "tt_s4_cap524288", "capacity": 524288, "key_mode": "packed", "min_probe_depth": 2, "min_store_depth": 2},
+        {"id": "tt_s4_light", "capacity": 262144, "key_mode": "light", "min_probe_depth": 2, "min_store_depth": 2},
+        {"id": "tt_s4_dict", "capacity": 262144, "key_mode": "dict", "min_probe_depth": 2, "min_store_depth": 2},
+        {"id": "tt_s4_mixed", "capacity": 262144, "key_mode": "mixed", "min_probe_depth": 2, "min_store_depth": 2},
+        {"id": "tt_s4_compact", "capacity": 262144, "key_mode": "compact", "min_probe_depth": 2, "min_store_depth": 2}
+      ],
+      "suites": ["fixed_d6(val_200)"],
+      "promotion": "top 2 by fixed D6 elapsed time with acceptable accuracy/safety to timed_6_5s/9_0s val_24"
+    },
+    "E3": {
+      "purpose": "根ノード最適化（前回反復最善手の根優先）",
+      "candidate": "adap-tt-rootpv-d3-ekh-m1",
+      "base": {"candidate": "eval1b_l4", "tt": "tt_s4"},
+      "suites": ["fixed_d6(val_200)", "timed_6_5s(val_24)", "timed_9_0s(val_24)"]
+    },
+    "F": {
+      "purpose": "最終候補の総合検証",
+      "required_for_finalist": [
+        "評価値・合法手一致",
+        "fixed_d4(val_200) および fixed_d6(val_200)",
+        "endgame_oracle_357",
+        "timed_6_5s(val_144) および timed_9_0s(val_144)",
+        "game_analysis_56 (6.5秒)",
+        "対凍結Candidate-E 6.5秒・9.0秒 各20ペア40局（予備として8〜12ペア）"
+      ],
+      "game_conditions": {
+        "opponent": "凍結Candidate-E（6.5秒条件は65s版、9.0秒条件は90s版相当）",
+        "openings": "benchmark_sets/phase0/development.json 先頭20ペア、OPENING_SEED=20261224、先後交換",
+        "external_deadline_seconds": 10,
+        "response_target_seconds": {"6.5": 7.0, "9.0": 9.5}
+      }
+    }
+  },
+  "acceptance": {
+    "exact_l4_speedup": {
+      "ge_5_percent": "優先統合候補",
+      "2_to_5_percent": "再現性を確認して統合候補",
+      "lt_2_percent": "再現性・単純性・低リスクが確認できる場合のみ統合候補",
+      "required": ["評価値完全一致", "合法手一致", "既存SparseModelのゼロ係数挙動不変", "timeout/異常終了なし"]
+    },
+    "search_changes_with_tt_ordering_tt_management_root": {
+      "required": [
+        "探索結果の正確性（合法手、評価値、時間条件内完了、timeoutなし）",
+        "固定D4/D6でregret・top1の悪化なし（または悪化理由を診断）",
+        "固定D6で2%以上または時間探索の深度・regret・NPSに再現性ある改善",
+        "9秒条件を含む両予算で安全性を維持"
+      ],
+      "note": "9秒regret悪化局面を含む全局面を保存し、事後除外しない。6.5秒と9秒で最適構成が異なる場合は区別して採用判断する。"
+    },
+    "final_selection": {
+      "comparison": "凍結Candidate-E比で総合的に改善し、安全性・正確性・原証拠保全を満たす候補を integration1_best とする。十分な改善がなければ frozen Candidate-E を維持する。",
+      "official_game_adoption_threshold": "勝点率55%以上、ペア95%区間下限50%超、平均石差正、石差95%区間下限0超、全ペア適格、不正手・時間超過・異常終了なし"
+    }
+  },
+  "evidence": {
+    "root": "evaluation_results/integration-1/20261231-01",
+    "checkpoint_rule": "各タスク結果を原子的に保存し、再開時は既存チェックポイントをハッシュ照合して再利用する。",
+    "immutable": ["checkpoints", "assets", "stage summaries", "inventory"],
+    "no_post_hoc_exclusion": true
+  }
+}

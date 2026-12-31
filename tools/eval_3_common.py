@@ -27,6 +27,7 @@ from typing import Any, Literal, cast
 from harness import referee
 from reversi_player import ai_engine, timed_search
 from reversi_player.bitboard import BitPosition
+from reversi_player.eval_1b_fast import L4FastModel
 from reversi_player.eval_1b_sparse import SparseModel as Eval1BModel
 from reversi_player.eval_2_model import Eval2Model, load_model
 from reversi_player.eval_3_model import (
@@ -54,7 +55,10 @@ from tools.experiment_environment import (
 from tools.phase7_longrun_os import Busy, child, identity, lease, replace_json
 
 ROOT = Path(__file__).resolve().parents[1]
-WORKTREES = ROOT.parent
+# 研究worktreeからは兄弟ディレクトリ、統合後のmainからは複製された
+# `evaluation_results/worktrees` を使う。固定資産の実bytesは呼出し側で照合する。
+_LOCAL_WORKTREES = ROOT / 'evaluation_results' / 'worktrees'
+WORKTREES = _LOCAL_WORKTREES if _LOCAL_WORKTREES.is_dir() else ROOT.parent
 EXPERIMENT_ID = 'eval-3-20261227-01'
 
 DB_PATH = WORKTREES / 'eval-1b/research_data/eval-1b/dataset.sqlite3'
@@ -114,6 +118,7 @@ SOURCE_FILES: tuple[str, ...] = (
     'reversi_player/eval_2_features.py',
     'reversi_player/eval_2_patterns.py',
     'reversi_player/eval_1b_sparse.py',
+    'reversi_player/eval_1b_fast.py',
     'reversi_player/eval_1_model.py',
     'reversi_player/manual_evaluation.py',
     'reversi_player/bitboard.py',
@@ -456,6 +461,7 @@ class ModelBundle:
             tuple(int(value) for value in row) for row in raw_l4['models']['l4']
         )
         self._l4 = Eval1BModel(self._l4_weights)
+        self._l4_fast = L4FastModel(self._l4_weights)
         self._lines: Eval2Model | None = None
         self._rich: Eval2Model | None = None
         self._cache: dict[str, CandidateEvaluator] = {}
@@ -502,6 +508,38 @@ class ModelBundle:
             (L4_SHA256,),
             None,
             'Eval-1B L4 sparse model (normalized leaf * 64 as stone scale)',
+        )
+        self._cache[candidate_id] = evaluator
+        return evaluator
+
+    def l4_fast_evaluator(self, candidate_id: str = 'eval1b_l4_fast') -> CandidateEvaluator:
+        """L4と完全同値な高速評価器を返す。"""
+        cached = self._cache.get(candidate_id)
+        if cached is not None:
+            return cached
+        l4 = self._l4_fast
+        l4_weights = self._l4_weights
+        table_bytes = sys.getsizeof(l4_weights) + sum(sys.getsizeof(row) for row in l4_weights)
+
+        def leaf(board: BitPosition, turn: str) -> float:
+            return l4(board, turn)
+
+        def masked(board: BitPosition, turn: str, mask: int) -> float:
+            return l4.unrolled(board, turn, mask)
+
+        def stone(board: BitPosition, turn: str) -> float:
+            return l4(board, turn) * 64.0
+
+        evaluator = CandidateEvaluator(
+            candidate_id,
+            leaf,
+            masked,
+            stone,
+            table_bytes,
+            L4_PATH.stat().st_size,
+            (L4_SHA256,),
+            None,
+            'Eval-1B L4 fully unrolled exact model (normalized leaf * 64 as stone scale)',
         )
         self._cache[candidate_id] = evaluator
         return evaluator
@@ -671,6 +709,8 @@ class ModelBundle:
             return self._cache[candidate_id]
         if candidate_id == 'eval1b_l4':
             return self.l4_evaluator()
+        if candidate_id == 'eval1b_l4_fast':
+            return self.l4_fast_evaluator()
         if candidate_id in ('eval2_lines', 'eval2_rich'):
             family = candidate_id.split('_', 1)[1]
             evaluator = self.eval2_evaluator(family, 'eval2')
@@ -1056,6 +1096,7 @@ def search_once(
     tt: TTParameters,
     tt_stats: ai_engine.TTDiagnostics | None = None,
     iterations: list[timed_search.Iteration] | None = None,
+    move_ordering: str = 'adap-d3-ekh-m1',
 ) -> tuple[timed_search.TimedResult, int]:
     """1局面を指定評価器・TT 条件で探索し、結果と内部探索経過 ns を返す。"""
     started = perf_counter()
@@ -1069,7 +1110,7 @@ def search_once(
         policy=policy,
         limit_ns=limit_ns,
         clock=lambda: int(perf_counter() * 1_000_000_000),
-        move_ordering='adap-d3-ekh-m1',
+        move_ordering=move_ordering,
         board_backend='bitboard',
         bitboard_evaluator=evaluator.leaf,
         speed_options=S5_EVAL_OPTIONS,
@@ -1118,6 +1159,8 @@ def run_search_suite(
     limit_ns: int | None,
     tt: TTParameters,
     target_ns: int | None = None,
+    move_ordering: str = 'adap-d3-ekh-m1',
+    per_position: bool = False,
 ) -> dict[str, Any]:
     """指定局面群で探索を実行し、regret・top1・深度・NPS・TT 統計を集計する。"""
     target = target_ns if target_ns is not None else policy.target_ns
@@ -1137,8 +1180,9 @@ def run_search_suite(
         'late': {'regret': [], 'top1': [], 'depth': [], 'nodes': []},
     }
     selection: list[list[object]] = []
+    per_position_rows: list[dict[str, object]] = []
 
-    for item in positions:
+    for item_index, item in enumerate(positions):
         board = item.example.board
         rows = board.to_rows()
         moves = _legal_rows(rows, 'B')
@@ -1156,6 +1200,7 @@ def run_search_suite(
             limit_ns=limit_ns,
             tt=tt,
             tt_stats=stats,
+            move_ordering=move_ordering,
         )
         if stats is not None:
             tt_stats_list.append(stats)
@@ -1178,6 +1223,19 @@ def run_search_suite(
         regrets.append(regret)
         top1_hits += int(hit)
         selection.append([list(selected), res.value, res.completed_depth, regret])
+        if per_position:
+            per_position_rows.append(
+                {
+                    'index': item_index,
+                    'elapsed_ns': elapsed_ns,
+                    'nodes': res.nodes,
+                    'leaves': res.leaves,
+                    'completed_depth': res.completed_depth,
+                    'regret': regret,
+                    'value': res.value,
+                    'move': list(selected),
+                }
+            )
         by_stage[bucket]['regret'].append(regret)
         by_stage[bucket]['top1'].append(hit)
         by_stage[bucket]['depth'].append(float(res.completed_depth))
@@ -1197,6 +1255,7 @@ def run_search_suite(
     return {
         **evaluator.metadata(),
         'tt': {'name': tt.name, **tt.kwargs()},
+        'move_ordering': move_ordering,
         'positions': len(positions),
         'total_elapsed_seconds': elapsed_s,
         'mean_elapsed_ms': (total_elapsed_ns / len(positions)) / 1_000_000,
@@ -1217,6 +1276,167 @@ def run_search_suite(
         'selection_sha256': canonical_digest(selection),
         'tt_stats': _sum_tt(tt_stats_list, tt.capacity) if tt_stats_list else None,
         'peak_working_set_bytes': peak_working_set_bytes(),
+        **({'per_position': per_position_rows} if per_position else {}),
+    }
+
+
+def run_paired_search_suites(
+    tasks: Sequence[tuple[str, CandidateEvaluator, TTParameters, str]],
+    positions: Sequence[CandidatePosition],
+    *,
+    policy: timed_search.ResponsePolicy,
+    limit_ns: int | None,
+    target_ns: int | None = None,
+) -> dict[str, Any]:
+    """複数条件を局面ごとに巡回順で交互実行し、時間ドリフトを抑えて集計する。
+
+    各局面で全条件を1回ずつ実行し、開始条件の順序を局面番号に応じて
+    巡回させる。返す `results` は条件ラベルごとに `run_search_suite` と
+    同じ集計形式を持つ。
+    """
+    if not tasks:
+        raise ValueError('paired_tasks_required')
+    labels = [task[0] for task in tasks]
+    if len(set(labels)) != len(labels):
+        raise ValueError('paired_task_labels_must_be_unique')
+    target = target_ns if target_ns is not None else policy.target_ns
+    state: dict[str, dict[str, Any]] = {}
+    for label, _evaluator, tt, _ordering in tasks:
+        state[label] = {
+            'total_nodes': 0,
+            'total_leaves': 0,
+            'total_elapsed_ns': 0,
+            'max_elapsed_ns': 0,
+            'depths': [],
+            'regrets': [],
+            'top1_hits': 0,
+            'timeouts_target': 0,
+            'timeouts_limit': 0,
+            'tt_stats_list': [],
+            'selection': [],
+            'per_position': [],
+            'by_stage': {
+                'early': {'regret': [], 'top1': [], 'depth': [], 'nodes': []},
+                'mid': {'regret': [], 'top1': [], 'depth': [], 'nodes': []},
+                'late': {'regret': [], 'top1': [], 'depth': [], 'nodes': []},
+            },
+        }
+    orders: list[list[str]] = []
+    for item_index, item in enumerate(positions):
+        board = item.example.board
+        rows = board.to_rows()
+        moves = _legal_rows(rows, 'B')
+        scores = {move: value for move, value in item.candidates}
+        best_score = max(scores.values())
+        stones = (board.black | board.white).bit_count()
+        bucket = _stage_bucket(stones)
+        order = [(item_index + offset) % len(tasks) for offset in range(len(tasks))]
+        orders.append([labels[index] for index in order])
+        for task_index in order:
+            label, evaluator, tt, ordering = tasks[task_index]
+            cell = state[label]
+            stats = ai_engine.TTDiagnostics(capacity=tt.capacity) if tt.capacity else None
+            res, elapsed_ns = search_once(
+                rows,
+                'B',
+                moves,
+                evaluator,
+                policy=policy,
+                limit_ns=limit_ns,
+                tt=tt,
+                tt_stats=stats,
+                move_ordering=ordering,
+            )
+            if stats is not None:
+                cell['tt_stats_list'].append(stats)
+            if elapsed_ns > target:
+                cell['timeouts_target'] += 1
+            if limit_ns is not None and elapsed_ns > limit_ns:
+                cell['timeouts_limit'] += 1
+            cell['max_elapsed_ns'] = max(int(cell['max_elapsed_ns']), elapsed_ns)
+            selected = res.move
+            if selected is None or selected not in scores:
+                raise ValueError(f'illegal_or_empty_move: {selected}')
+            selected_score = scores[selected]
+            regret = float(best_score - selected_score)
+            hit = 1.0 if selected_score == best_score else 0.0
+            cell['total_nodes'] += res.nodes
+            cell['total_leaves'] += res.leaves
+            cell['total_elapsed_ns'] += elapsed_ns
+            cell['depths'].append(res.completed_depth)
+            cell['regrets'].append(regret)
+            cell['top1_hits'] += int(hit)
+            cell['selection'].append([list(selected), res.value, res.completed_depth, regret])
+            cell['per_position'].append(
+                {
+                    'index': item_index,
+                    'elapsed_ns': elapsed_ns,
+                    'nodes': res.nodes,
+                    'leaves': res.leaves,
+                    'completed_depth': res.completed_depth,
+                    'regret': regret,
+                    'value': res.value,
+                    'move': list(selected),
+                }
+            )
+            cell['by_stage'][bucket]['regret'].append(regret)
+            cell['by_stage'][bucket]['top1'].append(hit)
+            cell['by_stage'][bucket]['depth'].append(float(res.completed_depth))
+            cell['by_stage'][bucket]['nodes'].append(float(res.nodes))
+
+    results: dict[str, Any] = {}
+    for label, evaluator, tt, ordering in tasks:
+        cell = state[label]
+        depths = cast(list[int], cell['depths'])
+        regrets = cast(list[float], cell['regrets'])
+        total_elapsed_ns = int(cell['total_elapsed_ns'])
+        elapsed_s = total_elapsed_ns / 1_000_000_000
+        by_stage_raw = cast(dict[str, dict[str, list[float]]], cell['by_stage'])
+        stage_summary = {
+            key: {
+                'positions': len(value['regret']),
+                'regret': sum(value['regret']) / len(value['regret']) if value['regret'] else 0.0,
+                'top1': sum(value['top1']) / len(value['top1']) if value['top1'] else 0.0,
+                'mean_depth': sum(value['depth']) / len(value['depth']) if value['depth'] else 0.0,
+                'mean_nodes': sum(value['nodes']) / len(value['nodes']) if value['nodes'] else 0.0,
+            }
+            for key, value in by_stage_raw.items()
+        }
+        selection = cast(list[list[object]], cell['selection'])
+        results[label] = {
+            **evaluator.metadata(),
+            'tt': {'name': tt.name, **tt.kwargs()},
+            'move_ordering': ordering,
+            'positions': len(positions),
+            'total_elapsed_seconds': elapsed_s,
+            'mean_elapsed_ms': (total_elapsed_ns / len(positions)) / 1_000_000,
+            'max_elapsed_ms': int(cell['max_elapsed_ns']) / 1_000_000,
+            'timeouts_over_target': int(cell['timeouts_target']),
+            'timeouts_over_limit': int(cell['timeouts_limit']),
+            'total_nodes': int(cell['total_nodes']),
+            'total_leaves': int(cell['total_leaves']),
+            'nps': int(cell['total_nodes']) / elapsed_s if elapsed_s > 0 else 0.0,
+            'mean_depth': sum(depths) / len(depths),
+            'min_depth': min(depths),
+            'max_depth': max(depths),
+            'depth_histogram': {str(depth): depths.count(depth) for depth in sorted(set(depths))},
+            'regret': sum(regrets) / len(regrets),
+            'top1_accuracy': int(cell['top1_hits']) / len(positions),
+            'by_stage': stage_summary,
+            'selection': selection,
+            'selection_sha256': canonical_digest(selection),
+            'tt_stats': (
+                _sum_tt(cast(list[ai_engine.TTDiagnostics], cell['tt_stats_list']), tt.capacity)
+                if cell['tt_stats_list']
+                else None
+            ),
+            'peak_working_set_bytes': peak_working_set_bytes(),
+            'per_position': cell['per_position'],
+        }
+    return {
+        'labels': labels,
+        'execution_order_by_position': orders,
+        'results': results,
     }
 
 
@@ -1262,7 +1482,11 @@ def time90_policy() -> timed_search.ResponsePolicy:
     )
 
 
-def run_ga_regression(evaluator: CandidateEvaluator, tt: TTParameters) -> dict[str, Any]:
+def run_ga_regression(
+    evaluator: CandidateEvaluator,
+    tt: TTParameters,
+    move_ordering: str = 'adap-d3-ekh-m1',
+) -> dict[str, Any]:
     """Game Analysis 回帰ベンチマーク（56局面）を6.5秒探索で検証する。"""
     if sha256_file(GA_PATH) != GA_SHA256:
         raise ValueError('ga_benchmark_hash_mismatch')
@@ -1293,6 +1517,7 @@ def run_ga_regression(evaluator: CandidateEvaluator, tt: TTParameters) -> dict[s
             limit_ns=6_500_000_000,
             tt=tt,
             tt_stats=stats,
+            move_ordering=move_ordering,
         )
         if stats is not None:
             tt_stats_list.append(stats)
@@ -1338,6 +1563,7 @@ def run_endgame_oracle(
     evaluator: CandidateEvaluator,
     positions: Sequence[CandidatePosition],
     tt: TTParameters,
+    move_ordering: str = 'adap-d3-ekh-m1',
 ) -> dict[str, Any]:
     """空き8以下の局面で完全読みoracleと探索手の一致・regretを確認する。"""
     from tools.search_quality import exact_endgame
@@ -1367,6 +1593,7 @@ def run_endgame_oracle(
             policy=policy,
             limit_ns=6_500_000_000,
             tt=tt,
+            move_ordering=move_ordering,
         )
         if elapsed_ns > policy.target_ns:
             timeouts_target += 1

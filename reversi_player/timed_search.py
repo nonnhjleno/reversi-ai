@@ -190,6 +190,7 @@ class _OrderingSpec:
     apply_internal: bool = True
     endgame_static_empties: int = 0
     reorders_root: bool = False
+    root_hint_first: bool = False
 
 
 _ORDERING_SPECS: dict[str, _OrderingSpec] = {
@@ -269,6 +270,48 @@ _ORDERING_SPECS: dict[str, _OrderingSpec] = {
         apply_root=False,
         reorders_root=False,
     ),
+    # TTと併用する統合実験用の別名。既存のTT非対応名の拒否契約は維持する。
+    'adap-tt-d2-ekh-m1': _OrderingSpec(
+        board_metric='m1',
+        use_killer=True,
+        use_history=True,
+        eager_killer=True,
+        min_remaining=2,
+        reorders_root=True,
+    ),
+    'adap-tt-d4-ekh-m1': _OrderingSpec(
+        board_metric='m1',
+        use_killer=True,
+        use_history=True,
+        eager_killer=True,
+        min_remaining=4,
+        reorders_root=True,
+    ),
+    'adap-tt-d5-ekh-m1': _OrderingSpec(
+        board_metric='m1',
+        use_killer=True,
+        use_history=True,
+        eager_killer=True,
+        min_remaining=5,
+        reorders_root=True,
+    ),
+    'adap-tt-int-ekh-m1': _OrderingSpec(
+        board_metric='m1',
+        use_killer=True,
+        use_history=True,
+        eager_killer=True,
+        apply_root=False,
+        reorders_root=False,
+    ),
+    'adap-tt-rootpv-d3-ekh-m1': _OrderingSpec(
+        board_metric='m1',
+        use_killer=True,
+        use_history=True,
+        eager_killer=True,
+        min_remaining=3,
+        reorders_root=True,
+        root_hint_first=True,
+    ),
     'adap-histfirst-ekh-m1': _OrderingSpec(
         board_metric='m1',
         use_killer=True,
@@ -328,7 +371,17 @@ _ORDERING_SPECS: dict[str, _OrderingSpec] = {
 }
 
 
-_TT_COMPATIBLE_ORDERINGS = frozenset(('static', 'adap-d3-ekh-m1'))
+_TT_COMPATIBLE_ORDERINGS = frozenset(
+    (
+        'static',
+        'adap-d3-ekh-m1',
+        'adap-tt-d2-ekh-m1',
+        'adap-tt-d4-ekh-m1',
+        'adap-tt-d5-ekh-m1',
+        'adap-tt-int-ekh-m1',
+        'adap-tt-rootpv-d3-ekh-m1',
+    )
+)
 
 
 def validate_move_ordering(value: object, ordered: bool, tt_capacity: int) -> str:
@@ -1158,6 +1211,12 @@ def search_iterative(
                     )
                     scored_entries.append((sort_key, move, child, opp_mask))
                 scored_entries.sort(key=lambda item: item[0])
+                if is_root and spec.root_hint_first and preferred is not None:
+                    for item_index, item in enumerate(scored_entries):
+                        if item[1] == preferred:
+                            if item_index:
+                                scored_entries.insert(0, scored_entries.pop(item_index))
+                            break
                 ordered_entries = [(item[1], item[2], item[3]) for item in scored_entries]
             else:
                 if (
@@ -1187,7 +1246,7 @@ def search_iterative(
                 promote = (
                     not is_root
                     and mode in ('pv', 'root-pv-line')
-                    or (is_root and mode in ('root-pv', 'root-pv-line'))
+                    or (is_root and (mode in ('root-pv', 'root-pv-line') or spec.root_hint_first))
                 )
                 if promote and preferred is not None and preferred in sequence:
                     position = sequence.index(preferred)
@@ -1220,6 +1279,7 @@ def search_iterative(
             _check()
         return best, selected
 
+    prior_best: ai_engine.Move | None = None
     if root_moves:
         for depth in range(1, maximum_depth + 1):
             used_heuristic = False
@@ -1246,14 +1306,24 @@ def search_iterative(
                     _check()
                 iteration_start = previous
                 started = depth
+                root_hint = (
+                    (prior_best,) if spec.root_hint_first and prior_best is not None else prior
+                )
                 value, move = _visit(
-                    root_snapshot, color, depth, float('-inf'), float('inf'), root_moves, hint=prior
+                    root_snapshot,
+                    color,
+                    depth,
+                    float('-inf'),
+                    float('inf'),
+                    root_moves,
+                    hint=root_hint,
                 )
             except _SearchInterrupted:
                 reason = 'time_limit'
             else:
                 # 部分root値やfail-low同値で完了結果を書き換えない。
                 chosen, exact_value, completed = move, value, depth
+                prior_best = chosen
                 if time_priority and not used_heuristic:
                     # 完了した根の値は終局値とそれに由来する枝刈りの境界だけで確定した。
                     reason = 'terminal_depth_completed'
