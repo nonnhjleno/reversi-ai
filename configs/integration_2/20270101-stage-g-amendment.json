@@ -1,0 +1,17 @@
+{
+  "experiment_id": "integration-2-20261231-01",
+  "amended_utc": "2026-12-31T16:17:44.529500+00:00",
+  "original_config_sha256": "207070033c4a91aaa9573774de9605c6c020acfe443023c6e292c42d86cd85dc",
+  "stage": "G",
+  "change": {
+    "workers": {
+      "from": 8,
+      "to": 1
+    }
+  },
+  "workers": 1,
+  "reason": "8並列で8ペアが期限超過し完了0。起動競合が疑われるため、期限を変更せずIntegration-1と同じ直列条件で新規取得する。失敗試行は保持する。",
+  "scope": "主比較・補助比較の両時間条件。その他の条件と停止基準は維持。変更後の結果は元の8並列条件と区別する。",
+  "failed_evidence": "evaluation_results/integration-2/20261231-01/finalist_v2/games/matches/main__main_65",
+  "new_root": "evaluation_results/integration-2/20261231-01/finalist_v2_serial"
+}

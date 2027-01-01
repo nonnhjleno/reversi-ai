@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 import json
+import math
 from pathlib import Path
 import time
 from typing import TYPE_CHECKING, Callable, cast
@@ -520,11 +521,16 @@ def search_iterative(
     speed_option: str = 'baseline',
     speed_options: tuple[str, ...] | list[str] | None = None,
     masked_bitboard_evaluator: MaskedBitboardEvaluator | None = None,
+    predictive_factor: float | None = None,
+    single_move_fast: bool = False,
 ) -> TimedResult:
     """全反復で期限を共有し、完全rootが戻った深度だけを採用する。
 
     root候補は本体の完全な列挙。rootパス・終局は探索なし。途中で止まった
     深度の値は公開せず、深度1未完了なら最初の(y,x)合法手とvalue=None。
+    `predictive_factor` は直前反復の実測時間から次深度の費用を予測し、
+    新深度の開始期限に収まらない見込みなら開始しない研究用条件。
+    `single_move_fast` は合法手が1つだけのとき合法手をそのまま返す研究用条件。
     callback/時計/入力の例外は伝播し、実盤面・乱数・入出力は変更しない。
     """
     ai_engine.validate_position(rows, color)
@@ -547,6 +553,16 @@ def search_iterative(
         or type(tt_move_ordering) is not bool
         or type(tt_value_reuse) is not bool
         or type(tt_iteration_reuse) is not bool
+        or type(single_move_fast) is not bool
+        or (
+            predictive_factor is not None
+            and (
+                isinstance(predictive_factor, bool)
+                or not isinstance(predictive_factor, (int, float))
+                or not math.isfinite(predictive_factor)
+                or predictive_factor <= 0
+            )
+        )
         or (hash_move_stats is not None and not isinstance(hash_move_stats, HashMoveDiagnostics))
         or (clock is not None and not callable(clock))
     ):
@@ -1279,7 +1295,22 @@ def search_iterative(
             _check()
         return best, selected
 
+    if single_move_fast and len(root_moves) == 1:
+        return TimedResult(
+            root_moves[0],
+            None,
+            0,
+            0,
+            nodes,
+            leaves,
+            passes,
+            cutoffs,
+            'single_legal_move',
+            stop_deadline,
+            None,
+        )
     prior_best: ai_engine.Move | None = None
+    last_iteration_elapsed_ns = 0
     if root_moves:
         for depth in range(1, maximum_depth + 1):
             used_heuristic = False
@@ -1288,6 +1319,15 @@ def search_iterative(
             try:
                 if _check() >= start_deadline:
                     reason = 'new_depth_deadline'
+                    break
+                if (
+                    predictive_factor is not None
+                    and depth > 1
+                    and last_iteration_elapsed_ns > 0
+                    and previous + int(last_iteration_elapsed_ns * predictive_factor)
+                    > start_deadline
+                ):
+                    reason = 'predicted_depth_deadline'
                     break
                 if capacity and table is None:
                     init_started = time.perf_counter_ns() if profile else 0
@@ -1324,6 +1364,7 @@ def search_iterative(
                 # 部分root値やfail-low同値で完了結果を書き換えない。
                 chosen, exact_value, completed = move, value, depth
                 prior_best = chosen
+                last_iteration_elapsed_ns = previous - iteration_start
                 if time_priority and not used_heuristic:
                     # 完了した根の値は終局値とそれに由来する枝刈りの境界だけで確定した。
                     reason = 'terminal_depth_completed'

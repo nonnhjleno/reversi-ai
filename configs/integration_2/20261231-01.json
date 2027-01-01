@@ -1,0 +1,191 @@
+{
+  "experiment_id": "integration-2-20261231-01",
+  "title": "局面段階別評価・高速パターン評価・終盤完全読み・時間配分の統合最適化",
+  "status": "preregistered",
+  "preregistered_utc": "2026-12-31T06:30:00Z",
+  "baseline": {
+    "name": "integration1_best",
+    "path": "evaluation_results/integration-1/20261231-01/finalist.json",
+    "expect_sha256": "1c04aef69b97d87a7c4da5af342398d375e96e845c5fda5f0ea49e35d60211b6",
+    "description": "Integration-1最終候補。eval1b_l4_fast + tt_s4 + adap-tt-rootpv-d3-ekh-m1、Book無効",
+    "frozen_candidate_e": {
+      "description": "凍結Candidate-Eは変更しない参考相手",
+      "candidate_e_65s_zip_sha256": "34dc718efdff590022c0ee23aef3e6120fde28ae5fc9253189c8aea472b0bac7",
+      "candidate_e_90s_zip_sha256": "ab6e4d53fab468b2db896d01446b0907a03d1026ef9a66fa568c4823a4825424"
+    }
+  },
+  "fixed_assets": {
+    "database": {"path": "evaluation_results/worktrees/eval-1b/research_data/eval-1b/dataset.sqlite3", "sha256": "1d56ea5a8641318962d91e5a281abc834a55a8ed1fac12926c43fa7b3b57fb6a"},
+    "l4_weights": {"path": "evaluation_results/worktrees/eval-1b/research_data/eval-1b/fit-100000.json", "sha256": "584b82be00d83353ec1bf049f7e68bc79f436dee07ac8d78c32bf7c0b3d78dff"},
+    "eval2_lines": {"path": "evaluation_results/worktrees/eval-2/research_data/eval-2-stage-a2/checkpoints/stage-101066-lines_lin_reg_r20.model.json", "sha256": "351a18c2c523e80cad3820a3dfe36481685991fcc8b9b65cb0fc90e2e0f06109"},
+    "eval2_rich": {"path": "evaluation_results/worktrees/eval-2/research_data/eval-2-stage-a2/checkpoints/stage-101066-rich_lin_reg_r20.model.json", "sha256": "e0fa0e77cb4d77e62918c8dc3323d0293351c53413f555e4507a140e2975bc3b"},
+    "protected_games": {"path": "evaluation_results/worktrees/eval-2/research_data/eval-2-stage-a2/protected-games.json", "sha256": "2d3a9e59838afd40750b1526075d781316d1088b532f2aa3d340a52cbf793fb8"},
+    "game_analysis_benchmark": {"path": "evaluation_results/worktrees/game-analysis-1/evaluation_results/game-analysis-1/20261219-01/regression_benchmark.json", "sha256": "4a48a874c0a15c495492d5573129f60d9ba4fd1cb138b289a2f69f1e939446c1"},
+    "development_openings": {"path": "benchmark_sets/phase0/development.json", "sha256": "59dcc82a4365dfbad5403a834558fe66d8522c3e9d8d3a4cfaee7f388db34c13"},
+    "candidate_c_zip": {"path": "submissions/candidate-c/ranger-candidate-c-adap-d3-ekh-m1-20261218-2a891a8.zip", "sha256": "0e0ac3ce5604684b50ca7b0dbfc5b82575e36c1a80a72c844f95593349c48d91"}
+  },
+  "excluded_scope": [
+    "凍結Candidate-Eおよびintegration1_best証拠の変更",
+    "正式提出版の切替",
+    "新規大規模学習・教師データ変更",
+    "Book-1以降の実装",
+    "Candidate-Fの正式独立評価",
+    "正式独立評価用データの使用",
+    "過去の原証拠・固定資産の書換え"
+  ],
+  "evaluation_sets": {
+    "val_200": "保護対局除外済みvalidation候補の固定順先頭200局面",
+    "val_144": "同じ固定順先頭144局面（独立集合ではない）",
+    "val_24": "同じ固定順先頭24局面（val_144を包含。スクリーニング用）",
+    "endgame_oracle_357": "validation全2211局面のうち空きマス8以下（既存357局面）",
+    "endgame_dense_220": "validationから空きマス8,9,10,11,12,13,14,15,16,17,18の各先頭20局面、計220局面。空き数ごとに固定順で選び事後選択しない",
+    "endgame_dense_small_40": "endgame_dense_220のうち空き8,9,10,11の各先頭10局面、計40局面（無期限に近い完読時間計測用）",
+    "endgame_switch_12": "validationから空き8,10,12,14の各先頭3局面、計12局面（Stage D統合切替の固定部分集合）",
+    "game_analysis_56": "既存Game Analysis回帰56局面（開発回帰専用）",
+    "exactness_boards": "synthetic_boards(2048, seed=20261227)、trajectory_steps(seed=20261227, games=4)、val_200の全局面（先後双方）"
+  },
+  "seeds": {
+    "synthetic_boards": 20261227,
+    "trajectory": 20261227,
+    "development_openings": 20261224,
+    "bootstrap_ci": 20261231,
+    "bootstrap_resamples": 2000
+  },
+  "time_contracts": {
+    "fixed_d4": {"max_depth": 4, "target_ns": 9500000000, "new_depth_margin_ns": 200000000, "stop_margin_ns": 100000000},
+    "fixed_d6": {"max_depth": 6, "target_ns": 9500000000, "new_depth_margin_ns": 200000000, "stop_margin_ns": 100000000},
+    "timed_6_5s": {"limit_ns": 6500000000, "target_ns": 7000000000, "new_depth_margin_ns": 1000000000, "stop_margin_ns": 500000000, "max_depth": 6, "research_depth": "time"},
+    "timed_9_0s": {"limit_ns": null, "target_ns": 9500000000, "new_depth_margin_ns": 1000000000, "stop_margin_ns": 500000000, "max_depth": 6, "research_depth": "time"}
+  },
+  "stages": {
+    "A": {
+      "purpose": "事前登録、固定資産・integration1_best照合、9秒TT・Root PV併用の局面別診断と同時paired比較",
+      "conditions": ["eval1b_l4_fast"],
+      "supplement_suites": ["timed_6_5s(val_24)", "timed_9_0s(val_24)"],
+      "supplement_conditions": [
+        {"label": "final_tt_rootpv", "candidate": "eval1b_l4_fast", "tt": "tt_s4", "ordering": "adap-tt-rootpv-d3-ekh-m1"},
+        {"label": "no_tt", "candidate": "eval1b_l4_fast", "tt": "off", "ordering": "adap-d3-ekh-m1"},
+        {"label": "tt_d3", "candidate": "eval1b_l4_fast", "tt": "tt_s4", "ordering": "adap-d3-ekh-m1"}
+      ],
+      "note": "9秒の悪化局面を含む全局面を保存し、同時pairedでTT・Root PVの寄与を分離する。"
+    },
+    "B": {
+      "purpose": "高速パターン評価器と量子化の再評価",
+      "base": {"candidate": "eval1b_l4_fast", "tt": "tt_s4", "ordering": "adap-tt-rootpv-d3-ekh-m1"},
+      "candidates": ["eval1b_l4_fast", "fast_lines", "fast_rich", "fast_array_rich", "quant16_rich", "quant8_rich"],
+      "exactness_pairs": [
+        ["eval2_lines", "fast_lines"],
+        ["eval2_rich", "fast_rich"],
+        ["eval2_rich", "fast_array_rich"]
+      ],
+      "checks": ["eval_cost", "exactness", "table_memory", "fixed_d4(val_200)", "fixed_d6(val_200)", "timed_6_5s(val_24)", "timed_9_0s(val_24)"],
+      "comparison_focus": ["fast_rich vs fast_array_rich", "quant16_rich vs fast_array_rich", "段階別early/mid/late regretとdepth"],
+      "selection_for_stage_c": "固定D6総時間と時間探索の段階別regretを併記し、終盤限定rich/中盤限定lines/量子化の候補を事後除外せず全条件保存"
+    },
+    "C": {
+      "purpose": "排他的評価器切替（根固定と葉切替を区別）と高速ハイブリッド",
+      "base": {"candidate": "eval1b_l4_fast", "tt": "tt_s4", "ordering": "adap-tt-rootpv-d3-ekh-m1"},
+      "candidates": [
+        {"id": "hybrid_rich_leaf_45", "mode": "leaf", "components": ["eval1b_l4_fast", "fast_array_rich"], "bounds": [45]},
+        {"id": "hybrid_rich_leaf_49", "mode": "leaf", "components": ["eval1b_l4_fast", "fast_array_rich"], "bounds": [49]},
+        {"id": "hybrid_rich_leaf_53", "mode": "leaf", "components": ["eval1b_l4_fast", "fast_array_rich"], "bounds": [53]},
+        {"id": "hybrid_rich_root_45", "mode": "root", "components": ["eval1b_l4_fast", "fast_array_rich"], "bounds": [45]},
+        {"id": "hybrid_rich_root_49", "mode": "root", "components": ["eval1b_l4_fast", "fast_array_rich"], "bounds": [49]},
+        {"id": "hybrid_rich_root_53", "mode": "root", "components": ["eval1b_l4_fast", "fast_array_rich"], "bounds": [53]},
+        {"id": "hybrid_fast_lines_mid", "mode": "leaf", "components": ["eval1b_l4_fast", "fast_lines", "eval1b_l4_fast"], "bounds": [24, 45]},
+        {"id": "hybrid_fast3", "mode": "leaf", "components": ["eval1b_l4_fast", "fast_lines", "fast_array_rich"], "bounds": [24, 45]}
+      ],
+      "checks": ["exactness_vs_explicit_switch", "boundary_stones_exact", "tt_consistency_fixed_d4_val24", "paired_fixed_d4(val_200)", "paired_fixed_d6(val_200)", "timed_6_5s(val_24)", "timed_9_0s(val_24)"],
+      "timed_promotion": "固定D6でtimeout 0の候補を総時間順に上位3件、基準を加えた最大4条件を時間探索へ進める。",
+      "note": "根固定は根の占有石数だけで成分を選び全葉で同じ成分を使う。葉切替は各葉の占有石数で選ぶ。TT値・境界の整合性は、同じ切替規則の明示計算との完全一致および固定D4でのTT有無の選択手・評価値一致で確認する。"
+    },
+    "D": {
+      "purpose": "終盤専用完全読みの正確性・費用・統合効果",
+      "positions": "endgame_dense_220 (空き8〜18) + endgame_oracle_357",
+      "small_positions": "endgame_dense_small_40",
+      "dense_deadline_seconds": 1.0,
+      "small_deadline_seconds": 5.0,
+      "variants": [
+        {"id": "static_nott", "use_tt": false, "ordering": "static", "stable_bounds": false},
+        {"id": "parity_nott", "use_tt": false, "ordering": "parity-mobility", "stable_bounds": false},
+        {"id": "parity_tt_nostable", "use_tt": true, "ordering": "parity-mobility", "stable_bounds": false},
+        {"id": "parity_tt", "use_tt": true, "ordering": "parity-mobility", "stable_bounds": true},
+        {"id": "mobility_tt", "use_tt": true, "ordering": "mobility", "stable_bounds": true}
+      ],
+      "integration_subset": "endgame_switch_12",
+      "integration_thresholds": [8, 10, 12, 14],
+      "integration_budgets_ns": {"8": 500000000, "10": 1000000000, "12": 2000000000, "14": 2000000000},
+      "metrics": ["oracle consistency empty<=8", "self-consistency across variants", "completion rate/time/nodes/TT hits/cutoffs", "reachability under 6.5s and 9.0s", "integrated switch thresholds 8/10/12/14"],
+      "integration_rule": "完全読みが完了した場合だけ結果を採用し、未完了なら完了済み通常探索の合法手を維持する。非終局評価器を使わず終局石差を直接返す。",
+      "stable_bound_rule": "角から辺に連続する石だけを証明可能な安定石下界とし、近似安定石を確定石として扱わない。"
+    },
+    "E": {
+      "purpose": "時間配分と反復深化・終盤切替の再評価",
+      "base": {"candidate": "eval1b_l4_fast", "tt": "tt_s4", "ordering": "adap-tt-rootpv-d3-ekh-m1"},
+      "variants": [
+        {"id": "baseline", "endgame": null, "allocation": {}},
+        {"id": "endgame_8", "endgame": {"threshold": 8, "use_tt": true, "ordering": "parity-mobility", "stable_bounds": true, "budget_ns": 500000000}, "allocation": {}},
+        {"id": "endgame_10", "endgame": {"threshold": 10, "use_tt": true, "ordering": "parity-mobility", "stable_bounds": true, "budget_ns": 1000000000}, "allocation": {}},
+        {"id": "endgame_12", "endgame": {"threshold": 12, "use_tt": true, "ordering": "parity-mobility", "stable_bounds": true, "budget_ns": 2000000000}, "allocation": {}},
+        {"id": "endgame_12_predict", "endgame": {"threshold": 12, "use_tt": true, "ordering": "parity-mobility", "stable_bounds": true, "budget_ns": 2000000000}, "allocation": {"predictive_factor": 1.5, "single_move_fast": true}}
+      ],
+      "micro_benchmark": "合法手1つ・終局・パス・空き8/10/12の固定局面で処理時間と未完了時フォールバックを計測",
+      "metrics": ["mean_depth", "regret", "top1", "nps", "genmove_time", "endgame_exact_completion_rate", "single_legal_move_cost", "terminal_pass_interrupt_cost", "timeout"],
+      "note": "安全余裕の単純削減は高速化として扱わない。予測配分は前回反復費用と残り時間から次深度完了見込みを判断するが、採用は実測改善と安全性で判断する。"
+    },
+    "F": {
+      "purpose": "A〜Eの有力成果の統合比較とablation",
+      "finalist_required_checks": [
+        "exactness or documented quantization",
+        "paired_fixed_d4(val_200)",
+        "paired_fixed_d6(val_200)",
+        "timed_6_5s_val144",
+        "timed_9_0s_val144",
+        "endgame_oracle_357",
+        "game_analysis_56",
+        "ablation: TT off/on, endgame solver on/off, evaluator speed/hybrid"
+      ],
+      "selection": "同じ固定相手・局面・先後・環境で比較し、改善と安全性・正確性・原証拠保全を満たす候補をintegration2_bestとする。十分な改善がなければintegration1_bestを維持する。"
+    },
+    "G": {
+      "purpose": "最終検証と開発対局",
+      "main_games": {
+        "opponent": "integration1_best相当の設定",
+        "pairs_per_condition": 20,
+        "conditions": ["6.5s", "9.0s"],
+        "openings": "benchmark_sets/phase0/development.json 先頭20ペア、seed 20261224、先後交換",
+        "external_deadline_seconds": 10,
+        "response_target_seconds": {"6.5": 7.0, "9.0": 9.5},
+        "workers": 8
+      },
+      "auxiliary": {
+        "opponent": "凍結Candidate-E",
+        "pairs_per_condition": 8,
+        "conditions": ["6.5s", "9.0s"],
+        "note": "補助比較は8ペアを事前登録し、正式評価と混同しない。"
+      },
+      "memory": "Python 3.14互換性確認と統合後のピークWorking Set計測",
+      "quality_gate": "python -B tools/quality.py"
+    }
+  },
+  "stopping_rules": {
+    "exactness": "完全一致対象の評価器で不一致、または切替境界の明示計算不一致があればその候補を統合候補から除外する。",
+    "timeouts": "timeout超過または不正手がある候補は除外する。",
+    "slow_evaluator": "Stage B/Cの固定D6総時間が基準の2.0倍を超える評価器は時間探索・最終候補へ進めない。",
+    "endgame": "oracle不一致が1件でもあれば終盤完全読み統合を不採用にする。",
+    "all_stages_saved": "除外・不採用の結果も事後削除せず原証拠へ保存する。"
+  },
+  "acceptance": {
+    "exact_or_fast_evaluator": "完全一致・合法手一致・timeoutなし。数%の改善は再現性と保守性・低リスクで統合候補可",
+    "quantized_or_hybrid": "教師・固定探索・時間探索・段階別regretを比較し、量子化と完全同値高速化を区別する。悪化局面は事後除外しない",
+    "endgame_solver": "oracleとの完全一致が必須。未完了結果は採用しない。WDLと最大石差を区別する",
+    "time_allocation": "6.5秒・9秒の両方でtimeoutなしと安全性維持。安全余裕の削減だけを改善とみなさない",
+    "final_selection": "固定相手・条件で再現性ある改善があり、正確性・安全性・原証拠保全を満たす候補をintegration2_bestとする。改善不足ならintegration1_bestを維持する。個別技術に一律55%以上を要求しない。"
+  },
+  "evidence": {
+    "root": "evaluation_results/integration-2/20261231-01",
+    "checkpoint_rule": "各タスク結果を原子的に保存し、再開時はリクエストと結果のSHA-256を照合して再利用する。",
+    "immutable": ["checkpoints", "stage summaries", "inventory"],
+    "no_post_hoc_exclusion": true
+  }
+}

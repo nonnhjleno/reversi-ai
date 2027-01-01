@@ -1,0 +1,12 @@
+{
+  "experiment_id": "integration-2-20261231-01",
+  "utc": "2026-12-31T17:36:26.003569+00:00",
+  "reason": "旧候補の終盤処理が通常探索に先行し、未完了時に完了済み通常探索の手を維持する事前登録条件を満たさなかった。",
+  "change": "終盤完全読みの前に通常探索D1を実行し、完了済み結果を保持。未完了なら残予算で再探索し、より深い完了結果だけを優先。元の時間契約と安全余裕は維持。",
+  "evaluation": "修正候補のStage Fを新規取得し、6.5秒・9秒val144は基準と局面ごとに順序交替して比較。Stage Gは別の新規証拠領域で直列取得。旧候補の原証拠と失敗・中断試行は維持。",
+  "original_config_sha256": "207070033c4a91aaa9573774de9605c6c020acfe443023c6e292c42d86cd85dc",
+  "runtime_sha256": "75ebf81a22281825ba56681c8f4769b1837143bc38e8a92770c4dda23fe61ee2",
+  "runner_sha256": "cdeb00c53c119fa6a27e6731931e4b6ff7f73f64bfdd9e53ac69bcedf1df1ec9",
+  "old_finalist_sha256": "d08baf18ebb93ac3263edb74864e238ac5a7dad905588185a797772ddea95e07",
+  "root": "evaluation_results/integration-2/20261231-01/finalist_v3"
+}
