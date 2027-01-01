@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 import json
 import math
@@ -523,6 +524,7 @@ def search_iterative(
     masked_bitboard_evaluator: MaskedBitboardEvaluator | None = None,
     predictive_factor: float | None = None,
     single_move_fast: bool = False,
+    root_preferred_moves: Sequence[ai_engine.Move] = (),
 ) -> TimedResult:
     """全反復で期限を共有し、完全rootが戻った深度だけを採用する。
 
@@ -531,10 +533,20 @@ def search_iterative(
     `predictive_factor` は直前反復の実測時間から次深度の費用を予測し、
     新深度の開始期限に収まらない見込みなら開始しない研究用条件。
     `single_move_fast` は合法手が1つだけのとき合法手をそのまま返す研究用条件。
+    `root_preferred_moves` は根の合法手の探索順だけを優先するBook候補であり、
+    選択基準・評価値・反復の完全性は変えない。
     callback/時計/入力の例外は伝播し、実盤面・乱数・入出力は変更しない。
     """
     ai_engine.validate_position(rows, color)
     _moves(root_moves)
+    preferred_root = tuple(root_preferred_moves)
+    if any(
+        type(move) is not tuple
+        or len(move) != 2
+        or any(type(axis) is not int or not 0 <= axis < 8 for axis in move)
+        for move in preferred_root
+    ) or len(set(preferred_root)) != len(preferred_root):
+        raise ValueError('invalid_root_preferred_moves')
     if (
         not isinstance(policy, ResponsePolicy)
         or not callable(legal_moves_for)
@@ -1149,8 +1161,15 @@ def search_iterative(
             return False
 
         eager_moves: tuple[ai_engine.Move, ...] = ()
-        eager_list = []
-        if tt_move_ordering and tt_move is not None and tt_move in moves:
+        eager_list: list[ai_engine.Move] = []
+        if is_root and preferred_root:
+            eager_list.extend(m for m in preferred_root if m in moves and m not in eager_list)
+        if (
+            tt_move_ordering
+            and tt_move is not None
+            and tt_move in moves
+            and tt_move not in eager_list
+        ):
             eager_list.append(tt_move)
             if hash_move_stats is not None:
                 hash_move_stats.duplicate_moves_avoided += 1

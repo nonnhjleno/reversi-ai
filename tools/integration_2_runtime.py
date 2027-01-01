@@ -220,11 +220,14 @@ def search_position(
     command_received_ns: int | None = None,
     clock: Clock | None = None,
     search_fn: Callable[..., timed_search.TimedResult] | None = None,
+    root_preferred_moves: Sequence[ai_engine.Move] = (),
 ) -> SearchOutcome:
     """終盤では通常探索の結果を先に確保してから完全読みを試す。
 
     完全読みが未完了なら残時間で通常探索を続け、完了済みの浅い探索結果を
     失わない。全探索は元の `command_received_ns` の期限を共有する。
+    `root_preferred_moves` は通常探索の根順だけを優先し、終盤完全読みの
+    証明結果や通常探索の選択基準は変更しない。
     """
     now = clock if clock is not None else time.perf_counter_ns
     started_ns = now() if command_received_ns is None else command_received_ns
@@ -260,6 +263,7 @@ def search_position(
             tt_stats=tt_stats,
             predictive_factor=alloc.predictive_factor,
             single_move_fast=alloc.single_move_fast,
+            root_preferred_moves=tuple(root_preferred_moves),
             **tt.kwargs(),
         )
 

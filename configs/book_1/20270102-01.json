@@ -1,0 +1,165 @@
+{
+  "experiment_id": "book-1-20270102-01",
+  "title": "Book-1 序盤定石の調査・生成基盤・供給方式比較",
+  "status": "preregistered",
+  "preregistered_utc": "2027-01-02T00:00:00Z",
+  "baseline": {
+    "name": "integration1_best",
+    "path": "evaluation_results/integration-1/20261231-01/finalist.json",
+    "expect_sha256": "1c04aef69b97d87a7c4da5af342398d375e96e845c5fda5f0ea49e35d60211b6",
+    "candidate_id": "eval1b_l4_fast",
+    "tt_name": "tt_s4",
+    "ordering": "adap-tt-rootpv-d3-ekh-m1",
+    "book_default": "off"
+  },
+  "fixed_assets": {
+    "database": {
+      "path": "evaluation_results/worktrees/eval-1b/research_data/eval-1b/dataset.sqlite3",
+      "sha256": "1d56ea5a8641318962d91e5a281abc834a55a8ed1fac12926c43fa7b3b57fb6a"
+    },
+    "l4_weights": {
+      "path": "evaluation_results/worktrees/eval-1b/research_data/eval-1b/fit-100000.json",
+      "sha256": "584b82be00d83353ec1bf049f7e68bc79f436dee07ac8d78c32bf7c0b3d78dff"
+    },
+    "eval2_lines": {
+      "path": "evaluation_results/worktrees/eval-2/research_data/eval-2-stage-a2/checkpoints/stage-101066-lines_lin_reg_r20.model.json",
+      "sha256": "351a18c2c523e80cad3820a3dfe36481685991fcc8b9b65cb0fc90e2e0f06109"
+    },
+    "eval2_rich": {
+      "path": "evaluation_results/worktrees/eval-2/research_data/eval-2-stage-a2/checkpoints/stage-101066-rich_lin_reg_r20.model.json",
+      "sha256": "e0fa0e77cb4d77e62918c8dc3323d0293351c53413f555e4507a140e2975bc3b"
+    },
+    "protected_games": {
+      "path": "evaluation_results/worktrees/eval-2/research_data/eval-2-stage-a2/protected-games.json",
+      "sha256": "2d3a9e59838afd40750b1526075d781316d1088b532f2aa3d340a52cbf793fb8"
+    },
+    "game_analysis_benchmark": {
+      "path": "evaluation_results/worktrees/game-analysis-1/evaluation_results/game-analysis-1/20261219-01/regression_benchmark.json",
+      "sha256": "4a48a874c0a15c495492d5573129f60d9ba4fd1cb138b289a2f69f1e939446c1"
+    },
+    "development_openings": {
+      "path": "benchmark_sets/phase0/development.json",
+      "sha256": "59dcc82a4365dfbad5403a834558fe66d8522c3e9d8d3a4cfaee7f388db34c13"
+    },
+    "candidate_c_zip": {
+      "path": "submissions/candidate-c/ranger-candidate-c-adap-d3-ekh-m1-20261218-2a891a8.zip",
+      "sha256": "0e0ac3ce5604684b50ca7b0dbfc5b82575e36c1a80a72c844f95593349c48d91"
+    },
+    "games_102400": {
+      "path": "102400-games/102400-games.pkl",
+      "sha256": "865c73012dd63ff7fd34e8aca02ee7198f8391f8f566396c619e10f3925563fa",
+      "bytes": 59502083
+    },
+    "game_analysis_analysis": {
+      "path": "evaluation_results/worktrees/game-analysis-1/evaluation_results/game-analysis-1/20261219-01/analysis.json",
+      "sha256": "955f7d88357e56487d1ffcebc74b660a931fc3757215d7d7ffac2fee5b932007"
+    }
+  },
+  "frozen_references": {
+    "candidate_e_65s_zip_sha256": "34dc718efdff590022c0ee23aef3e6120fde28ae5fc9253189c8aea472b0bac7",
+    "candidate_e_90s_zip_sha256": "ab6e4d53fab468b2db896d01446b0907a03d1026ef9a66fa568c4823a4825424"
+  },
+  "excluded_scope": [
+    "凍結Candidate-E・integration1_best・過去の原証拠・固定資産の変更",
+    "正式提出版の切替",
+    "新規大規模学習・Eval-1B教師DBの書換え",
+    "Book-2本実装とBook-2の本番評価",
+    "Candidate-Fの正式独立評価",
+    "正式独立評価用データ・held-out seedの使用",
+    "外部Book・外部棋譜の未確認ライセンスでの取得・利用"
+  ],
+  "data_usage": {
+    "source_policy": "外部からの新規データ取得や未確認ライセンスの外部Book・棋譜は使わない。既存のローカル資産だけを読み取り専用で利用する。",
+    "games_102400": {
+      "source_sha256": "865c73012dd63ff7fd34e8aca02ee7198f8391f8f566396c619e10f3925563fa",
+      "origin_note": "授業配布物。対局者・明示ライセンスは未確認のため、派生Bookはローカル実験証拠として扱いGit管理しない。",
+      "split": "phase65_data.split(seed=20261118)を再現し、trainだけをBook生成に使う。validationはBook品質・探索パイロットにだけ使い、testはBook-1では使わない。",
+      "expected_split_games": {
+        "train": 81919,
+        "validation": 10240,
+        "test": 10241
+      }
+    },
+    "eval_1b_database": "ply 14〜58の教師DBであり8・9手Bookの生成には使わない。ply 12以下の局面が0件であることを確認するだけに読み取り専用で使う。validation・testのラベルは開発用Book評価に使わない。",
+    "game_analysis": "既存Game Analysisのanalysis.jsonを序盤弱点分析と評価に使う。ply 8〜9の局面キーはBook生成から除外し、in-book評価と混ぜない。",
+    "development_openings": "benchmark_sets/phase0/development.jsonの局面キーはBook生成から除外する。Bookの未登録時fallbackと外部評価の確認にだけ使う。",
+    "candidate_e_games": "凍結Candidate-Eの既存対局記録は序盤手の分布確認にだけ使い、Book生成や重み付けに使わない。",
+    "external_data": "新規取得なし。Egaroucid公開データ等はライセンス条件が再配布不可のため使用しない。"
+  },
+  "book_design": {
+    "positions": "置いた手数8・9（着手後石数12・13）。パスは手数に数えない。",
+    "key": "黒石・白石・手番をD4対称の辞書順最小へ正規化したキー。色交換は行わない。",
+    "candidates": "train splitの各対局で8・9手後局面から実際に指された次の合法手を頻度集計する。同頻度はy・x昇順で決定的に並べる。",
+    "branch_sizes": [1, 4],
+    "prior": "候補の重みを局面内合計で割った値。確率校正や勝率とはみなさない。",
+    "depth_and_unit": "頻度Bookなので生成深度はnull、単位はtrain局数に基づく手数頻度。エンジン事前探索BookはBook-1では作らない。",
+    "schema": "format_version=1、book_id、provenance、entry_count、entries。各entryは黒白16進16桁・手番・候補手(座標・重み・prior)・depth・unit・sourceを保持する。",
+    "storage_formats": "未圧縮JSONとgzip JSONを同一内容で保存し、実bytes・SHA-256・読込時間を比較する。",
+    "normalization_check": "全8変換の往復逆変換、候補手の合法性、実盤面への逆変換を単体テストと生成時検査で確認する。",
+    "fallback": "ファイル不存在・読込失敗・SHA-256不一致・形式不正・重複entry・不正/重複候補はBook全体を無効化して通常探索へ戻す。未登録局面と逆変換後に合法でない候補も通常探索へ戻す。既存探索の合法手生成・評価・時間制約は変更しない。",
+    "modes": {
+      "off": "Bookを参照しない対照。",
+      "order": "Book候補を根の探索順の先頭へ置くだけ。全合法手を探索し、選択基準・評価値・反復深化の完全性は変えない。",
+      "select": "最上位候補を探索なしで返す。返却前に実盤面での合法性を確認し、失敗時は通常探索へ戻す。"
+    }
+  },
+  "evaluation_sets": {
+    "book_validation": "102400 gamesのvalidation splitに含まれる8・9手後局面。trainとは対局単位で分離し、重複局面はキー単位で集計する。",
+    "excluded_keys": "development_openings全1000件とGame Analysisのply 8〜9局面のD4キーをBook生成から除外する。",
+    "search_pilot_positions": "validation splitを入力順に走査し、8手後局面でbranch=4 Bookに登録があり合法手が2手以上ある最初の24局面。事前にこの規則で固定し、結果を見て差し替えない。",
+    "timed_pilot_positions": "上記search_pilot_positionsの先頭6局面。",
+    "fixed_depths": ["D4", "D6"],
+    "time_modes": ["6.5s", "9.0s"],
+    "game_analysis_early": "Game Analysisのanalysis_eligible=trueかつreference.status=completeかつply<=12の行。",
+    "formal_independent_evaluation": "使用しない。"
+  },
+  "stages": {
+    "A": "事前登録、固定資産・既存証拠のSHA-256照合、102400の分割再現確認。",
+    "B": "既存データだけによる序盤弱点分析（Game Analysis序盤regret・一致率、102400の8/9手分布、Eval-1Bのply制約、Candidate-E序盤手の確認）。",
+    "C": "train splitからbranch 1・4のBookを生成し、JSON/gzipのサイズ・SHA-256・読込時間を保存。",
+    "D": "D4逆変換・合法性・破損fallback・validation splitでの被覆率とtop-k一致率を評価。",
+    "E": "固定D4・D6の探索パイロット。off・order(branch1/4)・selectについて選択一致率・regret・ノード・時間を比較。",
+    "F": "6.5秒・9秒の時間探索パイロット。offとorderを同一局面・同一順序制御で比較し、目標・内部上限超過、完了深度、選択変化を確認。selectは探索なし即決の合法性と時間を確認。",
+    "G": "Book-1対局ラッパーのプロトコルsmoke（off/order/select、未登録時fallback）。本格的な予備対局・正式独立評価は行わない。",
+    "H": "Book-1最終報告、開発計画・研究ロードマップ更新、Book-2への引き継ぎ、品質ゲート。"
+  },
+  "time_contracts": {
+    "fixed_d4": {
+      "max_depth": 4,
+      "policy": "eval_3_common.d4_policy",
+      "limit_ns": null
+    },
+    "fixed_d6": {
+      "max_depth": 6,
+      "policy": "eval_3_common.d6_policy",
+      "limit_ns": null
+    },
+    "timed_6_5s": {
+      "limit_ns": 6500000000,
+      "target_ns": 7000000000,
+      "external_ns": 10000000000,
+      "policy": "eval_3_common.time65_policy"
+    },
+    "timed_9_0s": {
+      "limit_ns": null,
+      "target_ns": 9500000000,
+      "external_ns": 10000000000,
+      "policy": "eval_3_common.time90_policy"
+    }
+  },
+  "stopping_rules": {
+    "integrity": "固定資産・元証拠のSHA-256不一致、Bookの合法性・逆変換不一致、未登録時の不正手、時間超過、例外は該当段階を失敗として保存し、成功として扱わない。",
+    "scope": "外部データ取得、正式独立評価、凍結資産変更、Book-2本実装が必要になった場合は停止して報告する。",
+    "no_post_hoc_exclusion": "都合の悪い局面・条件・失敗を事後除外しない。"
+  },
+  "acceptance": {
+    "complete": "Stage A〜Hの基盤・分析・検証が完了し、数学的・契約的な正しさとfallback、両時間条件の時間安全性、原証拠のハッシュを確認できた場合にBook-1を完了とする。",
+    "book2_handoff": "Book-2へ引き継ぐのは、order方式が固定D4・D6で基準と選択・評価値が一致し、6.5秒・9秒で目標超過0かつ通常探索の時間安全性を損なわない場合。select方式はD4参照に対する平均regretと即決時間を記録し、無条件採用しない。",
+    "not_power_claim": "Book-1の探索パイロットやsmoke対局を正式棋力評価・正式独立評価とみなさない。"
+  },
+  "evidence": {
+    "root": "evaluation_results/book-1/20270102-01",
+    "immutable": ["stage_a.json", "stage_b.json", "stage_c.json", "stage_d.json", "stage_e.json", "stage_f.json", "stage_g.json"],
+    "no_git_generated_books": true
+  }
+}

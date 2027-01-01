@@ -1438,3 +1438,9 @@ Full品質ゲートの初回はscope漏れが原因でpytest 2,241件中16失敗
 ## TT-4の品質scope追加（2026-12-20）
 
 `tools/tt_4.py`、`tools/tt_4_followup.py`、`tools/tt_4_game.py`、`tools/tt_4_frozen_worker.py`、`tools/candidate_d.py` をstrict mypy対象に登録した。TT-4の再開時hash検証とCandidate-D準備入口を関連テストで確認し、既存の評価契約やstrict条件は変更していない。最初のFullではテストの整形と、プロセスに継承されたGit設定の空値欠落によるpytest失敗を記録した。最終Fullと原証拠の結果は[TT-4最終報告](reports/tt_4_final.md)に記録する。
+
+## Book-1の品質scope追加（2027-01-02）
+
+`reversi_player/opening_book.py` と `tools/book_1_player.py` に加え、Stage A〜Gの実行スクリプト `tools/book_1.py` をstrict mypy対象に登録し、各moduleの型を整理した。初回Fullでは `tools/book_1.py` のstrict対象未登録と新規4ファイルの書式差分で失敗した。書式と型注釈を修正し、関連テスト338件の成功後にFullを再実行した。
+
+最終Fullは11工程すべてPASSした。pytestは2,981成功・0失敗（2,133.78秒）、strict mypyは144ファイルで0診断、独立smokeは1成功。253対象ファイルの開始時・終了時ハッシュが一致し、モデル検査のエラーは0件、原証拠の公開検証もエラー0件だった。証拠は `evaluation_results/quality-78129fe35fe742d7881dc8aaf623f9b8/quality.json`、SHA-256は `54da4d15ded27a033a3905a1dd39cd9a4da456f8f422dcc0950d51aac49eeef4`。結果とStage A〜Gの内容は[Book-1最終報告](reports/book_1_final.md)に記録する。品質ゲートの成功は正式棋力評価や提出環境での性能確認を意味しない。
