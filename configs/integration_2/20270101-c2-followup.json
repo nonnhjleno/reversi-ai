@@ -1,0 +1,41 @@
+{
+  "experiment": "integration-2-20261231-01:c2-followup",
+  "reason": "Completion audit found Stage C tested exclusive switches, not requested L4 and fast-rich or quant16 mixtures. This follow-up is exploratory because previous development results are already known.",
+  "baseline": "eval1b_l4_fast",
+  "candidate_weights": {
+    "fast_rich_equal": [
+      "eval1b_l4_fast",
+      "fast_array_rich",
+      [
+        1,
+        1
+      ]
+    ],
+    "quant16_equal": [
+      "eval1b_l4_fast",
+      "quant16_rich",
+      [
+        1,
+        1
+      ]
+    ],
+    "late_rich_equal": [
+      "eval1b_l4_fast",
+      "fast_array_rich",
+      [
+        1,
+        1
+      ],
+      "leaf stones >=49"
+    ]
+  },
+  "weights_source": "docs/reports/eval_3_addendum_preregistration.md hybrid_blend equal-weight baseline; renormalized over two components",
+  "positions": "same development validation first 200, fixed D4/D6; first 24 for timed followup, not independent held-out",
+  "tt": "tt_s4",
+  "ordering": "adap-tt-rootpv-d3-ekh-m1",
+  "method": "same positions, rotating candidate order, measure costs D4/D6; target and external deadline checks",
+  "promotion": "fixed D6 total elapsed <=2.0 times contemporaneous baseline and no timeout; all passers plus baseline evaluated at 6.5s and 9s on val24",
+  "decision": "all results exploratory; no candidate promotion or replacement of integration1_best without independent evidence; no official evaluation use",
+  "third_evaluator": "Stage C already tested exclusive middle fast_lines and three-stage switch; optional three-way blend only if two-way results warrant cost",
+  "preservation": "new directory; do not rerun previous stages; save argv, hashes, original samples, all results and failure"
+}
